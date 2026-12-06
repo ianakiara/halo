@@ -226,7 +226,7 @@ class MyDistributedTrainer(DistributedTrainerMixin, SomeBaseTrainer):
     def __init__(self, *args, **kwargs):
         # Extract the parallelism kwargs; a positional model/config is read through the table.
         kwargs = self._init_distributed_config(kwargs, ctor_args=args, ctor_positions=_CTOR_POSITIONS)
-        super().__init__(*args, **kwargs)    # base init: accelerator, model, optimizer
+        super().__init__(*args, **kwargs)  # base init: accelerator, model, optimizer
         self._configure_distributed_modes()  # apply parallelism after the model exists
 ```
 

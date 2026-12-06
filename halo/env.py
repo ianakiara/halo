@@ -123,6 +123,51 @@ def weight_sync_gather_ahead() -> int:
     return env_non_negative_int("HALO_WEIGHT_SYNC_GATHER_AHEAD", 1)
 
 
+def selective_recompute_enabled() -> bool:
+    """Enable op-level checkpointing for eligible frozen-base LoRA training."""
+    return env_flag("HALO_SELECTIVE_RECOMPUTE", default=True)
+
+
+def muse_glimmer_device_reserve_bytes() -> int:
+    """Device bytes Muse Glimmer's checkpoint planner never budgets."""
+    return env_non_negative_int("HALO_MUSE_GLIMMER_DEVICE_RESERVE_MIB", 4096) * 1024**2
+
+
+def muse_glimmer_long_device_reserve_bytes() -> int:
+    """Device bytes the planner never budgets on a step of at least the long-tier token count, if more than the
+    reserve above. There the caching allocator reserves 1-3 GiB past the plan's cap at its first planned step, and
+    keeps it. ``0`` plans long steps under the plain reserve."""
+    return env_non_negative_int("HALO_MUSE_GLIMMER_LONG_DEVICE_RESERVE_MIB", 14336) * 1024**2
+
+
+def muse_glimmer_park_embedding() -> bool:
+    """Hold the frozen input embedding in pinned host memory and gather each step's rows from it."""
+    return env_flag("HALO_MUSE_GLIMMER_PARK_EMBEDDING", True)
+
+
+def muse_glimmer_park_vision() -> bool:
+    """Hold a frozen vision tower, adapter and projector on the host until a media batch needs them."""
+    return env_flag("HALO_MUSE_GLIMMER_PARK_VISION", True)
+
+
+def muse_glimmer_packed_token_limit() -> int:
+    """Return the exclusive token limit for packed frozen projections."""
+    return env_positive_int("HALO_MUSE_GLIMMER_PACKED_TOKEN_LIMIT", 128 * 1024)
+
+
+def muse_glimmer_save_lora_output() -> bool:
+    """Whether a selective save of the packed gate/up projection keeps its output after the LoRA add."""
+    return env_flag("HALO_MUSE_GLIMMER_SAVE_LORA_OUTPUT", True)
+
+
+def muse_glimmer_selective_token_limits() -> tuple[int, int]:
+    """Return the first long-tier token count and the inclusive selective-recompute limit."""
+    return (
+        env_positive_int("HALO_MUSE_GLIMMER_LONG_TIER_TOKENS", 16 * 1024),
+        env_positive_int("HALO_MUSE_GLIMMER_SELECTIVE_TOKEN_LIMIT", 64 * 1024),
+    )
+
+
 def watchdog_bounded_seconds() -> float:
     """Longest a rank may block in one rollout call, since every peer waits at the next collective."""
     return nccl_timeout().total_seconds() * WATCHDOG_WARN_FRACTION
@@ -181,3 +226,8 @@ def is_accelerate_fsdp_launch() -> bool:
 def is_accelerate_launch() -> bool:
     """``accelerate launch`` sets ``ACCELERATE_MIXED_PRECISION`` for every config; torchrun never does."""
     return env_str("ACCELERATE_MIXED_PRECISION") is not None or is_accelerate_fsdp_launch()
+
+
+def sft_row_split() -> bool:
+    """Split single-GPU multi-row Muse Glimmer SFT steps into 1-row forward+backward micro-chunks."""
+    return env_flag("HALO_SFT_ROW_SPLIT", True)

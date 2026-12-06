@@ -14,7 +14,13 @@ import torch.distributed as dist
 import torch.nn as nn
 from torch.distributed.fsdp import fully_shard
 
-from halo.optimizers.adamw_bf16 import AdamWBF16, _tensors_per_launch
+from halo.optimizers.adamw_bf16 import (
+    _FUSED_HPARAM_COLS,
+    _INDEX_ROWS,
+    AdamWBF16,
+    _CudaStagingRing,
+    _tensors_per_launch,
+)
 from halo.runtime.dtensor import to_local
 from tests.common.adamw_bf16_reference import PerParameterAdamWBF16, fused_kernel_mismatches
 from tests.common.device_step_skip import adamw_bf16_builder, device_skip_mismatches
@@ -329,6 +335,20 @@ def _host_ms_per_step(optimizer_cls) -> float:
     return host * 1e3
 
 
+def test_staging_tables_stay_aligned_across_devices():
+    staging = _CudaStagingRing()
+    for device_index, n in ((0, 257), (1, 257), (0, 1), (1, 1)):
+        index = [[row] * n for row in range(_INDEX_ROWS)]
+        hparams = [tuple([float(row)] * n) for row in range(_FUSED_HPARAM_COLS)]
+        device = torch.device("cuda", device_index)
+        index_gpu, hparams_gpu = staging.copy_tables(device, index, hparams, n)
+
+        assert index_gpu.device == hparams_gpu.device == device
+        assert index_gpu.data_ptr() % 16 == hparams_gpu.data_ptr() % 16 == 0
+        assert torch.equal(index_gpu.cpu(), torch.tensor(index, dtype=torch.int64))
+        assert torch.equal(hparams_gpu.cpu(), torch.tensor(hparams, dtype=torch.float32))
+
+
 @gpu_test_main(exact_world_size=2, prefix="adamw_bf16_fused", partial_state=False)
 def run(ctx) -> dict:
     checks: dict[str, bool] = {}
@@ -337,6 +357,7 @@ def run(ctx) -> dict:
     record_check(checks, "fsdp2_shards_match", test_fsdp2_shards_match)
     record_check(checks, "resumed_state_matches", test_resumed_state_matches)
     record_check(checks, "device_skip_is_exact", test_device_skip_is_exact)
+    record_check(checks, "staging_tables_stay_aligned_across_devices", test_staging_tables_stay_aligned_across_devices)
     metrics = {
         f"host_ms_per_step_{_TIMING_PARAMS}_params_fused": _host_ms_per_step(AdamWBF16),
         f"host_ms_per_step_{_TIMING_PARAMS}_params_per_parameter": _host_ms_per_step(PerParameterAdamWBF16),

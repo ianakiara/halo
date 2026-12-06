@@ -6,6 +6,8 @@ image rows alone, the labels mask the placeholders, and a row too long for its i
 
 import copy
 import itertools
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -13,7 +15,7 @@ import torch
 import yaml
 from datasets import Dataset, DatasetDict, Sequence
 from datasets import Image as HFImage
-from peft import get_peft_model
+from peft import LoraConfig, get_peft_model
 from PIL import Image
 from trl import SFTConfig
 
@@ -24,7 +26,10 @@ from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.finalization import finalize_loaded_model
 from halo.model_loading.model_preparation import apply_family_patches
 from halo.model_loading.parallel.peft_setup import build_peft_config
+from halo.models.families import muse_glimmer
 from halo.models.introspection.module_tree import media_module_names
+from halo.trainers.metrics.world_metrics import WorldMetrics
+from scripts.training.sft import MuseGlimmerSFTTrainer
 from tests.common.repo import REPO_ROOT
 from tests.common.tiny_models import TINY_DENSE_FAMILIES, tiny_family_model
 from tests.common.tiny_processors import tiny_processor
@@ -317,6 +322,277 @@ def test_a_row_cut_inside_an_image_raises_at_collation(processor, stock, tmp_pat
     assert len(train) == 1
     with pytest.raises(ValueError, match=f"{len(full)}-token sequence, {len(full) - text_length} tokens over"):
         collator([train[0]])
+
+
+@pytest.fixture
+def frozen_head_lora(stock, monkeypatch):
+    torch.manual_seed(3)
+    model = get_peft_model(
+        copy.deepcopy(stock).bfloat16().train(),
+        LoraConfig(r=2, task_type="CAUSAL_LM", target_modules=r".*language_model.*q_proj", init_lora_weights=False),
+    )
+    # Exercise the routing and the eager CPU leg of the same loss with actual PEFT and Transformers forwards.
+    monkeypatch.setattr(muse_glimmer, "supports_frozen_bf16_softcap_ce", lambda weight: weight.dtype == torch.bfloat16)
+    return model
+
+
+def _frozen_head_trainer(model):
+    trainer = MuseGlimmerSFTTrainer.__new__(MuseGlimmerSFTTrainer)
+    trainer.model = model
+    trainer.args = SimpleNamespace(use_liger_kernel=False, average_tokens_across_devices=False)
+    trainer.label_smoother = trainer.compute_loss_func = None
+    trainer.model_accepts_loss_kwargs = trainer.aux_loss_enabled = trainer.is_in_train = False
+    trainer.accelerator = SimpleNamespace()
+    trainer.parallelism_config = SimpleNamespace(is_cp_mode=False)
+    trainer._warned_empty_labels = trainer._use_muse_glimmer_loss = True
+    trainer._loss_metrics = {mode: WorldMetrics() for mode in ("train", "eval")}
+    return trainer
+
+
+@pytest.mark.parametrize("all_ignored", [False, True])
+def test_the_fused_lora_loss_uses_the_composite_and_leaves_vision_bitwise_intact(frozen_head_lora, all_ignored):
+    model = frozen_head_lora
+    base = model.get_base_model()
+    media = {name: param for name, param in base.model.named_parameters() if not name.startswith("language_model.")}
+    assert media
+    before = {name: param.detach().clone() for name, param in media.items()}
+    ids = torch.tensor([[0, 1, base.config.image_token_id, 2, 1, 0]])
+    labels = torch.tensor([[0, 1, LABEL_IGNORE_INDEX, 2, LABEL_IGNORE_INDEX, 0]])
+    if all_ignored:
+        labels[:, 1:] = LABEL_IGNORE_INDEX
+    batch = {"input_ids": ids, "labels": labels, "pixel_values": None}
+    expected = model(**batch, use_cache=False, num_items_in_batch=1 if all_ignored else None)
+    params = [param for param in model.parameters() if param.requires_grad]
+    want_grads = torch.autograd.grad(7.375 * expected.loss, params)
+    trainer = _frozen_head_trainer(model)
+    with patch.object(
+        muse_glimmer, "fused_chunked_softcap_cross_entropy", wraps=muse_glimmer.fused_chunked_softcap_cross_entropy
+    ) as fused:
+        actual = trainer.compute_loss(model, dict(batch))
+    fused.assert_called_once()
+    torch.testing.assert_close(actual, expected.loss, atol=1e-6, rtol=1e-6)
+    (7.375 * actual).backward()
+    for param, want in zip(params, want_grads, strict=True):
+        torch.testing.assert_close(param.grad, want, atol=1e-5, rtol=1e-2)
+    assert all_ignored or any(param.grad.count_nonzero() for param in params)
+    torch.optim.SGD(params, lr=0.1).step()
+    for name, param in media.items():
+        assert param.grad is None
+        assert torch.equal(param.detach().view(torch.uint8), before[name].view(torch.uint8)), name
+    assert base.lm_head.weight.grad is None
+    assert "forward" not in vars(base)
+    metrics = trainer._loss_metrics["train"].flush()
+    logps = expected.logits[:, :-1].float().log_softmax(-1)
+    targets = labels[:, 1:]
+    valid = targets != LABEL_IGNORE_INDEX
+    divisor = max(1, int(valid.sum()))
+    assert metrics["mean_token_accuracy"] == int(((logps.argmax(-1) == targets) & valid).sum()) / divisor
+    assert metrics["entropy"] == pytest.approx(-(logps.exp() * logps).sum(-1)[valid].sum().item() / divisor)
+
+
+@pytest.mark.parametrize(
+    "mode", ["eval", "image", "packed", "return_outputs", "count_mismatch", "trainable_head", "hook"]
+)
+def test_unsupported_batches_keep_the_stock_glimmer_forward(mode, frozen_head_lora, processor, stock, tmp_path):
+    model = frozen_head_lora
+    base = model.get_base_model()
+    ids = torch.tensor([[1, 2, 3, 4, 5, 6]])
+    batch, count = {"input_ids": ids, "labels": ids}, None
+    hook_calls = []
+    if mode == "eval":
+        model.eval()
+    elif mode == "image":
+        train, collator = _collated(processor, stock, tmp_path, ["one"])
+        batch = collator([train[0]])
+        batch["pixel_values"] = batch["pixel_values"].bfloat16()
+    elif mode == "packed":
+        batch["position_ids"] = torch.tensor([[0, 1, 2, 0, 1, 2]])
+    elif mode == "count_mismatch":
+        count = ids.numel()
+    elif mode == "trainable_head":
+        base.lm_head.weight.requires_grad_(True)
+    elif mode == "hook":
+        base.lm_head.register_forward_hook(lambda *args: hook_calls.append(True))
+    expected = model(**batch, use_cache=False)
+    with patch.object(muse_glimmer, "fused_chunked_softcap_cross_entropy", side_effect=AssertionError(mode)):
+        result = _frozen_head_trainer(model).compute_loss(
+            model, dict(batch), return_outputs=mode == "return_outputs", num_items_in_batch=count
+        )
+    if mode == "return_outputs":
+        loss, outputs = result
+        assert torch.equal(outputs.logits, expected.logits)
+    else:
+        loss = result
+    assert torch.equal(loss, expected.loss)
+    assert len(hook_calls) == (2 if mode == "hook" else 0)
+
+
+@pytest.mark.parametrize("restore", ["media_batch", "tower_call", "train_end", "configure"])
+def test_text_only_lora_parks_the_frozen_media_weights_until_media_needs_them(frozen_head_lora, monkeypatch, restore):
+    model = frozen_head_lora
+    base = model.get_base_model()
+    first = next(model.parameters())
+    media = [getattr(base.model, name) for name in muse_glimmer._VISION_MODULES]
+    owner, tower, params = muse_glimmer._parkable_vision(model, base)
+    assert owner is base and tower is base.model.vision_tower
+    # ``model.device`` reads the first parameter, the tower's, so it never moves.
+    assert any(param is first for param in tower.parameters())
+    assert {id(p) for p in params} == {id(p) for module in media for p in module.parameters()} - {id(first)}
+    device, moves = torch.device("cuda:0"), []
+    monkeypatch.setattr(muse_glimmer, "_move_parameters", lambda ps, to: moves.append(({id(p) for p in ps}, to)))
+    planner = muse_glimmer._MuseGlimmerSelectiveRecompute((), (), device, vision=(owner, tower, params))
+    planner.on_train_begin(None, SimpleNamespace(global_step=0), None)
+    assert moves == [({id(p) for p in params}, torch.device("cpu"))]
+    assert muse_glimmer._parked_vision.get(base) is planner and len(tower._forward_pre_hooks) == 1
+    monkeypatch.setattr(torch.cuda, "memory_allocated", lambda _device: 0)
+    planner._baselines["calibrated"] = (0, 0)
+    ids = torch.zeros((1, 4), dtype=torch.long)
+    with planner.for_batch({"input_ids": ids}, 0):
+        pass
+    assert planner._vision_hook is not None and planner._baselines and len(moves) == 1
+
+    if restore == "media_batch":
+        with planner.for_batch({"input_ids": ids, "pixel_values": torch.zeros(1)}, 1):
+            pass
+    elif restore == "tower_call":
+        for hook in list(tower._forward_pre_hooks.values()):
+            hook(tower, ())
+    elif restore == "train_end":
+        planner.on_train_end(None, None, None)
+    else:
+        # A run that died parked: the next configure restores the weights before its one-device check.
+        assert muse_glimmer.configure_muse_glimmer_lora(model, gradient_checkpointing=True) is None
+    assert moves[1:] == [({id(p) for p in params}, device)]
+    assert not tower._forward_pre_hooks and base not in muse_glimmer._parked_vision
+    # Every baseline priced a step without these weights on the device.
+    assert not planner._baselines
+    planner.on_train_end(None, None, None)
+    assert len(moves) == 2
+
+
+def test_a_trained_shared_or_unflagged_tower_is_never_parked(frozen_head_lora, monkeypatch):
+    model = frozen_head_lora
+    base = model.get_base_model()
+    vision = muse_glimmer._parkable_vision(model, base)
+    monkeypatch.setenv("HALO_MUSE_GLIMMER_PARK_VISION", "0")
+    planner = muse_glimmer._MuseGlimmerSelectiveRecompute((), (), torch.device("cuda:0"), vision=vision)
+    planner.on_train_begin(None, SimpleNamespace(global_step=0), None)
+    assert planner._vision_hook is None and base not in muse_glimmer._parked_vision
+    projection = base.model.vision_projection
+    shared = base.model.language_model.embed_tokens.weight
+    with patch.object(projection, "weight", shared):
+        assert muse_glimmer._parkable_vision(model, base) is None
+    projection.weight.requires_grad_(True)
+    assert muse_glimmer._parkable_vision(model, base) is None
+
+
+def _text_loss_and_grads(model, ids):
+    model.zero_grad(set_to_none=True)
+    loss = model(input_ids=ids, labels=ids, use_cache=False).loss
+    loss.backward()
+    return loss.detach(), {name: p.grad.clone() for name, p in model.named_parameters() if p.grad is not None}
+
+
+@pytest.mark.parametrize("restore", ["train_end", "configure"])
+@pytest.mark.parametrize("use_reentrant", [True, False], ids=["reentrant", "non_reentrant"])
+def test_a_parked_input_embedding_trains_bitwise_through_peft_input_hook(frozen_head_lora, use_reentrant, restore):
+    model = frozen_head_lora
+    base = model.get_base_model()
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": use_reentrant})
+    model.enable_input_require_grads()
+    owner, module = muse_glimmer._parkable_embedding(model, base)
+    assert owner is base and module is base.model.language_model.embed_tokens
+    weight, hooks = module.weight, dict(module._forward_hooks)
+    # PEFT's input-require-grads hook: without it a reentrant checkpoint gives the adapters no gradient.
+    assert hooks
+    torch.manual_seed(5)
+    ids = torch.randint(0, module.num_embeddings, (2, 12))
+    expected = _text_loss_and_grads(model, ids)
+    assert any("lora_" in name for name in expected[1])
+    planner = muse_glimmer._MuseGlimmerSelectiveRecompute((), (), torch.device("cpu"), embedding=(owner, module))
+    planner.on_train_begin(None, SimpleNamespace(global_step=0), None)
+    assert muse_glimmer._parked_embedding.get(base) is planner and "forward" in module.__dict__
+    assert module.weight is weight and dict(module._forward_hooks) == hooks
+    loss, grads = _text_loss_and_grads(model, ids)
+    assert torch.equal(loss, expected[0])
+    assert grads.keys() == expected[1].keys() and all(torch.equal(grads[k], expected[1][k]) for k in grads)
+
+    if restore == "train_end":
+        planner.on_train_end(None, None, None)
+    else:
+        # A run that died parked: the next configure restores the embedding before its one-device check.
+        assert muse_glimmer.configure_muse_glimmer_lora(model, gradient_checkpointing=True) is None
+    assert "forward" not in module.__dict__ and base not in muse_glimmer._parked_embedding
+    assert module.weight is weight and not planner._baselines
+    assert torch.equal(_text_loss_and_grads(model, ids)[0], expected[0])
+    planner.on_train_end(None, None, None)
+
+
+def test_a_trained_tied_or_unflagged_embedding_is_never_parked(frozen_head_lora, monkeypatch):
+    model = frozen_head_lora
+    base = model.get_base_model()
+    embedding = muse_glimmer._parkable_embedding(model, base)
+    layers, device = tuple(base.model.language_model.layers), torch.device("cpu")
+    monkeypatch.setenv("HALO_MUSE_GLIMMER_PARK_EMBEDDING", "0")
+    planner = muse_glimmer._MuseGlimmerSelectiveRecompute((), (), device, embedding=embedding)
+    planner.on_train_begin(None, SimpleNamespace(global_step=0), None)
+    assert planner._embedding_forward is None and base not in muse_glimmer._parked_embedding
+    assert muse_glimmer._recompute_callback(layers, [], device, None, embedding=embedding) is None
+    monkeypatch.delenv("HALO_MUSE_GLIMMER_PARK_EMBEDDING")
+    # With no plan and no vision, the callback still parks the embedding.
+    callback = muse_glimmer._recompute_callback(layers, [], device, None, embedding=embedding)
+    assert callback is not None and not callback._plan
+    module = embedding[1]
+    with patch.object(base.lm_head, "weight", module.weight):
+        assert muse_glimmer._parkable_embedding(model, base) is None
+    module.weight.requires_grad_(True)
+    assert muse_glimmer._parkable_embedding(model, base) is None
+
+
+def test_every_text_only_step_runs_parked_one_after_a_media_batch_included(frozen_head_lora, monkeypatch):
+    model = frozen_head_lora
+    base = model.get_base_model()
+    vision = muse_glimmer._parkable_vision(model, base)
+    device, cpu, moves, messages = torch.device("cuda:0"), torch.device("cpu"), [], []
+    monkeypatch.setattr(muse_glimmer, "_move_parameters", lambda ps, to: moves.append(to))
+    monkeypatch.setattr(torch.cuda, "memory_allocated", lambda _device: 0)
+    monkeypatch.setattr(muse_glimmer.logger, "info", lambda message, *args: messages.append(message % args))
+    planner = muse_glimmer._MuseGlimmerSelectiveRecompute((), (), device, vision=vision)
+    planner.on_train_begin(None, SimpleNamespace(global_step=0), None)
+    ids = torch.zeros((1, 4), dtype=torch.long)
+    for step, media in enumerate((False, True, False, False, True, False)):
+        inputs = {"input_ids": ids} | ({"pixel_values": torch.zeros(1)} if media else {})
+        with planner.for_batch(inputs, step):
+            assert (planner._vision_hook is None) is media
+    assert moves == [cpu, device, cpu, device, cpu]
+    assert muse_glimmer._parked_vision.get(base) is planner
+    # The bytes held are logged once, at the first park.
+    assert len(messages) == 1 and "frozen media parameters" in messages[0] and "GiB" in messages[0]
+    planner.on_train_end(None, None, None)
+    assert moves[-1] == device and base not in muse_glimmer._parked_vision
+
+
+def test_without_a_selective_plan_the_callback_still_parks_and_plans_nothing(frozen_head_lora, monkeypatch):
+    model = frozen_head_lora
+    base = model.get_base_model()
+    vision = muse_glimmer._parkable_vision(model, base)
+    layers = tuple(base.model.language_model.layers)
+    device, moves = torch.device("cuda:0"), []
+    monkeypatch.setattr(muse_glimmer, "_move_parameters", lambda ps, to: moves.append(to))
+    # Checkpointing off or reentrant: configure builds no tier, so the callback only parks.
+    callback = muse_glimmer._recompute_callback(layers, [], device, vision)
+    assert callback is not None and not callback._plan
+    assert muse_glimmer._recompute_callback(layers, [], device, None) is None
+    monkeypatch.setenv("HALO_MUSE_GLIMMER_PARK_VISION", "0")
+    assert muse_glimmer._recompute_callback(layers, [], device, vision) is None
+    monkeypatch.delenv("HALO_MUSE_GLIMMER_PARK_VISION")
+
+    callback.on_train_begin(None, SimpleNamespace(global_step=0), None)
+    with callback.for_batch({"input_ids": torch.zeros((1, 32 * 1024), dtype=torch.long)}, 0):
+        assert callback._vision_hook is not None and callback._selected == (0, {})
+    assert moves == [torch.device("cpu")] and not callback._stock_starts and not callback._planned
+    callback.on_train_end(None, None, None)
+    assert moves == [torch.device("cpu"), device]
 
 
 if __name__ == "__main__":

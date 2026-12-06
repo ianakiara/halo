@@ -568,6 +568,14 @@ MANIFEST: dict[str, TestSpec] = {
         ),
         timeout=900,
     ),
+    "kernels/test_muse_glimmer_fa4_sm120.py": TestSpec(
+        nproc=1,
+        markers=("gpu", "full", "1gpu", "muse"),
+        args_matrix=("--case attention", "--case head"),
+        timeout=1800,
+    ),
+    "kernels/test_muse_glimmer_fused_ops.py": TestSpec(nproc=1, markers=("gpu", "core", "1gpu", "muse"), timeout=600),
+    "kernels/test_fused_rope_and_resnorm.py": TestSpec(nproc=1, markers=("gpu", "core", "1gpu", "muse"), timeout=600),
     "kernels/test_tree_sparse_attention.py": TestSpec(
         nproc=1, markers=("gpu", "core", "1gpu", "moe", "glm5"), timeout=900
     ),
