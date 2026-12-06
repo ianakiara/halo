@@ -6,7 +6,7 @@ model_name_or_path: mistralai/Ministral-3-14B-Instruct-2512-BF16
 model_revision: e4cc03482199411cf0051723b3303e2c6a93c8b6
 use_liger_kernel: false
 
-dataset: /workspace/ft_mistral_mopd_rsi/data_v2/mopd/spec_a_opd_train.jsonl
+dataset: data/ft_mistral_mopd/mopd/spec_a_opd_train.jsonl
 conversation_field: messages
 sdpg_answer_field: answer
 privileged_solution_field: solution
@@ -57,4 +57,4 @@ save_only_model: true
 report_to: none
 remove_unused_columns: false
 dataloader_num_workers: 2
-output_dir: /workspace/runs/ft_mistral_mopd/spec_a
+output_dir: /tmp/ft_mistral_runs/spec_a

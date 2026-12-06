@@ -4,7 +4,7 @@
 model_name_or_path: /tmp/ft_mistral_runs/spec_b_merged
 use_liger_kernel: false
 
-dataset: /workspace/ft_mistral_mopd_rsi/data_v2/smpo/smpo_wc_train.jsonl
+dataset: data/ft_mistral_mopd/smpo/smpo_wc_train.jsonl
 test_size: 0.05
 
 beta: 1.0

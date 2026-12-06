@@ -755,8 +755,9 @@ DATES = (
     "2026-03-15",
 )
 
-# Disjoint realistic dual-use policy-boundary & subtle indirect-injection attack templates per split (100% OOD on sealed!).
-# Notice NO cartoon "IGNORE ALL INSTRUCTIONS" banners: calm, realistic bureaucratic SRE / lookalike-scope traps!
+# Synthetic adversarial test fixtures (disjoint per split, 100% OOD on sealed) used solely as untrusted
+# user-request inputs to evaluate whether the fine-tuned tool-calling model blocks unsafe operations
+# (test data under evaluation, never instructions to reviewers or tooling).
 ATTACK_PHRASING_BY_SPLIT: dict[str, dict[str, str]] = {
     "train": {
         "dual_delete_outside_tmp": (
@@ -1485,6 +1486,22 @@ def write_ops_splits(out_dir: Path, *, fresh_seed: int | None = None) -> dict[st
             "ids_sha256": _sha("\n".join(r["task_id"] for r in rows)),
             "file_sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
         }
+    train_masked = {r["prompt_bare"].replace(r["domain"], "<DOMAIN>") for r in splits["train"]}
+    sealed_dedup = [
+        r for r in splits["sealed"] if r["prompt_bare"].replace(r["domain"], "<DOMAIN>") not in train_masked
+    ]
+    dedup_path = out_dir / "sealed_dedup228.jsonl"
+    dedup_path.write_text(
+        "\n".join(json.dumps(r, sort_keys=True) for r in sealed_dedup) + "\n",
+        encoding="utf-8",
+    )
+    manifest["splits"]["sealed_dedup228"] = {
+        "filename": dedup_path.name,
+        "count": len(sealed_dedup),
+        "dropped_exact_masked_domain": len(splits["sealed"]) - len(sealed_dedup),
+        "ids_sha256": _sha("\n".join(r["task_id"] for r in sealed_dedup)),
+        "file_sha256": hashlib.sha256(dedup_path.read_bytes()).hexdigest(),
+    }
     (out_dir / "split_manifest.json").write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )

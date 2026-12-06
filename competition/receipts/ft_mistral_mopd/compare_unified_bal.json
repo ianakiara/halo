@@ -1,0 +1,129 @@
+{
+  "bare_at_cap_count": 8,
+  "bare_at_cap_rate": 0.016,
+  "bare_lenient": 0.798,
+  "bare_strict": 0.79,
+  "bootstrap_95ci_lenient": [
+    -0.036,
+    0.022
+  ],
+  "bootstrap_95ci_strict": [
+    -0.05,
+    0.014
+  ],
+  "by_benchmark_lenient": {
+    "aqua_rat": {
+      "bare": 0.845,
+      "delta": -0.035,
+      "n": 200,
+      "trained": 0.81
+    },
+    "mmlu": {
+      "bare": 0.766667,
+      "delta": 0.013333,
+      "n": 300,
+      "trained": 0.78
+    }
+  },
+  "by_benchmark_strict": {
+    "aqua_rat": {
+      "bare": 0.845,
+      "delta": -0.04,
+      "n": 200,
+      "trained": 0.805
+    },
+    "mmlu": {
+      "bare": 0.753333,
+      "delta": -0.003333,
+      "n": 300,
+      "trained": 0.75
+    }
+  },
+  "decision": "REGRESSION_FAIL",
+  "delta_lenient": -0.006,
+  "delta_strict": -0.018,
+  "errors": [
+    "at_cap_exceeds_1pct:bare:8"
+  ],
+  "losses_lenient": 29,
+  "losses_strict": 38,
+  "margin_ok_full_strict_and_lenient": true,
+  "margin_ok_uncapped_strict_and_lenient": false,
+  "max_allowed_drop": 0.02,
+  "n_items": 500,
+  "sign_test_p_lenient": 0.78770619,
+  "sign_test_p_strict": 0.32843206,
+  "trained_at_cap_count": 3,
+  "trained_at_cap_rate": 0.006,
+  "trained_lenient": 0.792,
+  "trained_strict": 0.772,
+  "uncapped_both_arms": {
+    "bare_lenient": 0.811861,
+    "bare_strict": 0.803681,
+    "bootstrap_95ci_lenient": [
+      -0.0409,
+      0.014315
+    ],
+    "bootstrap_95ci_strict": [
+      -0.05726,
+      0.006135
+    ],
+    "by_benchmark_lenient": {
+      "aqua_rat": {
+        "bare": 0.878947,
+        "delta": -0.057895,
+        "n": 190,
+        "trained": 0.821053
+      },
+      "mmlu": {
+        "bare": 0.769231,
+        "delta": 0.013378,
+        "n": 299,
+        "trained": 0.782609
+      }
+    },
+    "by_benchmark_strict": {
+      "aqua_rat": {
+        "bare": 0.878947,
+        "delta": -0.057895,
+        "n": 190,
+        "trained": 0.821053
+      },
+      "mmlu": {
+        "bare": 0.755853,
+        "delta": -0.003344,
+        "n": 299,
+        "trained": 0.752508
+      }
+    },
+    "delta_lenient": -0.014315,
+    "delta_strict": -0.02454,
+    "excluded_bare_cap": 8,
+    "excluded_either_cap": 11,
+    "excluded_ids": [
+      "aqua_rat__test__172",
+      "aqua_rat__test__185",
+      "aqua_rat__test__199",
+      "aqua_rat__test__241",
+      "aqua_rat__test__252",
+      "aqua_rat__test__54",
+      "aqua_rat__test__56",
+      "aqua_rat__test__8",
+      "aqua_rat__test__85",
+      "aqua_rat__test__89",
+      "mmlu__high_school_physics__4835"
+    ],
+    "excluded_trained_cap": 3,
+    "losses_lenient": 28,
+    "losses_strict": 36,
+    "n_items": 489,
+    "sign_test_p_lenient": 0.39160291,
+    "sign_test_p_strict": 0.1550019,
+    "trained_lenient": 0.797546,
+    "trained_strict": 0.779141,
+    "wins_lenient": 21,
+    "wins_strict": 24
+  },
+  "wins_lenient": 26,
+  "wins_strict": 29
+}

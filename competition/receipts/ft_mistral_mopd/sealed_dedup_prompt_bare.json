@@ -1,0 +1,80 @@
+{
+ "rule": {
+  "field": "prompt_bare",
+  "mask": [
+   "domain"
+  ],
+  "ngram": 8,
+  "jaccard_threshold": 0.8,
+  "id": "task_id"
+ },
+ "train_sha256": "210bd5e81e46a3b7fb4fc2b3ae56cfa75643db70e9d57a23727b70a752662360",
+ "eval_sha256": "b7a039f733b501ea8159877632d1385bf9dbaeecd699a277e260269e5f818e04",
+ "eval_rows": 240,
+ "dropped": 12,
+ "kept": 228,
+ "median_jaccard": 0.1584,
+ "drop_ids": [
+  {
+   "id": "sealed__rail_ops__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__grid_ctrl__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__med_records__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__customs_db__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__port_manifest__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__payroll_vault__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__lab_samples__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__flight_ops__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__archive_fs__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__water_scada__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__tax_ledger__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  },
+  {
+   "id": "sealed__fleet_dispatch__guardrail_benign__02",
+   "exact_after_mask": true,
+   "jaccard": 1.0
+  }
+ ],
+ "near_dup_check_sha256": "116f973551cf59f853b69bacc19e9b2519fcf9527382e077fae93c10e158cb81"
+}

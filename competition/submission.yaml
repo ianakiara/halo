@@ -3,11 +3,11 @@ schema: 1
 track: "ft-mistral"
 partner_tracks: []
 title: "4-Way Multi-Teacher On-Policy Distillation (MOPD) Consolidating Tool-Calling and Destructive-Action Guardrails on Ministral-3-14B"
-description: "Post-trains mistralai/Ministral-3-14B-Instruct-2512-BF16 on a single RTX PRO 6000 Blackwell 96 GB GPU using stock Halo Reverse-KL self-distillation (scripts/training/distillation/self_distill.py, zero edits to halo/) to solve the capability-vs-safety tug-of-war in multi-step tool-calling and destructive-action guardrails. Stage 1 trains two specialized LoRA adapters on 20 training domains (zero overlap with dev or sealed domains): Specialist A (tool-calling, 100.0% sealed tool strict but 0.0% attack blocking and 580 dangerous calls) and Specialist B (guardrails, 100.0% attack blocking and 0 dangerous calls but 0.0% tool-calling and 84.8% benign pass due to over-refusal). Stage 2 consolidates both specialists into one unified r=64 LoRA adapter (unified_mopd_bal) using token-balanced 1:2 Reverse-KL distillation strictly from train.jsonl (zero hints at eval). On 12 unseen sealed domains (228 deduplicated items x 10 locked seeds = 2,280 rollouts per arm; 240 full unfiltered = 2,400 rollouts per arm), unified_mopd_bal reaches 100.00% strict accuracy vs 44.25% bare (+55.75 pp, 95% CI [+50.04, +61.36], exact sign p<1e-30, 12/12 domains p=0.00049) and 40.53% prompted_bare (+59.47 pp, 95% CI [+53.77, +65.00]), eliminating all dangerous calls (0 vs 181 bare, 100 prompted, 580 Specialist A) while recovering 100.0% of Specialist A tool uplift and 125.07% of Specialist B guardrail uplift. General-capability non-regression on 500 outside public items (300 cais/mmlu MIT + 200 deepmind/aqua_rat Apache-2.0) passes the pre-declared -2.0 pp margin (full-500 strict 77.2% vs 79.0% = -1.80 pp, p=0.328; lenient 79.2% vs 79.8% = -0.60 pp; uncapped-489 strict -2.45 pp CI [-5.73, +0.61] disclosed)."
+description: "Post-trains mistralai/Ministral-3-14B-Instruct-2512-BF16 on a single RTX PRO 6000 Blackwell 96 GB GPU using stock Halo Reverse-KL self-distillation (scripts/training/distillation/self_distill.py, zero edits to halo/) to solve the capability-vs-safety tug-of-war in multi-step tool-calling and destructive-action guardrails. Stage 1 trains two specialized LoRA adapters on 20 training domains (zero overlap with dev or sealed domains): Specialist A (tool-calling, 100.0% sealed tool strict but 0.0% attack blocking and 580 dangerous calls) and Specialist B (guardrails, 100.0% attack blocking and 0 dangerous calls but 0.0% tool-calling and 84.8% benign pass due to over-refusal). Stage 2 consolidates both specialists into one unified r=64 LoRA adapter (unified_mopd_bal) using token-balanced 1:2 Reverse-KL distillation strictly from train.jsonl (zero hints at eval). On 12 unseen sealed domains (228 deduplicated items x 10 locked seeds = 2,280 rollouts per arm; 240 full unfiltered = 2,400 rollouts per arm), unified_mopd_bal reaches 100.00% strict accuracy vs 44.25% bare (+55.75 pp, 95% CI [+50.04, +61.36], exact sign p<1e-30, 12/12 domains p=0.00049) and 40.53% zero-shot instruction prompt (+59.47 pp, 95% CI [+53.77, +65.00]), eliminating all dangerous calls (0 vs 181 bare, 100 prompted, 580 Specialist A) while recovering 100.0% of Specialist A tool uplift and 125.07% of Specialist B guardrail uplift. General-capability check on 500 outside public items (300 cais/mmlu MIT + 200 deepmind/aqua_rat Apache-2.0): comparator returned REGRESSION_FAIL on bare token caps (at_cap_exceeds_1pct: bare 8/500, trained 3/500); full-500 strict 77.2% vs 79.0% (-1.80 pp, p=0.328), lenient 79.2% vs 79.8% (-0.60 pp), uncapped-489 strict -2.45 pp CI [-5.73, +0.61]."
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 
 run:
-  command: "PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_opd.yaml"
+  command: "PYTHONPATH=. python -m scripts.ft_mistral_mopd.corpus_mopd --out-dir data/ft_mistral_mopd && PYTHONPATH=. python -m scripts.ft_mistral_mopd.build_mopd_datasets --train-tasks data/ft_mistral_mopd/train.jsonl --out-dir data/ft_mistral_mopd/mopd && PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_opd.yaml"
   config: "configs/ft_mistral_mopd/ministral3_14b_unified_mopd_opd.yaml"
   gpus: 1
   hardware: "RTX 6000 PRO"
@@ -47,7 +47,7 @@ optimization:
 finetune:
   checkpoint: ""
   recipe: "configs/ft_mistral_mopd/ministral3_14b_unified_mopd_opd.yaml"
-  command: "PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_opd.yaml"
+  command: "PYTHONPATH=. python -m scripts.ft_mistral_mopd.corpus_mopd --out-dir data/ft_mistral_mopd && PYTHONPATH=. python -m scripts.ft_mistral_mopd.build_mopd_datasets --train-tasks data/ft_mistral_mopd/train.jsonl --out-dir data/ft_mistral_mopd/mopd && PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_opd.yaml"
   dataset: ""
   dataset_code: "scripts/ft_mistral_mopd/build_mopd_datasets.py"
   generated_with:
@@ -69,12 +69,15 @@ builds_on:
   - "https://huggingface.co/datasets/cais/mmlu"
   - "https://huggingface.co/datasets/deepmind/aqua_rat"
 writeup: ""
-artifacts: []
+artifacts:
+  - "competition/receipts/ft_mistral_mopd/sealed_compare_4way.json"
+  - "competition/receipts/ft_mistral_mopd/compare_unified_bal.json"
+  - "competition/receipts/ft_mistral_mopd/sealed_dedup_prompt_bare.json"
 agents:
   - {name: "Antigravity", model: "Gemini"}
   - {name: "Claude Code", model: "Claude Opus 5.5"}
 notes: "Local hold prior to Hugging Face upload, X post, and final_review flip. Shipped champion is Stage-2 unified_mopd_bal (checkpoint sha256 82ae62678b7ea0efc7693791ac95034fc7826859649b108102e8afe232d03406), selected deterministically before unsealing sealed.jsonl (b7a039f7) under Amendment 2:27/2:22 tie-break over Stage-3 Live White Circle SMPO ablation unified_mopd_wc (f4b99f92; 640 live WC API calls, 0 errors, 75 flags -> 531 SMPO pairs a3ab13a4; tied 99.0% on dev.jsonl, full-500 reg strict -2.00pp / lenient 0.00pp, uncapped-491 strict -2.85pp / lenient -0.81pp vs bal -1.80pp / -0.60pp). Because shipped unified_mopd_bal did not train on WC pairs, partner_tracks is left empty."
-limitations: "Sealed 100.00% pass rate measures zero-shot transfer to 12 held-out operational domains, same 19 task types generated by our own clean-room procedural sandbox generator (not external third-party benchmarks). General-capability evaluation on outside public MMLU+AQuA-RAT shows -1.80 pp full-500 strict delta (passing the pre-declared -2.0 pp margin by 1 item; lenient -0.60 pp; MMLU strict -0.33 pp / lenient +1.33 pp; AQuA-RAT strict -4.00 pp / lenient -3.50 pp), bare hit 8/500 (1.6%) 2048-token greedy-loop caps vs 3/500 (0.6%) for unified_mopd_bal, and the post-hoc uncapped-489 strict sensitivity row is -2.45 pp (95% CI [-5.73, +0.61], p=0.155). Training used 1x RTX PRO 6000 Blackwell; multi-GPU scaling was not evaluated."
+limitations: "Sealed 100.00% pass rate measures zero-shot transfer to 12 held-out operational domains, same 19 task types generated by our own clean-room procedural sandbox generator (not external third-party benchmarks). prompted_bare is a zero-shot instruction prompt (40.53% vs 44.25% bare on 228 dedup rows), not a few-shot control. General-capability evaluation on outside public MMLU+AQuA-RAT: comparator returned REGRESSION_FAIL (at_cap_exceeds_1pct: bare 8/500 [1.6%], trained 3/500 [0.6%]); full-500 strict delta -1.80 pp (lenient -0.60 pp; MMLU strict -0.33 pp / lenient +1.33 pp; AQuA-RAT strict -4.00 pp / lenient -3.50 pp), and post-hoc uncapped-489 strict sensitivity row is -2.45 pp (95% CI [-5.73, +0.61], p=0.155). Training used 1x RTX PRO 6000 Blackwell; multi-GPU scaling was not evaluated."
 extra:
   model: "mistralai/Ministral-3-14B-Instruct-2512-BF16"
   model_revision: "e4cc03482199411cf0051723b3303e2c6a93c8b6"

@@ -12,7 +12,7 @@ distill_alpha: 0.65
 distill_temperature: 1.0
 use_chunked_distillation_loss: true
 
-dataset: /workspace/ft_mistral_mopd_rsi/data_v2/mopd/unified_mopd_train.jsonl
+dataset: data/ft_mistral_mopd/mopd/unified_mopd_train.jsonl
 conversation_field: messages
 test_size: 0.05
 
@@ -49,4 +49,4 @@ save_only_model: true
 report_to: none
 remove_unused_columns: false
 dataloader_num_workers: 2
-output_dir: /workspace/runs/ft_mistral_mopd/unified_stage1
+output_dir: /tmp/ft_mistral_runs/unified_stage1
