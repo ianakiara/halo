@@ -1,0 +1,74 @@
+# ft-nemotron SHIPPED config (opd_r1_mid, checkpoint-46 = final step): Privileged-Hint Reverse-KL OPD
+# Native Halo scripts/training/distillation/self_distill.py on 1x B200/B300 (LoRA on attention + Mamba; experts frozen).
+# Privileged teacher sees `{solution}` (bug diagnosis) and `{answer}` (verified gold SQL) during training ONLY.
+# Zero hints at evaluation time; zero edits to halo/.
+
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+model_revision: a9904d24bcc1d289a1950fa9d2b978c47cf903b9
+moe_balancing: none
+expert_parallel_size: 1
+
+# Dataset paths are overridden on CLI or populated before launch (train.jsonl-derived ONLY; never dev/screen/sealed).
+dataset: data/ft_nemotron_sql/opd/self_distill_train.jsonl
+conversation_field: messages
+sdpg_answer_field: answer
+privileged_solution_field: solution
+confidence_field: confidence
+confidence_power: 1.0
+confidence_weight_opd: true
+test_size: 0.05
+
+# --- Privileged-Hint Self-Distillation (Reverse-KL OPD) ---
+sdpg_loss: reverse_kl
+sdpg_beta_base: 1.0
+sdpg_beta_warmup_steps: 10
+sdpg_beta_decay_steps: 15
+sdpg_temperature: 1.0
+opd_exclude_eos: true
+use_chunked_distillation_loss: true
+sdpg_hint_template: "\n[Privileged Repair Reference — training teacher only]\nRoot cause: {solution}\nVerified read-only SQLite query:\n```sql\n{answer}\n```\nOutput ONLY the clean ```sql ... ``` block without mentioning any hint.\n"
+
+# --- 1-GPU LoRA (attention + Mamba projections; routed experts frozen so 31.6B MoE fits 1x GPU cleanly) ---
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj
+  - out_proj
+
+# --- Sequence & Template ---
+train_on_completions_only: true
+assistant_message_template: "<|im_start|>assistant\n<think></think>"
+pad_token: <unk>
+max_length: 4096
+
+# --- Schedule ---
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+num_train_epochs: 1.0
+learning_rate: 7.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 5
+weight_decay: 0.01
+bf16: true
+gradient_checkpointing: true
+seed: 42
+
+# --- Logging & Saving ---
+logging_steps: 2
+logging_first_step: true
+eval_strategy: 'no'
+save_strategy: steps
+save_total_limit: 6
+save_only_model: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+output_dir: /tmp/ft_nemotron_runs/opd_r1_mid
+save_steps: 10

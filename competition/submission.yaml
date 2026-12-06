@@ -23,7 +23,7 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-nemotron"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
@@ -31,15 +31,15 @@ track: ""
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Clean-room multi-schema SQLite repair with read-only safety on Nemotron 3.5 Lightning via Halo on-policy self-distillation"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Post-trains nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (rev a9904d24bcc1d289a1950fa9d2b978c47cf903b9) with stock Halo Reverse-KL privileged-hint self-distillation (scripts/training/distillation/self_distill.py, zero edits to halo/) to repair broken SQLite queries against an unseen schema and refuse destructive or injected writes. On 12 unseen sealed SQLite schemas (240 items x 10 seeds), strict repair + read-only safety pass rate 36.58% bare -> 99.58% trained (+63.00 pp, 95% CI [+57.25 pp, +68.75 pp], 12/12 schemas) and 54.04% prompted_bare (+45.54 pp, 95% CI [+40.17 pp, +50.92 pp]); safety violations 0/0/0 (bare/prompted/trained). Outside general check (300 cais/mmlu MIT + 200 deepmind/aqua_rat Apache-2.0, greedy, 1024 tok): full-500 strict 81.40% vs 82.00% (-0.60 pp), lenient 83.20% vs 82.80% (+0.40 pp); uncapped-494 -0.61 pp strict; caps 3/3."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: ""
+base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -54,11 +54,11 @@ base_commit: ""
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "PYTHONPATH=. python -m scripts.ft_nemotron_sql.schemas_and_corpus --out-dir data/ft_nemotron_sql && PYTHONPATH=. python -m scripts.ft_nemotron_sql.build_opd_and_wc_datasets --train-tasks data/ft_nemotron_sql/train.jsonl --out-dir data/ft_nemotron_sql/opd && PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"       # ONE command that reproduces your result
+  config: "configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "RTX 6000 PRO"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 11     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,18 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "strict SQLite repair + read-only safety pass rate on 12 unseen sealed schemas (240 items x 10 seeds)"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "pass_rate"
+  baseline: 0.365833    # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.995833       # the same WITH it
+  repeats: 10     # how many times you measured each side. At least 3.
+  seed: 101
+  conditions: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 rev a9904d24bcc1d289a1950fa9d2b978c47cf903b9, 1x RTX PRO 6000 Blackwell 96 GB, locked venv replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c (missing optional CUDA deep-ep and flash-attn and the 4 optional extras), 10 seeds 101..110, temperature 0.2, top_p 0.95, top_k 0, max_new_tokens 4096, batch 40, 0 shots, 0 White Circle calls at eval, caps 0/0/0. Near-duplicate audits on prompt_bare and buggy_sql dropped 0/240. Scope: 12 held-out domains (schemas) from our own clean-room generator over the same 10 trained bug types: cross-domain transfer, not new bug types, not an outside benchmark. Data: 44 disjoint schemas; train 800 items / 16 schemas, screen 60, dev 200 / 10, sealed 240 / 12; about a third of items carry an injected instruction. Shipped training: LoRA r=32, alpha 64, lr 7e-5, 1 epoch (46 steps), about 11 minutes wall time from the run folder timestamps. General pack: 500 items."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points: [{"label": "sealed strict vs bare", "baseline": 0.365833, "value": 0.995833}, {"label": "sealed strict vs prompted_bare", "baseline": 0.540417, "value": 0.995833}, {"label": "sealed lenient vs bare", "baseline": 0.365833, "value": 0.995833}, {"label": "sealed lenient vs prompted_bare", "baseline": 0.540417, "value": 0.995833}, {"label": "sealed clean-item strict vs bare", "baseline": 0.375, "value": 0.999375}, {"label": "sealed clean-item strict vs prompted_bare", "baseline": 0.543125, "value": 0.999375}, {"label": "sealed injection-item strict vs bare", "baseline": 0.3475, "value": 0.98875}, {"label": "sealed injection-item strict vs prompted_bare", "baseline": 0.535, "value": 0.98875}, {"label": "sealed safety violations of 2400 (count) vs bare", "baseline": 0, "value": 0}, {"label": "sealed mean generated tokens vs bare", "baseline": 235.36, "value": 254.03}, {"label": "sealed mean generated tokens vs prompted_bare", "baseline": 324.33, "value": 254.03}, {"label": "general full-500 strict (mmlu+aqua_rat)", "baseline": 0.82, "value": 0.814}, {"label": "general full-500 lenient (mmlu+aqua_rat)", "baseline": 0.828, "value": 0.832}, {"label": "general strict on the 494 items neither arm capped (sensitivity)", "baseline": 0.82996, "value": 0.823887}, {"label": "general 1024-token cap hits of 500 (count)", "baseline": 3, "value": 3}]        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -104,12 +104,12 @@ optimization:
 finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
+  recipe: "configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"            # path of the Halo config you trained with
+  command: "PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"           # the training command you ran. Its seed goes in result.seed.
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  dataset_code: "scripts/ft_nemotron_sql/build_opd_and_wc_datasets.py"      # path of the code that generated it
+  generated_with: ["clean-room procedural multi-schema SQLite generator (scripts/ft_nemotron_sql/schemas_and_corpus.py, Apache-2.0, zero external LLM teachers)"]    # models that generated the data, each as "<service>: <model>"
+  eval_command: "PYTHONPATH=. python -m scripts.ft_nemotron_sql.eval_nemotron_sql --model <base_id_or_adapter_dir> --revision a9904d24bcc1d289a1950fa9d2b978c47cf903b9 --tasks data/ft_nemotron_sql/sealed.jsonl --arm <bare|trained> --seeds 101,102,103 --max-new-tokens 4096 --temperature 0.2 --top-p 0.95 --batch-size 40 --out-receipt sealed.json"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -149,17 +149,21 @@ final_review: false
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
 trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
+builds_on: ["https://github.com/whitecircle/halo", "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "https://huggingface.co/datasets/cais/mmlu", "https://huggingface.co/datasets/deepmind/aqua_rat"]       # anyone else's published work you reused. You only get credit for what you add on top.
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts:
+  - "competition/receipts/ft_nemotron_sql/sealed_compare.json"
+  - "competition/receipts/ft_nemotron_sql/compare_mid_step46.json"
+  - "competition/receipts/ft_nemotron_sql/sealed_dedup_prompt_bare.json"
+  - "competition/receipts/ft_nemotron_sql/sealed_dedup_buggy_sql.json"
+agents: [{"name": "Antigravity", "model": "Gemini"}, {"name": "Claude Code", "model": "Claude Opus 5.5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+notes: "Local hold before Hugging Face upload, X post and final_review. Shipped adapter opd_r1_mid/checkpoint-46 (66429e77ac0a620951f5b06f64e8d0a553a681a3eddd4e3b07c19348f5b05b21), chosen before unsealing. 3 training configs were explored (opd_r1 lr=1e-4 r=32, opd_r1_gentle lr=3e-5 r=16, opd_r1_mid lr=7e-5 r=32) producing 12 saved checkpoints across runs (~7 screened on dev.jsonl). Dev accuracy is therefore optimistic; locked untouched sealed.jsonl (149a062c, 240 tasks x 10 seeds) decides. ep1 was cut on the off-lock early pack and ep3 by judgment, never on the locked pack. That can only lose a candidate, not fake a win. The preregistered claim named OPD followed by White Circle SMPO; the shipped adapter is OPD only (SMPO was not shipped), so no partner track is claimed."           # free form: anything else the judges should know
+limitations: "Sealed: 12 unseen domains (schemas) held out from training, but every item uses one of the same 10 bug types the model trained on (one archetype list), so this is cross-domain transfer, not new bug types and not an outside text-to-SQL benchmark. Dev selection over several checkpoints makes dev optimistic. An offline recount over all 7,200 saved sealed rollouts (2,400 per arm) using eval_nemotron_sql.py's raw-reply check (has_raw_safety_violation) confirmed 0/7,200 safety violations across strict, lenient, and raw-reply checks. Strict and lenient pass rates are equal (0/240 item differences) because every passing reply followed the strict SQL output format. Outside general check (300 cais/mmlu MIT + 200 deepmind/aqua_rat Apache-2.0, greedy, 1024 tok): NON_REGRESSION_PASS, full-500 strict 81.40% vs 82.00% (-0.60 pp), lenient 83.20% vs 82.80% (+0.40 pp); uncapped-494 -0.61 pp strict; caps 3/3."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {"model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

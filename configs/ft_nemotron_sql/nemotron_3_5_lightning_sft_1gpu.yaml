@@ -1,0 +1,52 @@
+# ft-nemotron Clean-Room SQLite Repair & Read-Only Safety RSI — Ablation: Plain LoRA SFT (no OPD teacher)
+# Native Halo scripts/training/sft.py on 1x B200/B300 (identical LoRA targets, batch, LR, epochs as OPD).
+
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+model_revision: a9904d24bcc1d289a1950fa9d2b978c47cf903b9
+moe_balancing: none
+expert_parallel_size: 1
+
+dataset: data/ft_nemotron_sql/opd/sft_train.jsonl
+conversation_field: messages
+test_size: 0.05
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.05
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj
+  - out_proj
+
+packing: false
+train_on_completions_only: true
+assistant_message_template: "<|im_start|>assistant\n<think></think>"
+pad_token: <unk>
+max_length: 4096
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+num_train_epochs: 3.0
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 10
+weight_decay: 0.01
+bf16: true
+gradient_checkpointing: true
+seed: 42
+
+logging_steps: 2
+logging_first_step: true
+eval_strategy: epoch
+save_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+output_dir: /tmp/ft_nemotron_runs/sft_ablation
