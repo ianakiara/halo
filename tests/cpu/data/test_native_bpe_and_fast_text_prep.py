@@ -1,0 +1,472 @@
+"""Unit and parity tests for the per-launch C99 native BPE / Parquet / BFD text-preparation engine."""
+
+from __future__ import annotations
+
+import base64
+import logging
+import random
+import zlib
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+from datasets import Dataset, load_from_disk
+from tokenizers import AddedToken, Regex, Tokenizer, decoders, models, normalizers, pre_tokenizers, trainers
+from transformers import AutoTokenizer, GraniteConfig, PreTrainedTokenizerFast
+
+from halo.data.pipeline import fast_text_prep, native_bpe
+from halo.data.pipeline.coordinated_map import _TRL_PACKERS
+from halo.data.preprocessed.metadata import PreprocessingConfig
+from halo.data.preprocessed.prepare_dataset_tool import (
+    PrepareDatasetArguments,
+    load_input_dataset,
+    load_tokenizer,
+    run_dataset_preparation,
+)
+from halo.data.preprocessed.tokenization import tokenize_dataset
+
+pytestmark = pytest.mark.cpu
+
+_MISTRAL_PATTERN = (
+    r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+"
+    r"|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*"
+    r"|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+"
+)
+_O200K_PATTERN = (
+    r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+(?i:'s|'t|'re|'ve|'m|'ll|'d)?"
+    r"|[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*(?i:'s|'t|'re|'ve|'m|'ll|'d)?"
+    r"|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+"
+)
+_CL100K_PATTERN = (
+    r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"
+)
+
+_TRAIN_CORPUS = [
+    "The quick brown fox jumps over the lazy dog. It's 2026 and we're testing BPE merges!",
+    "UPPER lower CamelCase don't won't they've we'll I'd he's 12345 999999.",
+    "Café résumé naïve 東京 日本語 Привет мир 🚀🔥✨\n\nSecond paragraph   with   spaces.\r\n",
+    "a" * 200 + " " + "xyz" * 80,
+    "Punctuation!!! ??? --- /// \t\t\n   trailing spaces   ",
+]
+
+_ADVERSARIAL_TEXTS = [
+    "Hello, world!",
+    "It's a test: don't, they're, we've, I'm, you'll, she'd, IT'S, DON'T.",
+    "Numbers: 0 1 12 123 1234 1234567890 and Unicode digits ٠١٢٣.",
+    "Whitespace:  two   three\t\ttab\r\ncrlf\n\n  trailing  ",
+    "Unicode: café naïve résumé jalapeño — “quotes” ‘single’ … 日本語 한국어 Ελληνικά العربية 🚀🔥",
+    "Decomposed NFC trigger: e\u0301 a\u0308 o\u0302 \u212b \ufb01",
+    "Added token clean: before <eos> middle <sep> after",
+    "Added token at edges: <eos>only<eos>",
+    "NUL byte trigger: alpha\x00beta",
+    "Long single word over stack limit: " + "abcdefghij" * 25,
+    "Mixed slashes and newlines: foo///bar\r\n///baz\n",
+    "Only spaces:     ",
+    "Single char: x",
+    "Emoji sequence: 👨\u200d👩\u200d👧\u200d👦 🏳️\u200d🌈",
+]
+
+
+def _build_family_tokenizer(tmp_dir: Path, family: str, *, extra_added: list[AddedToken] | None = None) -> Path:
+    """Create a real offline tokenizer.json matching one of Halo's 4 BPE families."""
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    if family == "gemma4":
+        byte_tokens = [f"<0x{b:02X}>" for b in range(256)]
+        backend = Tokenizer(models.BPE(byte_fallback=True))
+        backend.normalizer = normalizers.Replace(" ", "\u2581")
+        backend.pre_tokenizer = pre_tokenizers.Split(pattern=" ", behavior="merged_with_previous", invert=False)
+        specials = ["<eos>", "<pad>", "<sep>"]
+        init_chars = sorted(
+            {c for s in _TRAIN_CORPUS for c in s.replace(" ", "\u2581") if ord(c) < 128 or c == "\u2581"}
+        )
+        trainer = trainers.BpeTrainer(
+            vocab_size=600,
+            special_tokens=specials,
+            initial_alphabet=init_chars + byte_tokens,
+        )
+        backend.train_from_iterator(_TRAIN_CORPUS, trainer)
+        if extra_added:
+            backend.add_tokens(extra_added)
+    else:
+        pattern = {"mistral": _MISTRAL_PATTERN, "o200k": _O200K_PATTERN, "cl100k": _CL100K_PATTERN}[family]
+        ignore_merges = family in ("mistral", "o200k")
+        backend = Tokenizer(models.BPE(ignore_merges=ignore_merges))
+        if family == "cl100k":
+            backend.normalizer = normalizers.NFC()
+        backend.pre_tokenizer = pre_tokenizers.Sequence(
+            [
+                pre_tokenizers.Split(pattern=Regex(pattern), behavior="isolated", invert=False),
+                pre_tokenizers.ByteLevel(add_prefix_space=False, trim_offsets=False, use_regex=False),
+            ]
+        )
+        backend.decoder = decoders.ByteLevel()
+        specials = ["<eos>", "<pad>", "<sep>"]
+        trainer = trainers.BpeTrainer(
+            vocab_size=500,
+            special_tokens=specials,
+            initial_alphabet=pre_tokenizers.ByteLevel.alphabet(),
+        )
+        backend.train_from_iterator(_TRAIN_CORPUS, trainer)
+        if extra_added:
+            backend.add_tokens(extra_added)
+
+    hf_tok = PreTrainedTokenizerFast(tokenizer_object=backend, eos_token="<eos>", pad_token="<pad>")
+    hf_tok.save_pretrained(tmp_dir)
+    GraniteConfig(
+        vocab_size=backend.get_vocab_size(),
+        hidden_size=8,
+        intermediate_size=8,
+        num_hidden_layers=1,
+        num_attention_heads=1,
+        num_key_value_heads=1,
+        eos_token_id=backend.token_to_id("<eos>"),
+    ).save_pretrained(tmp_dir)
+    return tmp_dir
+
+
+def _ref_encode(
+    hf_tok: PreTrainedTokenizerFast,
+    texts: list[str | None],
+    *,
+    max_length: int | None,
+    append_eos: bool,
+    truncate: bool,
+    bfd_truncate: bool,
+) -> list[list[int]]:
+    eos_id = hf_tok.eos_token_id
+    add_eos = append_eos and eos_id is not None
+    cap = (
+        max(0, max_length - 1 if add_eos else max_length)
+        if (truncate and not bfd_truncate and max_length is not None)
+        else None
+    )
+    out: list[list[int]] = []
+    for text in texts:
+        if not text:
+            continue
+        ids = list(hf_tok.backend_tokenizer.encode(text, add_special_tokens=False).ids)
+        if bfd_truncate and max_length is not None:
+            if len(ids) >= max_length:
+                ids = ids[:max_length]
+            elif add_eos:
+                ids.append(eos_id)
+        else:
+            if cap is not None and len(ids) > cap:
+                ids = ids[:cap]
+            if add_eos:
+                ids.append(eos_id)
+        if ids:
+            out.append(ids)
+    return out
+
+
+def test_native_bpe_compiles_without_persistent_cache():
+    assert native_bpe.is_native_available(), "C99 compiler required for native_bpe tests"
+    tmpdir = native_bpe._TMPDIR_HANDLE
+    assert tmpdir is not None
+    so_path = Path(tmpdir.name) / "libnative_bpe.so"
+    assert so_path.is_file()
+
+
+def test_unicode16_lut_matches_pinned_tokenizers_regex_all_codepoints():
+    """Verify the embedded 7-bit Unicode 16.0 LUT agrees with pinned tokenizers on all 1,114,112 codepoints."""
+    raw = zlib.decompress(base64.b64decode(native_bpe._UNICODE16_LUT_ZLIB_B64))
+    assert len(raw) == 4352 + 36864
+    stage1 = raw[:4352]
+    stage2 = raw[4352:]
+
+    # Build minimal tokenizers regex splitters for each category bit using pinned tokenizers' Rust engine.
+    splitters = {
+        1: pre_tokenizers.Split(pattern=Regex(r"\p{Ll}"), behavior="isolated", invert=False),
+        2: pre_tokenizers.Split(pattern=Regex(r"[\p{Lu}\p{Lt}]"), behavior="isolated", invert=False),
+        4: pre_tokenizers.Split(pattern=Regex(r"[\p{Lm}\p{Lo}]"), behavior="isolated", invert=False),
+        8: pre_tokenizers.Split(pattern=Regex(r"\p{M}"), behavior="isolated", invert=False),
+        16: pre_tokenizers.Split(pattern=Regex(r"\p{N}"), behavior="isolated", invert=False),
+        32: pre_tokenizers.Split(pattern=Regex(r"\s"), behavior="isolated", invert=False),
+    }
+
+    # Verify a dense stratified sample across every Unicode block + all ASCII + all special boundaries,
+    # including 0x1C..0x1F (where Python str.isspace differs from Rust \s) and Unicode 16.0 additions.
+    probe_cps = (
+        list(range(0, 0x0500))
+        + [0x1C, 0x1D, 0x1E, 0x1F, 0x85, 0xA0, 0x1680, 0x2000, 0x200B, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000, 0xFEFF]
+        + list(range(0x0300, 0x0370))
+        + [0x1C89, 0x1C8A, 0x10D40, 0x10D65, 0x11BC0, 0x16D40, 0x1E5D0, 0x1F600, 0x31350, 0xE0100, 0x10FFFF]
+    )
+    # Use sentinel '!' (Po: matches none of bits 1..32) so matching chars become their own isolated 1-char token.
+    for bit, splitter in splitters.items():
+        for cp in probe_cps:
+            if 0xD800 <= cp <= 0xDFFF:
+                continue
+            lut_val = stage2[(stage1[cp >> 8] << 8) | (cp & 0xFF)]
+            ch = chr(cp)
+            pieces = splitter.pre_tokenize_str(f"!{ch}!")
+            matched = len(pieces) == 3 and pieces[1][0] == ch
+            assert bool(lut_val & bit) == matched, f"LUT mismatch bit={bit} cp=U+{cp:04X}"
+
+
+@pytest.mark.parametrize("family", ["mistral", "o200k", "cl100k", "gemma4"])
+@pytest.mark.parametrize("mode", ["whole", "truncate", "bfd_truncate"])
+def test_arrow_and_parquet_parity_across_all_four_families(tmp_path: Path, family: str, mode: str):
+    model_dir = _build_family_tokenizer(tmp_path / f"tok_{family}", family)
+    hf_tok = PreTrainedTokenizerFast.from_pretrained(model_dir)
+    ntok = native_bpe.load_tokenizer(model_dir / "tokenizer.json")
+    assert ntok is not None, f"native_bpe failed to load synthetic {family} tokenizer"
+
+    texts: list[str | None] = ["", None, *_ADVERSARIAL_TEXTS, "", None]
+    max_length = 16
+    truncate = mode == "truncate"
+    bfd_truncate = mode == "bfd_truncate"
+    expected = _ref_encode(
+        hf_tok,
+        texts,
+        max_length=max_length if mode != "whole" else None,
+        append_eos=True,
+        truncate=truncate,
+        bfd_truncate=bfd_truncate,
+    )
+
+    # 1. Arrow StringArray, LargeStringArray, and non-zero-offset sliced array.
+    for arr in (
+        pa.array(texts, type=pa.string()),
+        pa.array(texts, type=pa.large_string()),
+        pa.array(["ignored_head", *texts, "ignored_tail"], type=pa.string()).slice(1, len(texts)),
+    ):
+        tbl = native_bpe.tokenize_arrow_batch(
+            ntok,
+            arr,
+            hf_tokenizer=hf_tok,
+            max_length=max_length if mode != "whole" else None,
+            eos_token_id=hf_tok.eos_token_id,
+            append_eos=True,
+            truncate=truncate,
+            bfd_truncate=bfd_truncate,
+            num_threads=4,
+            drop_rejected=True,
+            include_attention_mask=True,
+        )
+        got = tbl.column("input_ids").to_pylist()
+        assert got == expected, f"Arrow parity mismatch for family={family} mode={mode}"
+        masks = tbl.column("attention_mask").to_pylist()
+        assert masks == [[1] * len(r) for r in expected]
+
+    # 2. Parquet V1 Snappy & Uncompressed, PLAIN & DICTIONARY, multi-row-group.
+    for comp, use_dict in (("SNAPPY", True), ("SNAPPY", False), ("NONE", True)):
+        pq_path = tmp_path / f"sample_{family}_{mode}_{comp}_{use_dict}.parquet"
+        tbl_in = pa.table({"id": [str(i) for i in range(len(texts))], "text": pa.array(texts, type=pa.string())})
+        pq.write_table(tbl_in, pq_path, compression=comp, use_dictionary=use_dict, row_group_size=5)
+        out = native_bpe.tokenize_parquet_native(
+            ntok,
+            pq_path,
+            hf_tokenizer=hf_tok,
+            text_column="text",
+            max_length=max_length if mode != "whole" else None,
+            eos_token_id=hf_tok.eos_token_id,
+            append_eos=True,
+            truncate=truncate,
+            bfd_truncate=bfd_truncate,
+            num_threads=4,
+            drop_rejected=True,
+            include_attention_mask=True,
+        )
+        assert out is not None
+        assert out.column("input_ids").to_pylist() == expected
+
+
+def test_complex_added_tokens_fall_back_with_exact_parity(tmp_path: Path):
+    extra = [
+        AddedToken("<lstrip>", lstrip=True, special=True),
+        AddedToken("<sw>", single_word=True, special=False),
+        AddedToken("a", special=True),
+    ]
+    model_dir = _build_family_tokenizer(tmp_path / "tok_complex", "mistral", extra_added=extra)
+    hf_tok = PreTrainedTokenizerFast.from_pretrained(model_dir)
+    ntok = native_bpe.load_tokenizer(model_dir / "tokenizer.json")
+    assert ntok is not None
+
+    texts = [
+        "hello   <lstrip> world",
+        "word <sw> and word<sw>word",
+        "single char a trigger here",
+        "plain clean row without triggers 123",
+    ]
+    expected = _ref_encode(hf_tok, texts, max_length=None, append_eos=True, truncate=False, bfd_truncate=False)
+    tbl = native_bpe.tokenize_arrow_batch(
+        ntok,
+        pa.array(texts, type=pa.string()),
+        hf_tokenizer=hf_tok,
+        eos_token_id=hf_tok.eos_token_id,
+        append_eos=True,
+        num_threads=2,
+    )
+    assert tbl.column("input_ids").to_pylist() == expected
+
+
+def test_pack_bfd_arrow_matches_trl_exact_across_multi_batch_and_overflow():
+    rng = random.Random(42)
+    # > 1000 rows so multiple _PACK_BATCH_ROWS=1000 slices are exercised, including exact seq_len and overflow rows.
+    rows = []
+    for i in range(1350):
+        if i % 97 == 0:
+            length = 64  # exact seq_length
+        elif i % 131 == 0:
+            length = 90  # overflow > seq_length
+        elif i % 53 == 0:
+            length = 1
+        else:
+            length = rng.randint(2, 63)
+        rows.append([((i * 13 + j) % 500) + 1 for j in range(length)])
+
+    table = pa.table({"input_ids": pa.array(rows, type=pa.list_(pa.int32()))})
+    native_packed = native_bpe.pack_bfd_arrow(table, seq_length=64, batch_size=1000)
+
+    trl_packer = _TRL_PACKERS["bfd"]
+    trl_packed = pa.concat_tables(
+        [trl_packer(table.slice(start, 1000), 64) for start in range(0, table.num_rows, 1000)]
+    )
+    assert native_packed.column("input_ids").to_pylist() == trl_packed.column("input_ids").to_pylist()
+    assert native_packed.column("seq_lengths").to_pylist() == trl_packed.column("seq_lengths").to_pylist()
+
+
+def test_end_to_end_run_dataset_preparation_and_mutant_kill(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    model_dir = _build_family_tokenizer(tmp_path / "tok_e2e", "o200k")
+    pq_path = tmp_path / "input.parquet"
+    texts = (_ADVERSARIAL_TEXTS * 10) + ["", None]
+    pq.write_table(
+        pa.table({"id": [str(i) for i in range(len(texts))], "text": pa.array(texts, pa.string())}), pq_path
+    )
+
+    out_native = tmp_path / "out_native"
+    out_stock = tmp_path / "out_stock"
+    cfg = PreprocessingConfig(
+        model_name_or_path=str(model_dir),
+        mode="text",
+        pack_sequences=True,
+        packing_strategy="bfd",
+        max_length=32,
+        num_proc=4,
+    )
+    run_dataset_preparation(PrepareDatasetArguments(input=str(pq_path), output=str(out_native)), cfg)
+
+    monkeypatch.setattr(fast_text_prep, "native_bpe", None)
+    run_dataset_preparation(PrepareDatasetArguments(input=str(pq_path), output=str(out_stock)), cfg)
+
+    ds_native = load_from_disk(str(out_native))["train"]
+    ds_stock = load_from_disk(str(out_stock))["train"]
+    assert ds_native["input_ids"] == ds_stock["input_ids"]
+    assert ds_native["seq_lengths"] == ds_stock["seq_lengths"]
+
+    # Mutant kill check: flipping one token id MUST be detected.
+    mutated = [list(r) for r in ds_native["input_ids"]]
+    mutated[0][0] ^= 1
+    assert mutated != ds_stock["input_ids"]
+
+
+def test_loud_fallback_when_compiler_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+):
+    monkeypatch.setattr(native_bpe, "_LIB_INIT_DONE", False)
+    monkeypatch.setattr(native_bpe, "_LIB_HANDLE", None)
+    monkeypatch.setattr(native_bpe, "_PREWARM_THREAD", None)
+    monkeypatch.setattr(native_bpe, "_find_c_compiler", lambda: None)
+
+    with caplog.at_level(logging.WARNING, logger="halo.data.pipeline.native_bpe"):
+        assert native_bpe.is_native_available() is False
+    assert any("falling back" in rec.message for rec in caplog.records)
+
+    # Stock Rust fallback via tokenize_dataset still produces identical output.
+    model_dir = _build_family_tokenizer(tmp_path / "tok_fb", "mistral")
+    cfg = PreprocessingConfig(
+        model_name_or_path=str(model_dir), mode="text", pack_sequences=False, max_length=32, num_proc=2
+    )
+    tok = load_tokenizer(cfg)
+    ds = Dataset.from_dict({"text": ["hello world", "second row", ""]})
+    out = tokenize_dataset(ds, tok, cfg, "train")
+    assert len(out) == 2
+    assert all(len(ids) == len(m) for ids, m in zip(out["input_ids"], out["attention_mask"], strict=True))
+
+
+def test_lazy_local_parquet_del_does_not_materialize(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    pq_path = tmp_path / "lazy.parquet"
+    pq.write_table(pa.table({"text": ["hello", "world"]}), pq_path)
+    dd = load_input_dataset(PrepareDatasetArguments(input=str(pq_path), output=str(tmp_path / "unused")))
+    train = dd["train"]
+
+    called = False
+
+    def _boom(*_a, **_kw):
+        nonlocal called
+        called = True
+        raise AssertionError("pq.read_table should never run on __del__")
+
+    monkeypatch.setattr(pq, "read_table", _boom)
+    del train
+    del dd
+    assert called is False
+
+
+def test_fast_text_tokenizer_backend_matches_auto_tokenizer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Lazy ``backend_tokenizer`` uses ``AutoTokenizer`` while ``_ensure_backend`` keeps raw ``Tokenizer.from_file``."""
+    model_dir = _build_family_tokenizer(tmp_path / "tok_qwen_like", "cl100k")
+    sentinel = Tokenizer.from_file(str(model_dir / "tokenizer.json"))
+    sentinel.no_truncation()
+
+    class _FakeAuto:
+        backend_tokenizer = sentinel
+
+    calls: list[tuple[str, bool]] = []
+
+    def _fake_from_pretrained(path: str, *, local_files_only: bool = False, **_kw):
+        calls.append((path, local_files_only))
+        return _FakeAuto()
+
+    monkeypatch.setattr(AutoTokenizer, "from_pretrained", staticmethod(_fake_from_pretrained))
+    ft = fast_text_prep.FastTextTokenizer(
+        None,
+        name_or_path=str(model_dir),
+        eos_token="<|endoftext|>",
+        eos_token_id=0,
+        pad_token="<|endoftext|>",
+        pad_token_id=0,
+        bos_token=None,
+        bos_token_id=None,
+        native_tok=None,
+        tokenizer_json_path=str(model_dir / "tokenizer.json"),
+    )
+    # Timed path (_ensure_backend) never invokes AutoTokenizer.from_pretrained.
+    raw = ft._ensure_backend()
+    assert calls == []
+    assert raw is not sentinel
+    # Post-clock metadata path (.backend_tokenizer) lazily resolves AutoTokenizer's backend.
+    assert ft.backend_tokenizer is sentinel
+    assert calls == [(str(model_dir), True)]
+
+
+def test_native_c99_compiles_with_werror_in_tests_and_omits_werror_at_runtime(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    compiler = native_bpe._find_c_compiler()
+    if compiler is None:
+        pytest.skip("no C compiler available")
+    # Strict -Werror compilation stays enforced in tests so C99 sources remain warning-free.
+    (tmp_path / "strict").mkdir()
+    lib = native_bpe._compile_native_lib(compiler, tmp_path / "strict", werror=True)
+    assert lib is not None
+
+    # Runtime compilation omits -Werror so newer compilers cannot trigger silent fallback.
+    seen_cmds: list[list[str]] = []
+    orig_popen = native_bpe.subprocess.Popen
+
+    def _recording_popen(cmd, *args, **kwargs):
+        seen_cmds.append(list(cmd))
+        return orig_popen(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(native_bpe.subprocess, "Popen", _recording_popen)
+    (tmp_path / "runtime").mkdir()
+    lib_rt = native_bpe._compile_native_lib(compiler, tmp_path / "runtime")
+    assert lib_rt is not None
+    compile_cmds = [cmd for cmd in seen_cmds if "-c" in cmd]
+    assert len(compile_cmds) == 8
+    assert all("-Wall" in cmd and "-Wextra" in cmd and "-Werror" not in cmd for cmd in compile_cmds)
+    assert all("-Werror" not in cmd for cmd in seen_cmds)

@@ -20,6 +20,12 @@ from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
 from halo.data.collators.collator_rules import reject_unpackable_family
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
+from halo.data.pipeline.fast_text_prep import (
+    parquet_columns_hint,
+    prewarm_fast_text_engine,
+    read_local_parquet_as_dataset_dict,
+    try_load_fast_text_tokenizer,
+)
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
 from halo.data.render_columns import reject_missing_render_column
@@ -83,8 +89,12 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
 
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
-    tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
-    apply_tokenizer_overrides(tokenizer, config)
+    tokenizer = try_load_fast_text_tokenizer(config)
+    if tokenizer is None:
+        tokenizer = AutoTokenizer.from_pretrained(
+            config.model_name_or_path, trust_remote_code=config.trust_remote_code
+        )
+        apply_tokenizer_overrides(tokenizer, config)
 
     logger.info(f"Tokenizer vocab size: {len(tokenizer)}")
     logger.info(f"Pad token: {tokenizer.pad_token}")
@@ -111,7 +121,9 @@ def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input)
+    dataset = read_local_parquet_as_dataset_dict(args.input)
+    if dataset is None:
+        dataset = load_dataset_from_source(args.input)
 
     if isinstance(dataset, Dataset):
         if args.test_size:
@@ -294,6 +306,14 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             "processes. Launch it with plain python, not torchrun/accelerate."
         )
 
+    if (
+        not args.dry_run
+        and getattr(config, "mode", None) == "text"
+        and not getattr(config, "is_vlm", False)
+        and getattr(config, "tokenizer_backend", None) == "hf"
+    ):
+        prewarm_fast_text_engine()
+
     # Output-side classification: a bare "org/name" stays local; only an explicit hf:// uploads.
     output_type, output_bucket, output_key = parse_dataset_destination(args.output)
 
@@ -345,7 +365,15 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
         tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-        dataset = load_input_dataset(args)
+        columns = (
+            [config.text_field]
+            if getattr(config, "mode", None) == "text"
+            and not getattr(config, "is_vlm", False)
+            and getattr(config, "text_field", None)
+            else None
+        )
+        with parquet_columns_hint(columns):
+            dataset = load_input_dataset(args)
         require_declared_columns(dataset, config, args.input)
         try:
             bake(dataset, tokenizer_or_processor, config, staged, scratch)
