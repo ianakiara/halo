@@ -15,8 +15,9 @@ from datasets import Dataset, load_from_disk
 from tokenizers import AddedToken, Regex, Tokenizer, decoders, models, normalizers, pre_tokenizers, trainers
 from transformers import AutoTokenizer, GraniteConfig, PreTrainedTokenizerFast
 
-from halo.data.pipeline import fast_text_prep, native_bpe
+from halo.data.pipeline import fast_text_prep
 from halo.data.pipeline.coordinated_map import _TRL_PACKERS
+from halo.data.pipeline.native_bpe import engine as native_bpe
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.prepare_dataset_tool import (
     PrepareDatasetArguments,
@@ -25,8 +26,6 @@ from halo.data.preprocessed.prepare_dataset_tool import (
     run_dataset_preparation,
 )
 from halo.data.preprocessed.tokenization import tokenize_dataset
-
-pytestmark = pytest.mark.cpu
 
 _MISTRAL_PATTERN = (
     r"[^\r\n\p{L}\p{N}]?[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+"
@@ -470,3 +469,7 @@ def test_native_c99_compiles_with_werror_in_tests_and_omits_werror_at_runtime(
     assert len(compile_cmds) == 8
     assert all("-Wall" in cmd and "-Wextra" in cmd and "-Werror" not in cmd for cmd in compile_cmds)
     assert all("-Werror" not in cmd for cmd in seen_cmds)
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

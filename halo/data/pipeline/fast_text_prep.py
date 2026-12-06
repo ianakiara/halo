@@ -28,7 +28,7 @@ from halo.log import warn_once
 from halo.runtime.ranks import get_global_rank, is_multi_rank_run
 
 try:
-    from halo.data.pipeline import native_bpe
+    from halo.data.pipeline.native_bpe import engine as native_bpe
 except ImportError:
     native_bpe = None
 
@@ -41,14 +41,14 @@ _ENCODE_BATCH_ROWS = 4000
 _PARQUET_COLUMNS_HINT: contextvars.ContextVar[tuple[str, ...] | None] = contextvars.ContextVar(
     "_parquet_columns_hint", default=None
 )
-_WARNED_FALLBACKS: set[str] = set()
+_warned_fallbacks: set[str] = set()
 _SPECIAL_TOKEN_FIELDS = ("eos_token", "pad_token", "bos_token", "unk_token")
 
 
 def _warn_fallback(key: str, reason: str) -> None:
     warn_once(
         logger,
-        _WARNED_FALLBACKS,
+        _warned_fallbacks,
         key,
         "Fast text preparation falling back (%s); standard path will run with identical output.",
         reason,
