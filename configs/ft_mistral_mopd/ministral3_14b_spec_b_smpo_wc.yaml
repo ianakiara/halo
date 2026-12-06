@@ -1,0 +1,46 @@
+# ft-mistral 14B MOPD 4-Way — Specialist B Stage 2: Live White Circle + Sandbox Hard-Negative SMPO
+# Native Halo scripts/training/preference/smpo.py on 1x GPU (reference-free preference polish).
+
+model_name_or_path: /tmp/ft_mistral_runs/spec_b_merged
+use_liger_kernel: false
+
+dataset: /workspace/ft_mistral_mopd_rsi/data_v2/smpo/smpo_wc_train.jsonl
+test_size: 0.05
+
+beta: 1.0
+target_margin: 0.4
+initial_margin: 0.2
+chosen_sft_ratio: 0.75
+loss_type: smooth_lower_bound
+
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.05
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+num_train_epochs: 2.0
+learning_rate: 2.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 6
+weight_decay: 0.01
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+max_length: 4096
+max_prompt_length: 2560
+seed: 42
+
+logging_steps: 2
+logging_first_step: true
+eval_strategy: epoch
+save_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+report_to: none
+dataloader_num_workers: 2
+output_dir: /tmp/ft_mistral_runs/spec_b_smpo_wc

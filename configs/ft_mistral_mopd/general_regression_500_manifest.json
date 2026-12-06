@@ -1,0 +1,28 @@
+{
+  "aqua_rat_items": 200,
+  "file_sha256": "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6",
+  "ids_sha256": "caf646a7f5d84be83c667854740fc90114cfff4432e445050708ceb8a147c937",
+  "mmlu_items": 300,
+  "mmlu_subjects": 57,
+  "schema_version": "halo-ft-general-regression-v1",
+  "seed": 20261205,
+  "sources": [
+    {
+      "config": "all",
+      "license": "MIT",
+      "repo": "cais/mmlu",
+      "revision": "c30699e8356da336a370243923dbaf21066bb9fe",
+      "split": "test",
+      "usage": "eval_only"
+    },
+    {
+      "config": "raw",
+      "license": "Apache-2.0",
+      "repo": "deepmind/aqua_rat",
+      "revision": "33301c6a050c96af81f63cad5562cb5363e88971",
+      "split": "test",
+      "usage": "eval_only"
+    }
+  ],
+  "total_items": 500
+}
