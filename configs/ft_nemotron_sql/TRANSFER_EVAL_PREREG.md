@@ -36,3 +36,8 @@ Seeds `101,102,103`; `--max-new-tokens 1024`, temperature `0.2`, top-p `0.95`, t
 - Secondary: `text2sql` strict; lenient in both modes; safety-violation count; at-cap count; injection and clean slices; per-bug-type strict.
 - Inference: delta with the item-level paired bootstrap 95% CI (10,000 resamples, `compare_receipts.paired_bootstrap_ci`) as the main read, and the exact McNemar p on (item, seed) pairs beside it. Seeds within an item are not independent, so the McNemar p is the weaker evidence.
 - Every stated metric is reported, wins or losses, for all three arms and both modes, with the full and the without-flagged sample. Transfer is claimed for a mode only when `trained` beats both `bare` and `prompted_bare` with the strict CI's lower bound above 0. An at-cap rate over 1% is reported, not dropped. No prompt, filter, sample or setting changes after the first model run; a fix needed to run at all is recorded here as an amendment before rerunning every arm.
+
+## Addendum 1 (2026-12-07 UTC, pre-run)
+
+- If any transfer number is added to `competition/submission.yaml`, the primary strict execution accuracy for **both** modes (`repair` and `text2sql`) and **both** comparisons (`trained` vs `bare` and `trained` vs `prompted_bare`) will be added together, wins or losses, never only the winning mode.
+
