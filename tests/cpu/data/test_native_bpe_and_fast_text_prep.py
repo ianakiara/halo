@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import logging
 import random
+import types
 import zlib
 from pathlib import Path
 
@@ -448,8 +449,13 @@ def test_lazy_local_parquet_materialized_len_num_rows_and_fallbacks(
     def _raise_native(*_args, **_kwargs):
         raise RuntimeError("injected native_bpe failure")
 
-    monkeypatch.setattr(native_bpe, "tokenize_and_pack_parquet_bfd_native", _raise_native)
-    monkeypatch.setattr(native_bpe, "tokenize_arrow_batch", _raise_native)
+    failing_native = types.SimpleNamespace(
+        load_tokenizer=native_bpe.load_tokenizer,
+        tokenize_and_pack_parquet_bfd_native=_raise_native,
+        tokenize_arrow_batch=_raise_native,
+        pack_bfd_arrow=native_bpe.pack_bfd_arrow,
+    )
+    monkeypatch.setattr(fast_text_prep, "native_bpe", failing_native)
     monkeypatch.setattr(fast_text_prep, "_warned_fallbacks", set())
     with caplog.at_level(logging.WARNING, logger="halo.data.pipeline.fast_text_prep"):
         run_dataset_preparation(PrepareDatasetArguments(input=str(pq_path), output=str(out_fallback)), cfg)
