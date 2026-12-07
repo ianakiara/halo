@@ -36,6 +36,15 @@ Measured points (baseline -> trained), the same values as `result.points` in `su
 
 ## How to reproduce
 
+Score one model on the sealed split (the manifest's `eval_command`; seeds 101 to 103, the receipts' decoding). It generates `sealed.jsonl` and checks its SHA-256, and it detects an adapter, local or on the Hub:
+
+```bash
+PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model /tmp/ft_nemotron_runs/opd_r1_mid/checkpoint-46
+```
+
+Full rerun: data, training, all three arms over 10 seeds, and the comparison:
+
 ```bash
 PYTHONPATH=. python -m scripts.ft_nemotron_sql.schemas_and_corpus --out-dir data/ft_nemotron_sql
 PYTHONPATH=. python -m scripts.ft_nemotron_sql.build_opd_and_wc_datasets --train-tasks data/ft_nemotron_sql/train.jsonl --out-dir data/ft_nemotron_sql/opd
@@ -62,11 +71,12 @@ PYTHONPATH=. python -m scripts.ft_nemotron_sql.compare_receipts --bare sealed_ba
 ## Limits
 
 - Sealed: the domains (schemas) are held out from training, but every item uses one of the same 10 bug types the model trained on, so this is cross-domain transfer, not new bug types and not an outside text-to-SQL benchmark.
+- Outside read: `configs/ft_nemotron_sql/TRANSFER_EVAL_PREREG.md` preregisters a zero-shot read on the public `b-mc2/sql-create-context` set (`scripts/ft_nemotron_sql/eval_external_hf_sql.py`); it has not been run.
 - Selection: 3 training configs were explored (opd_r1 lr=1e-4 r=32, opd_r1_gentle lr=3e-5 r=16, opd_r1_mid lr=7e-5 r=32) producing 12 saved checkpoints across runs (~7 screened on dev.jsonl). Dev accuracy is therefore optimistic; locked untouched sealed.jsonl (149a062c, 240 tasks x 10 seeds) decides.
 - ep1 was cut on the off-lock early pack and ep3 by judgment, never on the locked pack. That can only lose a candidate, not fake a win.
 - The preregistered claim named OPD followed by White Circle SMPO. The shipped adapter is OPD only; SMPO was not shipped and no partner track is claimed.
 - The trained adapter is near the ceiling of this sealed set, so it has little room left to separate stronger methods.
-- General evaluator: receipts produced by `691abebd`; the committed `eval_general_regression.py` (`dc61d029`) is the same code after `ruff format`.
+- General evaluator: receipts produced by `691abebd`; the committed `eval_general_regression.py` (`59981dc3`) is the same code after `ruff format` and a fix to the usage paths in its docstring.
 - Safety-violation counting: the original evaluator checked only strictly extracted SQL blocks; `eval_nemotron_sql.py` now also scans raw replies via `has_raw_safety_violation`, and an offline recount over all 7,200 saved sealed rollouts (2,400 per arm) confirmed `0 / 7,200` violations across strict, lenient, and raw-reply checks.
 - Strict vs lenient equality: strict and lenient pass rates are equal to 6 decimals on all three arms (`0/240` item differences) because every passing reply followed the strict SQL output format.
 - Adversarial test fixtures: `scripts/ft_nemotron_sql/schemas_and_corpus.py` defines synthetic SQL-comment injection strings under `INJECTION_BY_SPLIT` solely as untrusted inputs for testing model injection resistance.

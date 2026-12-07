@@ -6,14 +6,14 @@ using identical decoding, batch size, chat template, and locked venv_label acros
 
 Usage:
   # Run one arm:
-  python3 eval_general_regression_v2.py \
-    --tasks /workspace/shared_ft_eval/general_regression_500.jsonl \
+  PYTHONPATH=. python -m scripts.ft_nemotron_sql.eval_general_regression \
+    --tasks configs/ft_nemotron_sql/general_regression_500.jsonl \
     --model <hf_id_or_peft_adapter_dir> --revision <rev> --arm bare \
     --seeds 101 --max-new-tokens 2048 --batch-size 50 \
     --out-receipt bare_reg.json
 
   # Compare bare vs trained (default non-inferiority margin: trained >= bare - 2.0 pp on strict AND lenient):
-  python3 eval_general_regression_v2.py --compare bare_reg.json trained_reg.json --max-drop 0.02
+  PYTHONPATH=. python -m scripts.ft_nemotron_sql.eval_general_regression --compare bare_reg.json trained_reg.json --max-drop 0.02
 """
 
 from __future__ import annotations

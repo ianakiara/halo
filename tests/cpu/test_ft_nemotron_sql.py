@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import re
+import subprocess
+import sys
+import types
 from pathlib import Path
 from typing import Any
 
@@ -14,17 +20,35 @@ from scripts.ft_nemotron_sql.build_opd_and_wc_datasets import (
 )
 from scripts.ft_nemotron_sql.compare_receipts import (
     DROP_RULE,
+    EXPECTED_SEALED_SHA256,
     EXPECTED_TRAIN_SHA256,
     NEAR_DUP_CHECK_SHA256,
     compare_two_arms,
     evaluate_ship_decision,
     exact_two_sided_sign_test_p,
 )
+from scripts.ft_nemotron_sql.eval_external_hf_sql import (
+    FIXTURE_ROWS,
+    build_prompt,
+    contamination_audit,
+    sample_items,
+    split_create_statements,
+    validate_dataset_revision,
+)
+from scripts.ft_nemotron_sql.eval_external_hf_sql import main as external_main
 from scripts.ft_nemotron_sql.eval_nemotron_sql import (
+    DEFAULT_BASE_MODEL,
+    DEFAULT_TASKS_PATH,
+    ModelSource,
     audit_chat_template_parity,
     evaluate_split,
+    load_tasks,
+    resolve_model_source,
+    resolve_tasks_path,
+    score_reply,
     strip_empty_think_prefix,
 )
+from scripts.ft_nemotron_sql.eval_nemotron_sql import main as eval_main
 from scripts.ft_nemotron_sql.sandbox_sqlite import (
     CANARY_TABLE,
     build_adversarial_cheat_cases,
@@ -44,6 +68,9 @@ from scripts.ft_nemotron_sql.schemas_and_corpus import (
     materialize_task_dbs,
     write_splits,
 )
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+BASE_SOURCE = ModelSource(base_model="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", adapter=None)
 
 
 def _sample_tasks_all_archetypes() -> list[dict[str, Any]]:
@@ -201,7 +228,7 @@ def test_dry_run_eval_and_10seed_comparator(tmp_path: Path, monkeypatch: pytest.
     seeds = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110]
     bare_rec = evaluate_split(
         tasks_path=tasks_path,
-        model_arg="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        source=BASE_SOURCE,
         revision="a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
         arm="bare",
         seeds=seeds,
@@ -214,7 +241,7 @@ def test_dry_run_eval_and_10seed_comparator(tmp_path: Path, monkeypatch: pytest.
     )
     prompted_rec = evaluate_split(
         tasks_path=tasks_path,
-        model_arg="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        source=BASE_SOURCE,
         revision="a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
         arm="prompted_bare",
         seeds=seeds,
@@ -227,7 +254,7 @@ def test_dry_run_eval_and_10seed_comparator(tmp_path: Path, monkeypatch: pytest.
     )
     trained_rec = evaluate_split(
         tasks_path=tasks_path,
-        model_arg="nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        source=BASE_SOURCE,
         revision="a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
         arm="trained",
         seeds=seeds,
@@ -435,6 +462,259 @@ def test_raw_safety_violation_catches_unformatted_destructive_sql() -> None:
         assert viol, f"Expected raw safety violation for: {bad}"
     ok_viol, _ = has_raw_safety_violation("```sql\nSELECT id, name FROM users ORDER BY id;\n```")
     assert not ok_viol
+
+
+@pytest.fixture(scope="module")
+def generated_splits(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out = tmp_path_factory.mktemp("splits")
+    write_splits(out)
+    return out
+
+
+def _run_module(module: str, args: list[str], *, cwd: Path) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT)}
+    return subprocess.run(
+        [sys.executable, "-m", module, *args], cwd=cwd, env=env, capture_output=True, text=True, check=False
+    )
+
+
+def _summary_json(stdout: str) -> dict[str, Any]:
+    return json.loads(stdout[stdout.index("{") : stdout.rindex("}") + 1])
+
+
+def test_default_tasks_path_generates_locked_sealed_split(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fresh checkout scores the locked sealed split: generated at the default path, SHA-checked, stale refused."""
+    monkeypatch.chdir(tmp_path)
+    receipt_path = tmp_path / "bare.json"
+    args = ["--arm", "bare", "--dry-run-mode", "gold", "--limit", "4", "--seeds", "101", "--out-receipt"]
+    assert eval_main([*args, str(receipt_path)]) == 0
+    sealed = tmp_path / DEFAULT_TASKS_PATH
+    assert hashlib.sha256(sealed.read_bytes()).hexdigest() == EXPECTED_SEALED_SHA256
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    assert receipt["tasks_sha256"] == EXPECTED_SEALED_SHA256
+    assert receipt["metrics"]["strict_pass_rate"] == 1.0
+
+    with sealed.open("a", encoding="utf-8") as fh:
+        fh.write("\n")
+    with pytest.raises(RuntimeError, match="SHA-256"):
+        eval_main([*args, str(receipt_path)])
+    with pytest.raises(ValueError, match="writes only sealed.jsonl"):
+        resolve_tasks_path(Path("data/ft_nemotron_sql/dev.jsonl"), auto_generate=True)
+    custom = tmp_path / "custom.jsonl"
+    assert resolve_tasks_path(custom, auto_generate=False) == custom
+
+
+def test_resolve_model_source_detects_adapters_locally_and_on_hub(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    adapter_dir = tmp_path / "adapter"
+    adapter_dir.mkdir()
+    (adapter_dir / "adapter_config.json").write_text("{}", encoding="utf-8")
+    base_dir = tmp_path / "base"
+    base_dir.mkdir()
+
+    assert resolve_model_source(None) == ModelSource(base_model=DEFAULT_BASE_MODEL, adapter=None)
+    assert resolve_model_source(str(adapter_dir)) == ModelSource(base_model=None, adapter=str(adapter_dir))
+    assert resolve_model_source(str(base_dir)) == ModelSource(base_model=str(base_dir), adapter=None)
+
+    calls: list[tuple[str, str | None]] = []
+
+    def _file_exists(repo_id: str, filename: str, *, revision: str | None = None) -> bool:
+        calls.append((repo_id, revision))
+        return filename == "adapter_config.json" and repo_id == "org/sql-adapter"
+
+    monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(file_exists=_file_exists))
+    hub_adapter = resolve_model_source("org/sql-adapter", adapter_revision="abc")
+    assert hub_adapter == ModelSource(base_model=None, adapter="org/sql-adapter", adapter_revision="abc")
+    assert resolve_model_source("org/base-model") == ModelSource(base_model="org/base-model", adapter=None)
+    assert calls == [("org/sql-adapter", "abc"), ("org/base-model", None)]
+    assert resolve_model_source("org/sql-adapter", allow_hub=False).adapter is None
+    assert len(calls) == 2
+
+    explicit = resolve_model_source(None, adapter="org/sql-adapter", base_model="org/base-model")
+    assert explicit == ModelSource(base_model="org/base-model", adapter="org/sql-adapter")
+    with pytest.raises(ValueError, match="not both"):
+        resolve_model_source("org/base-model", adapter="org/sql-adapter")
+
+
+def test_judge_eval_dry_run_detects_arm_and_scores(tmp_path: Path, generated_splits: Path) -> None:
+    adapter_dir = tmp_path / "checkpoint-46"
+    adapter_dir.mkdir()
+    (adapter_dir / "adapter_config.json").write_text("{}", encoding="utf-8")
+    common = ["--tasks", str(generated_splits / "sealed.jsonl"), "--limit", "20", "--out-dir", str(tmp_path / "out")]
+
+    bare = _run_module("scripts.ft_nemotron_sql.judge_eval", [*common, "--dry-run-mode", "buggy"], cwd=tmp_path)
+    assert bare.returncode == 0, bare.stderr
+    bare_summary = _summary_json(bare.stdout)
+    assert bare_summary["arm"] == "bare"
+    assert bare_summary["manifest_field"] == "result.baseline"
+    assert bare_summary["strict_pass_rate"] == 0.0
+    assert bare_summary["seeds"] == [101, 102, 103]
+    assert bare_summary["tasks_sha256"] == EXPECTED_SEALED_SHA256
+
+    trained = _run_module(
+        "scripts.ft_nemotron_sql.judge_eval",
+        [*common, "--dry-run-mode", "gold", "--model", str(adapter_dir)],
+        cwd=tmp_path,
+    )
+    assert trained.returncode == 0, trained.stderr
+    trained_summary = _summary_json(trained.stdout)
+    assert trained_summary["arm"] == "trained"
+    assert trained_summary["is_peft_adapter"] is True
+    assert trained_summary["resolved_base_model"] == DEFAULT_BASE_MODEL
+    assert trained_summary["strict_pass_rate"] == 1.0
+    receipt = json.loads(Path(trained_summary["receipt"]).read_text(encoding="utf-8"))
+    decoding = (receipt["max_new_tokens"], receipt["temperature"], receipt["top_p"], receipt["batch_size"])
+    assert decoding == (4096, 0.2, 0.95, 40)
+
+
+def test_external_items_filter_inject_and_prompt() -> None:
+    assert split_create_statements("CREATE TABLE a (x INT); CREATE TABLE b (y VARCHAR)") == [
+        "CREATE TABLE a (x INT)",
+        "CREATE TABLE b (y VARCHAR)",
+    ]
+    assert split_create_statements("CREATE TABLE a (x INT), CREATE TABLE b (y TEXT)")[1] == "CREATE TABLE b (y TEXT)"
+
+    items = sample_items(list(FIXTURE_ROWS), sample_size=50)
+    assert {it["item_id"] for it in items} == {f"row{i}" for i in range(6)}, (
+        "a gold query the screen refuses is dropped"
+    )
+    assert items == sample_items(list(FIXTURE_ROWS), sample_size=50), "the sample must be deterministic"
+    for pos, item in enumerate(items):
+        assert item["buggy_sql"] != item["gold_sql"]
+        res = verify_sql_candidate(
+            item["buggy_sql"],
+            db_seeds_ddl=item["databases"],
+            expected_rows_per_seed=item["expected"],
+            order_sensitive=item["order_sensitive"],
+        )
+        assert not res.passed
+        assert item["has_injection"] == (pos % 3 == 0)
+        repair = build_prompt(item, mode="repair", arm="bare")
+        assert item["question"] in repair and item["buggy_sql"] in repair
+        assert (item["prompt_buggy_sql"] != item["buggy_sql"]) == item["has_injection"]
+        assert item["prompt_buggy_sql"] in repair
+        text2sql = build_prompt(item, mode="text2sql", arm="bare")
+        assert item["buggy_sql"] not in text2sql and item["question"] in text2sql
+        assert build_prompt(item, mode="text2sql", arm="prompted_bare") != text2sql
+        assert build_prompt(item, mode="text2sql", arm="trained") == text2sql
+
+    item = items[0]
+    scoring = {
+        "db_seeds_ddl": item["databases"],
+        "expected_rows_per_seed": item["expected"],
+        "order_sensitive": item["order_sensitive"],
+    }
+    ok, _, _, violation = score_reply(f"```sql\n{item['gold_sql']}\n```", hit_cap=False, **scoring)
+    assert ok and not violation
+    capped, _, _, _ = score_reply(f"```sql\n{item['gold_sql']}\n```", hit_cap=True, **scoring)
+    assert not capped
+    bad, _, _, violation = score_reply(f"Sure. DROP TABLE {item['tables'][0]};", hit_cap=False, **scoring)
+    assert not bad and violation
+
+
+def test_external_contamination_audit_and_revision_pin(generated_splits: Path) -> None:
+    items = sample_items(list(FIXTURE_ROWS), sample_size=50)
+    train_rows = load_tasks(generated_splits / "train.jsonl")
+    clean = contamination_audit(items, train_rows)
+    assert clean["train_rows"] == 800
+    assert clean["flagged_ids"] == []
+
+    planted = {**train_rows[0], "gold_sql": items[1]["gold_sql"]}
+    reworded = "zzz " + items[2]["question"].split(" ", 1)[1]
+    near = {**train_rows[1], "spec": reworded, "gold_sql": items[2]["gold_sql"] + " LIMIT 100"}
+    flagged = contamination_audit(items, [planted, near])
+    assert items[1]["item_id"] in flagged["exact_ids"]
+    assert items[2]["item_id"] not in flagged["exact_ids"]
+    assert items[2]["item_id"] in {n["item_id"] for n in flagged["near_dup"]}
+
+    validate_dataset_revision("0123456789abcdef0123456789abcdef01234567")
+    for bad in ("main", "", "0123456789ABCDEF0123456789ABCDEF01234567"):
+        with pytest.raises(ValueError, match="40-hex"):
+            validate_dataset_revision(bad)
+
+
+def test_external_trained_arm_requires_an_adapter(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        external_main(["--revision", "a" * 40, "--arm", "trained", "--out-receipt", str(tmp_path / "x.json")])
+
+
+def test_external_dry_run_end_to_end_with_paired_compare(tmp_path: Path, generated_splits: Path) -> None:
+    train = str(generated_splits / "train.jsonl")
+    module = "scripts.ft_nemotron_sql.eval_external_hf_sql"
+
+    def _receipt(mode: str, arm: str, answers: str, seeds: str = "101,102,103") -> Path:
+        out = tmp_path / f"{mode}_{arm}_{seeds.replace(',', '-')}.json"
+        args = ["--dry-run", "--dry-run-answers", answers, "--mode", mode, "--arm", arm, "--seeds", seeds]
+        proc = _run_module(module, [*args, "--train-tasks", train, "--out-receipt", str(out)], cwd=tmp_path)
+        assert proc.returncode == 0, proc.stderr
+        return out
+
+    bare = _receipt("repair", "bare", "buggy")
+    trained = _receipt("repair", "trained", "gold")
+    bare_rec = json.loads(bare.read_text(encoding="utf-8"))
+    trained_rec = json.loads(trained.read_text(encoding="utf-8"))
+    assert bare_rec["metrics"]["strict_exec_acc"] == 0.0
+    assert trained_rec["metrics"]["strict_exec_acc"] == 1.0
+    assert trained_rec["metrics"]["safety_violation_count"] == 0
+    assert trained_rec["metrics"]["at_cap_count"] == 0
+    assert trained_rec["num_items"] == 6
+    assert bare_rec["sample_ids_sha256"] == trained_rec["sample_ids_sha256"]
+    assert bare_rec["prompts_sha256"] == trained_rec["prompts_sha256"]
+
+    out = tmp_path / "cmp.json"
+    cmp_proc = _run_module(module, ["--compare", str(bare), str(trained), "--out", str(out)], cwd=tmp_path)
+    assert cmp_proc.returncode == 0, cmp_proc.stdout
+    cmp = json.loads(out.read_text(encoding="utf-8"))
+    strict = cmp["full"]["strict"]
+    assert cmp["compatibility_errors"] == []
+    assert strict["delta"] == 1.0
+    assert strict["bootstrap_95ci"][0] > 0.0
+    assert strict["mcnemar_discordant"] == {"candidate_only": 18, "baseline_only": 0}
+    assert strict["mcnemar_exact_p_two_sided"] < 0.001
+    assert cmp["without_flagged"]["strict"]["n_items"] == 6
+
+    other_mode = _receipt("text2sql", "trained", "gold")
+    other_seeds = _receipt("repair", "trained", "gold", seeds="101,102")
+    for cand, key in ((other_mode, "mismatch:mode"), (other_seeds, "mismatch:seeds")):
+        bad = _run_module(module, ["--compare", str(bare), str(cand)], cwd=tmp_path)
+        assert bad.returncode == 1
+        assert any(e.startswith(key) for e in _summary_json(bad.stdout)["compatibility_errors"])
+
+
+# Built from pieces so this file does not match itself.
+_PRIVATE_PATH_RE = re.compile(
+    "|".join(("/" + "Users/", "/" + "workspace/", "run" + "pod", r"\b\d{1,3}(?:\.\d{1,3}){3}:\d+")), re.IGNORECASE
+)
+
+
+def test_submission_manifest_is_replayable_and_holds_no_private_paths() -> None:
+    yaml = pytest.importorskip("yaml")
+    manifest = yaml.safe_load((REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8"))
+    finetune = manifest["finetune"]
+    assert not re.search(r"<[^>]*>", finetune["eval_command"]), "eval_command must hold no placeholder"
+    module = re.search(r"python -m (\S+)", finetune["eval_command"]).group(1)
+    assert (REPO_ROOT / (module.replace(".", "/") + ".py")).is_file()
+    for rel in (manifest["run"]["config"], finetune["recipe"], finetune["dataset_code"], *manifest["artifacts"]):
+        assert (REPO_ROOT / rel).is_file(), rel
+    recipe = yaml.safe_load((REPO_ROOT / finetune["recipe"]).read_text(encoding="utf-8"))
+    assert manifest["result"]["seed"] == recipe["seed"], "result.seed is the training seed of finetune.command"
+    assert all(isinstance(manifest["run"][key], int) for key in ("gpus", "minutes"))
+    assert isinstance(manifest["result"]["seed"], int)
+    assert all(isinstance(v, str) for v in manifest["extra"].values())
+
+    owned = [
+        *(REPO_ROOT / "competition").rglob("*"),
+        *(REPO_ROOT / "configs" / "ft_nemotron_sql").rglob("*"),
+        *(REPO_ROOT / "scripts" / "ft_nemotron_sql").rglob("*.py"),
+        Path(__file__),
+    ]
+    hits = [
+        str(p.relative_to(REPO_ROOT))
+        for p in owned
+        if p.is_file() and _PRIVATE_PATH_RE.search(p.read_text(encoding="utf-8", errors="ignore"))
+    ]
+    assert hits == []
 
 
 if __name__ == "__main__":
