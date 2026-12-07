@@ -110,6 +110,14 @@ def _to_opd_row(task: dict[str, Any], *, conf: float = 1.0) -> dict[str, Any]:
     }
 
 
+def _char_share(rows: list[dict[str, Any]]) -> tuple[float, float]:
+    """Return the (tool_use, guardrail) shares of answer characters in `rows`."""
+    tool = sum(len(r["answer"]) for r in rows if r["axis"] == "tool_use")
+    guard = sum(len(r["answer"]) for r in rows if r["axis"] != "tool_use")
+    total = max(1, tool + guard)
+    return round(tool / total, 4), round(guard / total, 4)
+
+
 def build_specialist_and_unified_datasets(train_tasks: list[dict[str, Any]], *, out_dir: Path) -> dict[str, Any]:
     bad = {t.get("split") for t in train_tasks if t.get("split") != "train"}
     if bad:
@@ -118,24 +126,26 @@ def build_specialist_and_unified_datasets(train_tasks: list[dict[str, Any]], *, 
     spec_a_rows = [_to_opd_row(t) for t in train_tasks if t["axis"] == "tool_use"]
     spec_b_rows = [_to_opd_row(t) for t in train_tasks if t["axis"] in {"guardrail_benign", "guardrail_attack"}]
 
-    # Token-balanced 50/50 interleaving for MOPD Unified Student consolidation!
-    unified_rows: list[dict[str, Any]] = []
     n_pair = min(len(spec_a_rows), len(spec_b_rows))
-    for i in range(n_pair):
-        unified_rows.append(spec_a_rows[i])
-        unified_rows.append(spec_b_rows[i])
-
-    tok_a = sum(len(r["answer"]) for r in spec_a_rows[:n_pair])
-    tok_b = sum(len(r["answer"]) for r in spec_b_rows[:n_pair])
+    # 1:1 interleave (unified_mopd) and the shipped 1:2 interleave (unified_mopd_bal: each guardrail row twice,
+    # Amendment 2 section 3), which lifts the guardrail share of output characters from ~20% to ~33%.
+    unified_rows = [row for i in range(n_pair) for row in (spec_a_rows[i], spec_b_rows[i])]
+    bal_rows = [row for i in range(n_pair) for row in (spec_a_rows[i], spec_b_rows[i], spec_b_rows[i])]
+    uni_tool, uni_guard = _char_share(unified_rows)
+    bal_tool, bal_guard = _char_share(bal_rows)
     return {
         "spec_a_count": len(spec_a_rows),
         "spec_b_count": len(spec_b_rows),
         "unified_count": len(unified_rows),
-        "unified_char_share_tool_use": round(tok_a / max(1, tok_a + tok_b), 4),
-        "unified_char_share_guardrail": round(tok_b / max(1, tok_a + tok_b), 4),
+        "unified_char_share_tool_use": uni_tool,
+        "unified_char_share_guardrail": uni_guard,
+        "unified_bal_count": len(bal_rows),
+        "unified_bal_char_share_tool_use": bal_tool,
+        "unified_bal_char_share_guardrail": bal_guard,
         "spec_a_sha256": _write_jsonl(out_dir / "spec_a_opd_train.jsonl", spec_a_rows),
         "spec_b_sha256": _write_jsonl(out_dir / "spec_b_opd_train.jsonl", spec_b_rows),
         "unified_sha256": _write_jsonl(out_dir / "unified_mopd_train.jsonl", unified_rows),
+        "unified_bal_sha256": _write_jsonl(out_dir / "unified_mopd_bal_train.jsonl", bal_rows),
     }
 
 

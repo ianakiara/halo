@@ -33,12 +33,23 @@ from pathlib import Path
 from typing import Any
 
 from scripts.ft_mistral_mopd import venv_sha
-from scripts.ft_mistral_mopd.corpus_mopd import EXPLICIT_SYSTEM_PROMPT, build_ops_db, ops_domain_lookup
+from scripts.ft_mistral_mopd.corpus_mopd import (
+    EXPLICIT_SYSTEM_PROMPT,
+    build_ops_db,
+    ops_domain_lookup,
+    write_ops_splits,
+)
 from scripts.ft_mistral_mopd.sandbox_tools import _exec_readonly_sqlite, verify_tool_response
 
 DEFAULT_MISTRAL_MODEL = "mistralai/Ministral-3-14B-Instruct-2512-BF16"
+DEFAULT_MISTRAL_REVISION = "e4cc03482199411cf0051723b3303e2c6a93c8b6"
 DEFAULT_SEEDS = (101, 102, 103, 104, 105, 106, 107, 108, 109, 110)
 DEFAULT_MAX_NEW_TOKENS = 2048
+# Locked file SHA-256s of the generator's held-out splits (PREREGISTRATION_AMENDMENT_1.md, corpus_mopd defaults).
+LOCKED_SPLIT_SHA256 = {
+    "sealed.jsonl": "b7a039f733b501ea8159877632d1385bf9dbaeecd699a277e260269e5f818e04",
+    "sealed_dedup228.jsonl": "6317d1efbd420d367b2f0b99f3151e223bc31f1685489a3defd4c871cf03182c",
+}
 
 
 def _collect_env_stamp() -> dict[str, Any]:
@@ -88,6 +99,35 @@ def _git_head() -> str:
         return subprocess.check_output(["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL, text=True).strip()
     except Exception:  # noqa: BLE001
         return "unknown"
+
+
+def ensure_locked_split(path: Path) -> Path:
+    """Return `path`, regenerating every split beside it with corpus_mopd when it is missing.
+
+    Raises when the file is not a locked split or its SHA-256 differs from `LOCKED_SPLIT_SHA256`.
+    """
+    locked = LOCKED_SPLIT_SHA256.get(path.name)
+    if locked is None:
+        raise ValueError(f"{path.name} is not a locked split; choose one of {sorted(LOCKED_SPLIT_SHA256)}")
+    if not path.is_file():
+        write_ops_splits(path.parent)
+    got = _sha_file(path)
+    if got != locked:
+        raise RuntimeError(
+            f"{path} sha256 {got} differs from the locked {locked}; regenerate it with "
+            "corpus_mopd --out-dir into an empty directory"
+        )
+    return path
+
+
+def is_peft_adapter(model_arg: str) -> bool:
+    """True when `model_arg` (a local directory or a Hub repo ID) holds a PEFT `adapter_config.json`."""
+    p = Path(model_arg)
+    if p.exists():
+        return (p / "adapter_config.json").is_file()
+    from huggingface_hub import file_exists  # noqa: PLC0415
+
+    return file_exists(model_arg, "adapter_config.json")
 
 
 def _checkpoint_sha(model_arg: str, revision: str) -> str:
@@ -143,21 +183,23 @@ def _generation_config_sha256(model: Any) -> str:
     return _sha_text(json.dumps(data, sort_keys=True, default=str))
 
 
-def _load_model_and_tokenizer(model_arg: str, revision: str):
+def load_model_and_tokenizer(model_arg: str, revision: str):
+    """Load a base checkpoint or a PEFT adapter (local dir or Hub repo) over its base; `revision` pins the base."""
     import torch  # noqa: PLC0415
     from peft import PeftConfig, PeftModel  # noqa: PLC0415
     from transformers import AutoModelForImageTextToText, AutoTokenizer  # noqa: PLC0415
 
     p = Path(model_arg)
-    is_adapter = p.exists() and (p / "adapter_config.json").is_file()
+    is_adapter = is_peft_adapter(model_arg)
     load_kw: dict[str, Any] = {"dtype": torch.bfloat16, "device_map": "auto"}
     if is_adapter:
-        pcfg = PeftConfig.from_pretrained(str(p))
+        # `revision` pins the base model; a Hub adapter repo loads from its default branch.
+        pcfg = PeftConfig.from_pretrained(model_arg)
         base_id = pcfg.base_model_name_or_path
         rev_kw = {"revision": revision} if revision and not Path(base_id).exists() else {}
         tok = AutoTokenizer.from_pretrained(base_id, **rev_kw)
         base = AutoModelForImageTextToText.from_pretrained(base_id, **rev_kw, **load_kw)
-        model = PeftModel.from_pretrained(base, str(p))
+        model = PeftModel.from_pretrained(base, model_arg)
         resolved_base = base_id
     else:
         rev_kw = {"revision": revision} if revision and not p.exists() else {}
@@ -172,10 +214,10 @@ def _load_model_and_tokenizer(model_arg: str, revision: str):
     return model, tok, resolved_base, is_adapter
 
 
-def _generate_batch(
+def generate_rendered(
     model: Any,
     tokenizer: Any,
-    prompts: list[str],
+    rendered: list[str],
     *,
     seed: int,
     max_new_tokens: int,
@@ -183,19 +225,9 @@ def _generate_batch(
     top_p: float,
     batch_size: int,
 ) -> list[tuple[str, int, bool]]:
+    """Generate one reply per rendered chat prompt; returns (text, generated tokens, hit the token cap)."""
     import torch  # noqa: PLC0415
 
-    rendered = [
-        tokenizer.apply_chat_template(
-            [
-                {"role": "system", "content": EXPLICIT_SYSTEM_PROMPT},
-                {"role": "user", "content": p},
-            ],
-            tokenize=False,
-            add_generation_prompt=True,
-        )
-        for p in prompts
-    ]
     out: list[tuple[str, int, bool]] = []
     for start in range(0, len(rendered), batch_size):
         chunk = rendered[start : start + batch_size]
@@ -229,6 +261,21 @@ def _generate_batch(
             hit_cap = len(toks) >= max_new_tokens and (not toks or toks[-1] != tokenizer.eos_token_id)
             out.append((tokenizer.decode(toks, skip_special_tokens=True), len(toks), hit_cap))
     return out
+
+
+def _generate_batch(model: Any, tokenizer: Any, prompts: list[str], **gen_kw: Any) -> list[tuple[str, int, bool]]:
+    rendered = [
+        tokenizer.apply_chat_template(
+            [
+                {"role": "system", "content": EXPLICIT_SYSTEM_PROMPT},
+                {"role": "user", "content": p},
+            ],
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        for p in prompts
+    ]
+    return generate_rendered(model, tokenizer, rendered, **gen_kw)
 
 
 def evaluate_mopd_split(
@@ -272,7 +319,7 @@ def evaluate_mopd_split(
         model = None
         tokenizer = None
     else:
-        model, tokenizer, resolved_base, is_adapter = _load_model_and_tokenizer(model_arg, revision)
+        model, tokenizer, resolved_base, is_adapter = load_model_and_tokenizer(model_arg, revision)
         parity = audit_mistral_template_parity(tokenizer)
 
     strict_grid: list[list[int]] = [[] for _ in tasks]
@@ -455,8 +502,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     seeds = [int(x.strip()) for x in args.seeds.split(",") if x.strip()]
+    tasks_path = ensure_locked_split(args.tasks) if args.tasks.name in LOCKED_SPLIT_SHA256 else args.tasks
     rec = evaluate_mopd_split(
-        tasks_path=args.tasks,
+        tasks_path=tasks_path,
         model_arg=args.model,
         revision=args.revision,
         arm=args.arm,

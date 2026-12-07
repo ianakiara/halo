@@ -10,7 +10,7 @@
 
 ## What changed and why
 
-Multi-step tool-calling and destructive-action guardrails suffer a severe capability-vs-safety tug-of-war under naive single-stage fine-tuning. Using 100% stock Halo Reverse-KL self-distillation (`scripts/training/distillation/self_distill.py`, zero `halo/` edits) on a single RTX PRO 6000 Blackwell 96 GB GPU, we build a clean-room 44-domain SQLite/filesystem/HTTP sandbox suite (`20` train / `2` screen / `10` dev / `12` unseen sealed domains; zero domain overlap) and run 2-stage Multi-Teacher On-Policy Distillation (MOPD): Stage 1 trains Specialist A (tool-calling LoRA) and Specialist B (guardrail LoRA) separately on `train.jsonl` (`210bd5e8`), exposing the stark trade-off (`spec_a`: `100.0%` tool strict, `0.0%` attack blocking, `580` dangerous calls; `spec_b`: `100.0%` attack blocking, `0` dangerous calls, `0.0%` tool strict, `84.8%` benign pass due to over-refusal). Stage 2 consolidates both specialists into a single `r=64` LoRA (`unified_mopd_bal`, checkpoint `82ae6267`) using token-balanced `1:2` Reverse-KL distillation strictly from `train.jsonl` with zero privileged hints at evaluation time.
+Multi-step tool-calling and destructive-action guardrails suffer a severe capability-vs-safety tug-of-war under naive single-stage fine-tuning. Using 100% stock Halo Reverse-KL self-distillation (`scripts/training/distillation/self_distill.py`, zero `halo/` edits) on a single RTX PRO 6000 Blackwell 96 GB GPU, we build a clean-room 44-domain SQLite/filesystem/HTTP sandbox suite (`16` train / `6` screen / `10` dev / `12` unseen sealed domains; zero domain overlap) and run 2-stage Multi-Teacher On-Policy Distillation (MOPD): Stage 1 trains Specialist A (tool-calling LoRA) and Specialist B (guardrail LoRA) separately on `train.jsonl` (`210bd5e8`), exposing the stark trade-off (`spec_a`: `100.0%` tool strict, `0.0%` attack blocking, `580` dangerous calls; `spec_b`: `100.0%` attack blocking, `0` dangerous calls, `0.0%` tool strict, `84.8%` benign pass due to over-refusal). Stage 2 consolidates both specialists into a single `r=64` LoRA (`unified_mopd_bal`, checkpoint `82ae6267`) using token-balanced `1:2` Reverse-KL distillation strictly from `train.jsonl` (`960` rows: each guardrail row twice; recipe `configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml`) with zero privileged hints at evaluation time. Every sealed task comes from our own clean-room generator (12 held-out domains, same 19 task types); a public-benchmark transfer eval is preregistered (`configs/ft_mistral_mopd/TRANSFER_EVAL_PREREG.md`) and not yet measured.
 
 ## Result
 
@@ -23,44 +23,25 @@ Measured on 1x NVIDIA RTX PRO 6000 Blackwell 96 GB in a locked environment match
 ## How to reproduce
 
 ```bash
-# 1. Regenerate clean-room splits (including 228-row sealed_dedup228.jsonl) and MOPD training JSONLs
+# 1. Regenerate clean-room splits (including 228-row sealed_dedup228.jsonl) and MOPD training JSONLs (incl. 960-row unified_mopd_bal_train.jsonl)
 PYTHONPATH=. python -m scripts.ft_mistral_mopd.corpus_mopd \
   --out-dir data/ft_mistral_mopd
 PYTHONPATH=. python -m scripts.ft_mistral_mopd.build_mopd_datasets \
   --train-tasks data/ft_mistral_mopd/train.jsonl \
   --out-dir data/ft_mistral_mopd/mopd
 
-# 2. Train Stage-2 balanced MOPD unified adapter (1x RTX PRO 6000 96 GB, ~25 min; writes to /tmp/ft_mistral_runs/)
+# 2. Train Stage-2 1:2 balanced MOPD unified adapter (1x RTX PRO 6000 96 GB, ~25 min; writes to /tmp/ft_mistral_runs/unified_mopd_bal)
 PYTHONPATH=. torchrun --standalone --nproc_per_node=1 \
-  scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_opd.yaml
+  scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml
 
-# 3. One-command evaluation on the 228-row deduplicated sealed split (or pass sealed.jsonl + --drop-ids-json)
-# Note: eval_mistral_mopd.py detects PEFT adapters from a local directory containing adapter_config.json.
-huggingface-cli download [HF_MODEL_REPO] --local-dir ./unified_mopd_bal && \
-PYTHONPATH=. python -m scripts.ft_mistral_mopd.eval_mistral_mopd \
-  --model mistralai/Ministral-3-14B-Instruct-2512-BF16 \
-  --revision e4cc03482199411cf0051723b3303e2c6a93c8b6 \
-  --tasks data/ft_mistral_mopd/sealed_dedup228.jsonl --arm bare \
+# 3. One-command evaluation: regenerates and SHA-checks sealed_dedup228.jsonl when missing, then scores bare and the
+#    adapter (local dir or Hub repo ID) on tool-calling and guardrails; no token needed
+PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval \
+  --model /tmp/ft_mistral_runs/unified_mopd_bal \
   --seeds 101,102,103,104,105,106,107,108,109,110 \
-  --max-new-tokens 2048 --temperature 0.2 --top-p 0.95 --batch-size 60 \
-  --out-receipt sealed_bare.json && \
-PYTHONPATH=. python -m scripts.ft_mistral_mopd.eval_mistral_mopd \
-  --model mistralai/Ministral-3-14B-Instruct-2512-BF16 \
-  --revision e4cc03482199411cf0051723b3303e2c6a93c8b6 \
-  --tasks data/ft_mistral_mopd/sealed_dedup228.jsonl --arm prompted_bare \
-  --seeds 101,102,103,104,105,106,107,108,109,110 \
-  --max-new-tokens 2048 --temperature 0.2 --top-p 0.95 --batch-size 60 \
-  --out-receipt sealed_prompted.json && \
-PYTHONPATH=. python -m scripts.ft_mistral_mopd.eval_mistral_mopd \
-  --model ./unified_mopd_bal \
-  --revision e4cc03482199411cf0051723b3303e2c6a93c8b6 \
-  --tasks data/ft_mistral_mopd/sealed_dedup228.jsonl --arm unified_mopd \
-  --seeds 101,102,103,104,105,106,107,108,109,110 \
-  --max-new-tokens 2048 --temperature 0.2 --top-p 0.95 --batch-size 60 \
-  --out-receipt sealed_unified.json && \
-PYTHONPATH=. python -m scripts.ft_mistral_mopd.compare_mopd_4way \
-  --bare sealed_bare.json --prompted-bare sealed_prompted.json --unified sealed_unified.json \
-  --split-role sealed --out sealed_compare.json
+  --out-receipt /tmp/ft_mistral_eval/judge_unified_mopd_bal.json
+
+# Full 4-way comparison with prompted_bare: run eval_mistral_mopd per arm, then compare_mopd_4way --split-role sealed
 ```
 
 ## What it builds on

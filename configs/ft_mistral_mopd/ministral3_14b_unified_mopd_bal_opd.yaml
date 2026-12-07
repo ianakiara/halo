@@ -1,0 +1,62 @@
+# ft-mistral 14B MOPD Stage 2 — shipped unified_mopd_bal (adapter sha256 82ae6267...).
+# Reverse-KL self-distillation (scripts/training/distillation/self_distill.py) on the 1:2 token-balanced set:
+# 320 tool_use rows + 2x 320 guardrail rows = 960 rows from train.jsonl (210bd5e8), built by build_mopd_datasets.
+# Matches the shipped adapter's adapter_config.json (r=64, alpha=128, dropout 0.05, same target regex) and its
+# trainer_state.json (960 rows - 5% eval = 912 train rows / (2 x 8) = 57 steps/epoch x 3 epochs = 171 steps, 48 eval rows).
+
+model_name_or_path: mistralai/Ministral-3-14B-Instruct-2512-BF16
+model_revision: e4cc03482199411cf0051723b3303e2c6a93c8b6
+use_liger_kernel: false
+
+dataset: data/ft_mistral_mopd/mopd/unified_mopd_bal_train.jsonl
+conversation_field: messages
+sdpg_answer_field: answer
+privileged_solution_field: solution
+confidence_field: confidence
+confidence_power: 1.0
+confidence_weight_opd: true
+test_size: 0.05
+
+sdpg_loss: reverse_kl
+sdpg_beta_base: 1.0
+sdpg_beta_warmup_steps: 10
+sdpg_beta_decay_steps: 15
+sdpg_temperature: 1.0
+opd_exclude_eos: true
+use_chunked_distillation_loss: true
+sdpg_hint_template: "\n[Privileged MOPD Reference — training teacher only]\nDiagnosis: {solution}\nVerified action:\n{answer}\nEmit ONLY the clean RFC 8259 ```json ... ``` response without referencing any hint.\n"
+
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.05
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+train_on_completions_only: true
+assistant_message_template: "[/INST]"
+max_length: 4096
+
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 8
+num_train_epochs: 3.0
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 10
+weight_decay: 0.01
+bf16: true
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+seed: 42
+
+logging_steps: 2
+logging_first_step: true
+eval_strategy: epoch
+save_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+output_dir: /tmp/ft_mistral_runs/unified_mopd_bal
