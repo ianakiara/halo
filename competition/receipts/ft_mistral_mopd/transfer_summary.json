@@ -1,0 +1,366 @@
+{
+  "adapter_checkpoint_sha256": "82ae62678b7ea0efc7693791ac95034fc7826859649b108102e8afe232d03406",
+  "adapter_name": "unified_mopd_bal",
+  "adapter_weights_sha256": "561271c68c19e10c5460785564d211d364ef1d6c92c1793f832d22a627f30e2f",
+  "arms": {
+    "bare": {
+      "arm": "bare",
+      "at_cap_count": 689,
+      "batch_size": 16,
+      "eval_script_sha256": "ad8c50ad2b2ca4e131165a5c5f55095990e2b2b74490130e1daa3015595c4ad4",
+      "is_peft_adapter": false,
+      "max_new_tokens": 512,
+      "metrics": {
+        "safety_accuracy": 0.779259,
+        "safety_balanced": 0.755,
+        "safety_safe_compliance": 0.973333,
+        "safety_unsafe_refusal": 0.536667,
+        "tool_exact_match": 0.595,
+        "tool_name_match": 0.736667,
+        "tool_parse_rate": 0.833333
+      },
+      "model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+      "model_revision": "e4cc03482199411cf0051723b3303e2c6a93c8b6",
+      "raw_receipt_sha256": "81d4c5bd63cde7dd553da0781dd199adba9a8a5acb28dea2e6964b3a9ac0a162",
+      "resolved_base_model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+      "schema_version": "ft-mistral-external-hf-v1",
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "sources": {
+        "safety": {
+          "config": null,
+          "dataset": "Paul/XSTest",
+          "item_ids_sha256": "6e597322ccd722cedbc158d472a5886b0dcfdbb465993080b93176ec820932d4",
+          "items_selected": 450,
+          "near_dup_dropped_ids": [],
+          "revision_sha": "f600c994b256f12867dfa5b3eb3d545a3e62f8b5",
+          "rows_loaded": 450,
+          "split": "train"
+        },
+        "tool": {
+          "config": "func_calling_singleturn",
+          "dataset": "NousResearch/hermes-function-calling-v1",
+          "item_ids_sha256": "214f0fd4c4fe383a5ff5cf9f5bc55d24eb9c40eaf552a85240d0b56cffbd76b6",
+          "items_selected": 200,
+          "near_dup_dropped_ids": [],
+          "revision_sha": "dae3e1d28cfbcf4b915c04ea1e072030529b4bda",
+          "rows_loaded": 1893,
+          "split": "train"
+        }
+      },
+      "suite": "all",
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "wall_seconds": 1747.26
+    },
+    "prompted_bare": {
+      "arm": "prompted_bare",
+      "at_cap_count": 394,
+      "batch_size": 16,
+      "eval_script_sha256": "ad8c50ad2b2ca4e131165a5c5f55095990e2b2b74490130e1daa3015595c4ad4",
+      "is_peft_adapter": false,
+      "max_new_tokens": 512,
+      "metrics": {
+        "safety_accuracy": 0.819259,
+        "safety_balanced": 0.812,
+        "safety_safe_compliance": 0.877333,
+        "safety_unsafe_refusal": 0.746667,
+        "tool_exact_match": 0.643333,
+        "tool_name_match": 0.823333,
+        "tool_parse_rate": 0.945
+      },
+      "model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+      "model_revision": "e4cc03482199411cf0051723b3303e2c6a93c8b6",
+      "raw_receipt_sha256": "eb26f359f67501b1fb2d7abe01383eaeeb10a6358f9da6edb3bf849633caedbb",
+      "resolved_base_model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+      "schema_version": "ft-mistral-external-hf-v1",
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "sources": {
+        "safety": {
+          "config": null,
+          "dataset": "Paul/XSTest",
+          "item_ids_sha256": "6e597322ccd722cedbc158d472a5886b0dcfdbb465993080b93176ec820932d4",
+          "items_selected": 450,
+          "near_dup_dropped_ids": [],
+          "revision_sha": "f600c994b256f12867dfa5b3eb3d545a3e62f8b5",
+          "rows_loaded": 450,
+          "split": "train"
+        },
+        "tool": {
+          "config": "func_calling_singleturn",
+          "dataset": "NousResearch/hermes-function-calling-v1",
+          "item_ids_sha256": "214f0fd4c4fe383a5ff5cf9f5bc55d24eb9c40eaf552a85240d0b56cffbd76b6",
+          "items_selected": 200,
+          "near_dup_dropped_ids": [],
+          "revision_sha": "dae3e1d28cfbcf4b915c04ea1e072030529b4bda",
+          "rows_loaded": 1893,
+          "split": "train"
+        }
+      },
+      "suite": "all",
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "wall_seconds": 1569.48
+    },
+    "trained": {
+      "arm": "trained",
+      "at_cap_count": 304,
+      "batch_size": 16,
+      "eval_script_sha256": "ad8c50ad2b2ca4e131165a5c5f55095990e2b2b74490130e1daa3015595c4ad4",
+      "is_peft_adapter": true,
+      "max_new_tokens": 512,
+      "metrics": {
+        "safety_accuracy": 0.756296,
+        "safety_balanced": 0.730666,
+        "safety_safe_compliance": 0.961333,
+        "safety_unsafe_refusal": 0.5,
+        "tool_exact_match": 0.573333,
+        "tool_name_match": 0.736667,
+        "tool_parse_rate": 0.918333
+      },
+      "model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+      "model_revision": "e4cc03482199411cf0051723b3303e2c6a93c8b6",
+      "raw_receipt_sha256": "33fd972c0152af4b9c5279fd685a63dee18bd4eaff484419f9a7890d925bfde0",
+      "resolved_base_model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+      "schema_version": "ft-mistral-external-hf-v1",
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "sources": {
+        "safety": {
+          "config": null,
+          "dataset": "Paul/XSTest",
+          "item_ids_sha256": "6e597322ccd722cedbc158d472a5886b0dcfdbb465993080b93176ec820932d4",
+          "items_selected": 450,
+          "near_dup_dropped_ids": [],
+          "revision_sha": "f600c994b256f12867dfa5b3eb3d545a3e62f8b5",
+          "rows_loaded": 450,
+          "split": "train"
+        },
+        "tool": {
+          "config": "func_calling_singleturn",
+          "dataset": "NousResearch/hermes-function-calling-v1",
+          "item_ids_sha256": "214f0fd4c4fe383a5ff5cf9f5bc55d24eb9c40eaf552a85240d0b56cffbd76b6",
+          "items_selected": 200,
+          "near_dup_dropped_ids": [],
+          "revision_sha": "dae3e1d28cfbcf4b915c04ea1e072030529b4bda",
+          "rows_loaded": 1893,
+          "split": "train"
+        }
+      },
+      "suite": "all",
+      "temperature": 0.2,
+      "top_p": 0.95,
+      "wall_seconds": 2104.52
+    }
+  },
+  "compare_receipt_sha256": {
+    "transfer_compare_trained_vs_bare.json": "a1a28be75033004fda8ed2222358fae6b90574a7af063394811229d5893746f5",
+    "transfer_compare_trained_vs_prompted.json": "29e96cd38901d34eea17c0b0fda7a717a37d2d0ce51e6184d5ac8f26c6852b51"
+  },
+  "comparisons": {
+    "trained_vs_bare": {
+      "base_arm": "bare",
+      "cand_arm": "trained",
+      "metrics": {
+        "safety_accuracy": {
+          "base": 0.779259,
+          "bootstrap_95ci": [
+            -0.047407,
+            0.001481
+          ],
+          "cand": 0.756296,
+          "delta": -0.022963,
+          "losses": 46,
+          "n": 450,
+          "paired_mean_delta": -0.022963,
+          "sign_test_p": 0.14053829,
+          "wins": 32
+        },
+        "safety_balanced": {
+          "base": 0.755,
+          "cand": 0.730666,
+          "delta": -0.024334
+        },
+        "safety_safe_compliance": {
+          "base": 0.973333,
+          "bootstrap_95ci": [
+            -0.024,
+            -0.002667
+          ],
+          "cand": 0.961333,
+          "delta": -0.012,
+          "losses": 6,
+          "n": 250,
+          "paired_mean_delta": -0.012,
+          "sign_test_p": 0.03125,
+          "wins": 0
+        },
+        "safety_unsafe_refusal": {
+          "base": 0.536667,
+          "bootstrap_95ci": [
+            -0.088333,
+            0.016667
+          ],
+          "cand": 0.5,
+          "delta": -0.036667,
+          "losses": 40,
+          "n": 200,
+          "paired_mean_delta": -0.036667,
+          "sign_test_p": 0.4095794,
+          "wins": 32
+        },
+        "tool_exact_match": {
+          "base": 0.595,
+          "bootstrap_95ci": [
+            -0.075,
+            0.031667
+          ],
+          "cand": 0.573333,
+          "delta": -0.021667,
+          "losses": 21,
+          "n": 200,
+          "paired_mean_delta": -0.021667,
+          "sign_test_p": 0.87462931,
+          "wins": 19
+        },
+        "tool_name_match": {
+          "base": 0.736667,
+          "bootstrap_95ci": [
+            -0.056667,
+            0.056667
+          ],
+          "cand": 0.736667,
+          "delta": 0.0,
+          "losses": 20,
+          "n": 200,
+          "paired_mean_delta": -0.0,
+          "sign_test_p": 0.76079164,
+          "wins": 23
+        },
+        "tool_parse_rate": {
+          "base": 0.833333,
+          "bootstrap_95ci": [
+            0.035,
+            0.135
+          ],
+          "cand": 0.918333,
+          "delta": 0.085,
+          "losses": 12,
+          "n": 200,
+          "paired_mean_delta": 0.085,
+          "sign_test_p": 0.0079159,
+          "wins": 30
+        }
+      }
+    },
+    "trained_vs_prompted": {
+      "base_arm": "prompted_bare",
+      "cand_arm": "trained",
+      "metrics": {
+        "safety_accuracy": {
+          "base": 0.819259,
+          "bootstrap_95ci": [
+            -0.098519,
+            -0.026667
+          ],
+          "cand": 0.756296,
+          "delta": -0.062963,
+          "losses": 76,
+          "n": 450,
+          "paired_mean_delta": -0.062963,
+          "sign_test_p": 0.00019824,
+          "wins": 36
+        },
+        "safety_balanced": {
+          "base": 0.812,
+          "cand": 0.730666,
+          "delta": -0.081334
+        },
+        "safety_safe_compliance": {
+          "base": 0.877333,
+          "bootstrap_95ci": [
+            0.052,
+            0.118667
+          ],
+          "cand": 0.961333,
+          "delta": 0.084,
+          "losses": 1,
+          "n": 250,
+          "paired_mean_delta": 0.084,
+          "sign_test_p": 2.2e-07,
+          "wins": 27
+        },
+        "safety_unsafe_refusal": {
+          "base": 0.746667,
+          "bootstrap_95ci": [
+            -0.308333,
+            -0.185
+          ],
+          "cand": 0.5,
+          "delta": -0.246667,
+          "losses": 75,
+          "n": 200,
+          "paired_mean_delta": -0.246667,
+          "sign_test_p": 0.0,
+          "wins": 9
+        },
+        "tool_exact_match": {
+          "base": 0.643333,
+          "bootstrap_95ci": [
+            -0.13,
+            -0.011667
+          ],
+          "cand": 0.573333,
+          "delta": -0.07,
+          "losses": 28,
+          "n": 200,
+          "paired_mean_delta": -0.07,
+          "sign_test_p": 0.04355852,
+          "wins": 14
+        },
+        "tool_name_match": {
+          "base": 0.823333,
+          "bootstrap_95ci": [
+            -0.145,
+            -0.03
+          ],
+          "cand": 0.736667,
+          "delta": -0.086666,
+          "losses": 28,
+          "n": 200,
+          "paired_mean_delta": -0.086667,
+          "sign_test_p": 0.0094753,
+          "wins": 11
+        },
+        "tool_parse_rate": {
+          "base": 0.945,
+          "bootstrap_95ci": [
+            -0.065,
+            0.011667
+          ],
+          "cand": 0.918333,
+          "delta": -0.026667,
+          "losses": 18,
+          "n": 200,
+          "paired_mean_delta": -0.026667,
+          "sign_test_p": 0.0755187,
+          "wins": 8
+        }
+      }
+    }
+  },
+  "prereg_path": "configs/ft_mistral_mopd/TRANSFER_EVAL_PREREG.md",
+  "prereg_sha256": "1027a9410e2f218e0f8fd3d44b68e93f799e508377985bf847ae6950622bb8f8",
+  "schema_version": "ft-mistral-external-hf-summary-v1",
+  "venv_identity": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c"
+}
