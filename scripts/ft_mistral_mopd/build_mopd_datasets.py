@@ -130,7 +130,12 @@ def build_specialist_and_unified_datasets(train_tasks: list[dict[str, Any]], *, 
     # 1:1 interleave (unified_mopd) and the shipped 1:2 interleave (unified_mopd_bal: each guardrail row twice,
     # Amendment 2 section 3), which lifts the guardrail share of output characters from ~20% to ~33%.
     unified_rows = [row for i in range(n_pair) for row in (spec_a_rows[i], spec_b_rows[i])]
-    bal_rows = [row for i in range(n_pair) for row in (spec_a_rows[i], spec_b_rows[i], spec_b_rows[i])]
+    half_b = len(spec_b_rows) // 2
+    bal_rows = [
+        row
+        for i in range(n_pair)
+        for row in (spec_a_rows[i], spec_b_rows[i], spec_b_rows[(i + half_b) % len(spec_b_rows)])
+    ]
     uni_tool, uni_guard = _char_share(unified_rows)
     bal_tool, bal_guard = _char_share(bal_rows)
     return {

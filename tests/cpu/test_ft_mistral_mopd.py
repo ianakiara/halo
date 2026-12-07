@@ -330,6 +330,7 @@ def test_balanced_1to2_dataset_matches_shipped_recipe(locked_splits: Path, tmp_p
     res = build_specialist_and_unified_datasets(train, out_dir=tmp_path / "mopd")
     assert (res["unified_count"], res["unified_bal_count"]) == (640, 960)
     assert (res["unified_char_share_tool_use"], res["unified_bal_char_share_tool_use"]) == (0.8043, 0.6727)
+    assert res["unified_bal_sha256"] == "e543aa4392727959dbdea9c05e4750eb6fbf4fb2a8f45141bf548e82fed78203"
     bal = [json.loads(line) for line in (tmp_path / "mopd" / "unified_mopd_bal_train.jsonl").read_text().splitlines()]
     counts = Counter(r["task_id"] for r in bal)
     for t in train:
