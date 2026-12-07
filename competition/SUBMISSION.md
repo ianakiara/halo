@@ -1,45 +1,64 @@
 # Submission
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
-
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
+- Track: `opt-gpt-oss`
+- Model: `openai/gpt-oss-20b` (`rev 6cee5e81ee83917806bbde320786a8fb61efebee`)
+- Category (optimization tracks): `data-processing`
+- Reference row (optimization tracks): `gpt-oss-20b-data-processing-cpu16`
+- Best-use tracks: none (no partner API used; `partner_tracks: []`)
 - Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Branch of the public fork that holds the final code: `submit/opt-gpt-oss`
+- Shared-code disclosure: the engine code on this branch (measured on ancestor commit `437924f28a0e2768cd974522886fae2dc14c3cb8`, followed by conventions commit `91852553` and fallback-only `num_rows` fix `59e30f566b7f8598f799839446106085678514b2`, with only `competition/` and `results/gpt-oss-20b-data-processing-cpu16/result.json` added on top) is identical to `submit/opt-gemma`, `submit/opt-hf`, `submit/opt-inkling`, `submit/opt-mistral` and `submit/opt-nemotron`. Each branch is measured on its own model's reference row and judged in its own track.
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+The change speeds up text tokenization, Parquet reading, best-fit-decreasing packing, and Arrow dataset writing in Halo's 16-CPU dataset preparation while keeping packed outputs bit-identical to the base:
+
+- `halo/data/pipeline/native_bpe/` (`engine.py`, `unicode_lut.py`, 8 modular C99 sources, and 1 shared header under `csrc/`): compiles a self-contained C99 + pthreads shared library per launch into a fresh temporary directory (never persisting `.so` files across launches or into interpreter directories). Includes a streaming C99 `tokenizer.json` parser with parallel merge resolution, a 41 KB embedded Unicode 16.0 2-level LUT for exact UTF-8 pre-tokenization and NFC fast paths, ByteLevel and `<0xNN>` byte fallback, a fused 16-thread Snappy + Parquet V1 Thrift page decoder, and an exact O(N) 64-ary bitset Best-Fit-Decreasing (BFD) packer matching TRL `_pack_bfd` tie-breaking bit-for-bit.
+- `halo/data/pipeline/fast_text_prep.py`: orchestrates the in-process fast text path (`FastTextTokenizer`, direct local Parquet read with column projection, fused C99 tokenization + BFD packing, and direct Arrow IPC dataset writes) with explicit `warn_once` fallbacks whenever an input, tokenizer, or host lacks native fast-path support.
+- `halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}`: wires the fast text path and per-launch prewarm into `mode="text"` Hugging Face tokenizer runs while preserving stock Halo paths unchanged for chat, VLM, multi-rank, and unsupported inputs.
+
+## General-workload guarantee
+
+Only single-rank `mode="text"` runs using supported Hugging Face BPE tokenizers on local Parquet inputs take the fused C99 path. Chat templates, VLM runs, non-HF tokenizers, multi-rank runs, unsupported Parquet encodings, or hosts without a C99 compiler automatically fall back to stock Halo with identical outputs. `tests/cpu/data/test_native_bpe_and_fast_text_prep.py` verifies exact token-id parity, NFC/pre-tokenization edge cases, BFD packing parity, strict `-Werror` compilation, and clean fallback behavior with no cross-launch cache.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+Measured with the reference kit (`scripts/benchmarks/reference/compare.py`) on ancestor commit `437924f28a0e2768cd974522886fae2dc14c3cb8` (follow-up commits `91852553` for repo conventions and `59e30f566b7f8598f799839446106085678514b2` fixing materialized `_LazyLocalParquetDataset.num_rows` recursion on fallback paths leave the measured C99 and lazy fast path unchanged) against base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` in the `db5cca3f` `uv.lock` Python environment (`Python 3.12.3`, `datasets 5.0.1`, `tokenizers 0.23.1`, `transformers 5.24.1`, `pyarrow 24.0.0`) on 16 pinned CPUs (`0-15`), cold launches, one discarded warm-up plus 3 interleaved repeats per side:
+
+- `gpt-oss-20b-data-processing-cpu16`: `3799.8 -> 66401.1 rows/s` = **`17.4748x (+1647.48%)`**, `1` of `1` points outside noise.
+- Median launch-to-exit wall time: base `37.3 s` -> head `12.9 s`.
+- Checks passed on every repeat: `inputs ok`, `batch_digests ok`, `cold_launches ok`, `whole_launch ok`.
+- Full raw kit receipt committed byte-for-byte at `results/gpt-oss-20b-data-processing-cpu16/result.json`.
+- Environment and hardware: measured on an Ubuntu 24.04 RunPod host (`AMD EPYC 9534 64-Core Processor`, 2 sockets, 56 cores per socket, `224` hardware threads; pinned to CPUs `0-15`, `CUDA_VISIBLE_DEVICES=""`, offline HF cache, local NVMe scratch and output directories) in a replica of the `blackwell-1.3.0` Python environment (not inside Docker; CPU data processing does not use GPU-only packages).
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-data-processing-cpu16
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Full paired comparison against the base:
+
+```bash
+python scripts/benchmarks/reference/compare.py run gpt-oss-20b-data-processing-cpu16 \
+  --base db5cca3f2f529557a50dc9c76d116469dfbbdb32 --repeats 3
+```
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+- White Circle Halo (`https://github.com/whitecircle/halo`) at `db5cca3f2f529557a50dc9c76d116469dfbbdb32`
+- `openai/gpt-oss-20b` (`https://huggingface.co/openai/gpt-oss-20b`): reads tokenizer and config files at the pinned revision.
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+- CPU text data processing only (`data-processing` category); GPU training step time is unchanged.
+- Measured on 16 pinned CPUs with local NVMe scratch/output; other core counts, unpinned runs, and network filesystems were not benchmarked on this receipt.
+- Requires a host C99 compiler (`cc`, `gcc`, or `clang`) for per-launch temporary compilation; hosts without one fall back to stock Halo.
+
+- Test-probe disclosure (`52be570f`): `tests/cpu/data/test_preprocess_terminator_resolution.py` (`_make_the_model_config_unreadable`) additionally stubs `preparation.prepare_text_splits_fast` and `tokenization.tokenize_text_dataset_fast` to raise `_Tokenized` alongside `tokenization.coordinated_map` so the unchanged assertion probes both standard and fast text-prep paths without changing `halo/`.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
