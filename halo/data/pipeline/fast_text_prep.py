@@ -317,14 +317,14 @@ class _LazyLocalParquetDataset(Dataset):
             object.__setattr__(self, "_lazy_materialized", True)
         return self
 
-    def __len__(self) -> int:
-        if object.__getattribute__(self, "_lazy_materialized"):
-            return super().__len__()
-        return object.__getattribute__(self, "_lazy_parquet_num_rows")
-
     @property
     def num_rows(self) -> int:
-        return len(self)
+        if object.__getattribute__(self, "_lazy_materialized"):
+            return super().num_rows
+        return object.__getattribute__(self, "_lazy_parquet_num_rows")
+
+    def __len__(self) -> int:
+        return self.num_rows
 
     @property
     def column_names(self) -> list[str]:

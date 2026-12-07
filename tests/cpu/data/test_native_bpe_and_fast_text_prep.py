@@ -405,6 +405,101 @@ def test_lazy_local_parquet_del_does_not_materialize(tmp_path: Path, monkeypatch
     assert called is False
 
 
+def test_lazy_local_parquet_materialized_len_num_rows_and_fallbacks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Materialized lazy parquet supports len/num_rows/map without recursion, and fallbacks keep parity."""
+    texts = ["hello world", "second test row", "", "hello test", "world"]
+    pq_path = tmp_path / "fallback.parquet"
+    pq.write_table(pa.table({"text": pa.array(texts, type=pa.string())}), pq_path)
+
+    dd = load_input_dataset(PrepareDatasetArguments(input=str(pq_path), output=str(tmp_path / "unused")))
+    train = dd["train"]
+    assert fast_text_prep._is_unmaterialized_lazy_parquet(train) is True
+    assert len(train) == len(texts)
+    assert train.num_rows == len(texts)
+    assert train.column_names == ["text"]
+
+    # Materialize via _materialize() and verify Dataset len/num_rows/column_names/data/shape/map never recurse.
+    train._materialize()
+    assert fast_text_prep._is_unmaterialized_lazy_parquet(train) is False
+    assert len(train) == len(texts)
+    assert train.num_rows == len(texts)
+    assert train.column_names == ["text"]
+    assert train.data.num_rows == len(texts)
+    assert train.shape == (len(texts), 1)
+    mapped = train.map(lambda row: {"text": row["text"]})
+    assert len(mapped) == len(texts)
+
+    # Forced native_bpe_err end-to-end fallback matches native output bit-for-bit.
+    model_dir = _build_family_tokenizer(tmp_path / "tok_fb_err", "mistral")
+    cfg = PreprocessingConfig(
+        model_name_or_path=str(model_dir),
+        mode="text",
+        pack_sequences=True,
+        packing_strategy="bfd",
+        max_length=16,
+        num_proc=2,
+    )
+    out_native = tmp_path / "out_native"
+    out_fallback = tmp_path / "out_fallback"
+    run_dataset_preparation(PrepareDatasetArguments(input=str(pq_path), output=str(out_native)), cfg)
+
+    def _raise_native(*_args, **_kwargs):
+        raise RuntimeError("injected native_bpe failure")
+
+    monkeypatch.setattr(native_bpe, "tokenize_and_pack_parquet_bfd_native", _raise_native)
+    monkeypatch.setattr(native_bpe, "tokenize_arrow_batch", _raise_native)
+    monkeypatch.setattr(fast_text_prep, "_warned_fallbacks", set())
+    with caplog.at_level(logging.WARNING, logger="halo.data.pipeline.fast_text_prep"):
+        run_dataset_preparation(PrepareDatasetArguments(input=str(pq_path), output=str(out_fallback)), cfg)
+    assert {"native_bpe_parquet_err", "native_bpe_err"} <= fast_text_prep._warned_fallbacks
+    assert any("injected native_bpe failure" in rec.message for rec in caplog.records)
+
+    ds_native = load_from_disk(str(out_native))["train"]
+    ds_fallback = load_from_disk(str(out_fallback))["train"]
+    assert ds_fallback["input_ids"] == ds_native["input_ids"]
+    assert ds_fallback["seq_lengths"] == ds_native["seq_lengths"]
+
+    # Unsupported non-BPE (WordLevel) tokenizer falls back cleanly with exact HF parity.
+    wl_dir = tmp_path / "tok_wordlevel"
+    wl_dir.mkdir(parents=True, exist_ok=True)
+    wl_backend = Tokenizer(
+        models.WordLevel(
+            vocab={"<unk>": 0, "<eos>": 1, "<pad>": 2, "hello": 3, "world": 4, "second": 5, "test": 6, "row": 7},
+            unk_token="<unk>",
+        )
+    )
+    wl_backend.pre_tokenizer = pre_tokenizers.Whitespace()
+    wl_hf = PreTrainedTokenizerFast(
+        tokenizer_object=wl_backend, unk_token="<unk>", eos_token="<eos>", pad_token="<pad>"
+    )
+    wl_hf.save_pretrained(wl_dir)
+    GraniteConfig(
+        vocab_size=wl_backend.get_vocab_size(),
+        hidden_size=8,
+        intermediate_size=8,
+        num_hidden_layers=1,
+        num_attention_heads=1,
+        num_key_value_heads=1,
+        eos_token_id=1,
+    ).save_pretrained(wl_dir)
+    assert native_bpe.load_tokenizer(wl_dir / "tokenizer.json") is None
+
+    out_wl = tmp_path / "out_wl"
+    wl_cfg = PreprocessingConfig(
+        model_name_or_path=str(wl_dir),
+        mode="text",
+        pack_sequences=False,
+        max_length=16,
+        num_proc=2,
+    )
+    run_dataset_preparation(PrepareDatasetArguments(input=str(pq_path), output=str(out_wl)), wl_cfg)
+    ds_wl = load_from_disk(str(out_wl))["train"]
+    expected_wl = _ref_encode(wl_hf, texts, max_length=16, append_eos=True, truncate=True, bfd_truncate=False)
+    assert ds_wl["input_ids"] == expected_wl
+
+
 def test_fast_text_tokenizer_backend_matches_auto_tokenizer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Lazy ``backend_tokenizer`` uses ``AutoTokenizer`` while ``_ensure_backend`` keeps raw ``Tokenizer.from_file``."""
     model_dir = _build_family_tokenizer(tmp_path / "tok_qwen_like", "cl100k")
