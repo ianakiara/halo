@@ -21,7 +21,7 @@ size_categories:
 
 ## Contents
 
-Each row is one task: a SQLite schema, a task description, a broken query and the verified repaired query. The generator (`scripts/ft_nemotron_sql/schemas_and_corpus.py`, Apache-2.0) is procedural: no external model and no scraped data. It writes 44 disjoint schemas into four splits:
+Each row is one task: a SQLite schema, a task description, a broken query and the verified repaired query. The standalone generator (`scripts/ft_nemotron_sql/schemas_and_corpus.py`, Apache-2.0 per `README.md`; Halo itself uses the Halo License in root `LICENSE`; final dataset license is declared by the owner at upload) is procedural: no external model and no scraped data. It writes 44 disjoint schemas into four splits:
 
 | Split | Rows | Schemas | SHA-256 of the file |
 |---|---|---|---|

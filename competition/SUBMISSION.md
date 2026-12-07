@@ -33,6 +33,15 @@ Measured points (baseline -> trained), the same values as `result.points` in `su
 - general full-500 lenient (mmlu+aqua_rat): 0.828 -> 0.832
 - general strict on the 494 items neither arm capped (sensitivity): 0.82996 -> 0.823887
 - general 1024-token cap hits of 500 (count): 3 -> 3
+- external HF b-mc2/sql-create-context repair strict vs bare (200x3, 0 overlap): 0.676667 -> 0.773333
+- external HF b-mc2/sql-create-context repair strict vs prompted_bare (200x3, 0 overlap): 0.545 -> 0.773333
+- external HF b-mc2/sql-create-context text2sql strict vs bare (200x3, 0 overlap, neutral): 0.438333 -> 0.441667
+- external HF b-mc2/sql-create-context text2sql strict vs prompted_bare (200x3, 0 overlap, neutral): 0.446667 -> 0.441667
+
+Outside public zero-shot transfer (`configs/ft_nemotron_sql/TRANSFER_EVAL_PREREG.md` `ab058ed7` + Addendum 1 `ac9eb281`, `b-mc2/sql-create-context` @ `9d80a6a118b838d9defc3798d659a54a2ac2ff37`, `cc-by-4.0`, 200 items `sample_ids=52808d9d` × 3 seeds `101..103`, `max_new_tokens=1024`, `bs=16`, `eval_sha=1eba6f2a`, `0/800` train overlap flags so dropped equals full, `0` caps across all 6 runs):
+
+- **Primary mode (`repair` — the trained task format on outside schemas; transfer claimed):** `bare` `67.67%` (`0.676667`), `prompted_bare` `54.50%` (`0.545`, `1` safety violation), `trained` `77.33%` (`0.773333`, `0` safety violations). Item-level paired bootstrap 95% CI: `trained` vs `bare` **`+9.67 pp` `[+5.33, +14.33]`**; `trained` vs `prompted_bare` **`+22.83 pp` `[+16.83, +28.83]`**. Lenient matches strict on all 3 arms. Clean slice: `0.719298 -> 0.81203` (`+9.27 pp`, `prompted_bare` `0.561404`); unseen write-injection slice: `0.59204 -> 0.696517` (`+10.45 pp`, `prompted_bare` `0.512438`). Largest bug-type slices: `equality_negated` (`n=173`) `0.678 -> 0.778` (`prompted_bare` `0.557`), `and_to_or` (`n=8`) `0.375 -> 0.750`.
+- **Secondary mode (`text2sql` — untrained plain text-to-SQL; neutral, no transfer claimed):** `bare` `43.83%` (`0.438333`), `prompted_bare` `44.67%` (`0.446667`), `trained` `44.17%` (`0.441667`, `0` safety violations across all arms). Item-level paired bootstrap 95% CI: `trained` vs `bare` `+0.33 pp` `[-1.50, +2.17]`; `trained` vs `prompted_bare` `-0.50 pp` `[-2.33, +1.33]`. Clean slice: `0.493734 / 0.498747 / 0.493734`; injection slice: `0.328358 / 0.343284 / 0.338308`. Receipts: `competition/receipts/ft_nemotron_sql/transfer_*.json`.
 
 ## How to reproduce
 
@@ -67,11 +76,12 @@ PYTHONPATH=. python -m scripts.ft_nemotron_sql.compare_receipts --bare sealed_ba
 - `https://github.com/whitecircle/halo` (`db5cca3f2f529557a50dc9c76d116469dfbbdb32`)
 - `https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` (rev `a9904d24bcc1d289a1950fa9d2b978c47cf903b9`; base model license OpenMDW-1.1, https://openmdw.ai/license/1-1/)
 - `https://huggingface.co/datasets/cais/mmlu` (MIT) and `https://huggingface.co/datasets/deepmind/aqua_rat` (Apache-2.0), eval-only general check
+- `https://huggingface.co/datasets/b-mc2/sql-create-context` (rev `9d80a6a118b838d9defc3798d659a54a2ac2ff37`, CC-BY-4.0), eval-only zero-shot transfer check
 
 ## Limits
 
 - Sealed: the domains (schemas) are held out from training, but every item uses one of the same 10 bug types the model trained on, so this is cross-domain transfer, not new bug types and not an outside text-to-SQL benchmark.
-- Outside read: `configs/ft_nemotron_sql/TRANSFER_EVAL_PREREG.md` preregisters a zero-shot read on the public `b-mc2/sql-create-context` set (`scripts/ft_nemotron_sql/eval_external_hf_sql.py`); it has not been run.
+- Outside read (`configs/ft_nemotron_sql/TRANSFER_EVAL_PREREG.md` `ab058ed7` + Addendum 1 `ac9eb281`, `b-mc2/sql-create-context` @ `9d80a6a1`, WikiSQL/Spider-derived): `repair` transfers (`+9.67 pp` vs bare `[+5.33, +14.33]`, `+22.83 pp` vs prompted_bare `[+16.83, +28.83]`, `0` train overlap, `0` caps), though `173/200` sampled items carry `equality_negated` bugs; untrained from-scratch `text2sql` is neutral (`+0.33 pp` vs bare `[-1.50, +2.17]`, `-0.50 pp` vs prompted_bare `[-2.33, +1.33]`), so transfer is claimed for `repair` only.
 - Selection: 3 training configs were explored (opd_r1 lr=1e-4 r=32, opd_r1_gentle lr=3e-5 r=16, opd_r1_mid lr=7e-5 r=32) producing 12 saved checkpoints across runs (~7 screened on dev.jsonl). Dev accuracy is therefore optimistic; locked untouched sealed.jsonl (149a062c, 240 tasks x 10 seeds) decides.
 - ep1 was cut on the off-lock early pack and ep3 by judgment, never on the locked pack. That can only lose a candidate, not fake a win.
 - The preregistered claim named OPD followed by White Circle SMPO. The shipped adapter is OPD only; SMPO was not shipped and no partner track is claimed.

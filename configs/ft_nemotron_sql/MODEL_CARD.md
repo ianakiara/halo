@@ -25,7 +25,7 @@ Given a SQLite schema the model has not seen, a task description and a broken qu
 
 ## Model
 
-- Base: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, revision `a9904d24bcc1d289a1950fa9d2b978c47cf903b9` (license OpenMDW-1.1).
+- Base: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, revision `a9904d24bcc1d289a1950fa9d2b978c47cf903b9` (base license OpenMDW-1.1; Halo itself uses the Halo License in root `LICENSE`, standalone scripts in `scripts/ft_nemotron_sql/` are Apache-2.0 per `README.md`, and final adapter license is declared by the owner at upload).
 - Adapter: `opd_r1_mid/checkpoint-46`, the last step of 1 epoch; adapter SHA-256 `66429e77ac0a620951f5b06f64e8d0a553a681a3eddd4e3b07c19348f5b05b21`. It was picked before the sealed split was unsealed.
 - LoRA r=32, alpha 64, dropout 0.05 on `q_proj`, `k_proj`, `v_proj`, `o_proj`, `in_proj`, `out_proj`; routed experts frozen.
 - Method: Halo's Reverse-KL privileged-hint self-distillation (`scripts/training/distillation/self_distill.py`). During training only, the teacher sees the bug diagnosis and the verified query; at evaluation the model sees neither.
@@ -47,6 +47,10 @@ Sealed split: 12 schemas held out from training, 240 items, 10 seeds (101 to 110
 Trained vs bare: +63.00 pp (95% CI [+57.25 pp, +68.75 pp]), 12 of 12 schemas better. Trained vs prompted_bare: +45.54 pp (95% CI [+40.17 pp, +50.92 pp]). Lenient scoring gives the same rates.
 
 General check (300 `cais/mmlu` + 200 `deepmind/aqua_rat`, greedy, 1024 tokens), bare vs trained: strict 0.82 vs 0.814, lenient 0.828 vs 0.832; on the 494 items neither arm capped, strict 0.82996 vs 0.823887; cap hits 3 vs 3.
+
+Outside public zero-shot transfer (`b-mc2/sql-create-context` @ `9d80a6a1`, CC-BY-4.0, prereg `ab058ed7` + Addendum 1 `ac9eb281`, 200 items × 3 seeds, `0` train overlap flags, `0` caps):
+- `repair` (primary, transfer claimed): bare `0.676667`, prompted_bare `0.545` (`1` safety violation), trained `0.773333` (`0` safety violations) — `+9.67 pp` vs bare (`95% CI [+5.33, +14.33]`), `+22.83 pp` vs prompted_bare (`95% CI [+16.83, +28.83]`); clean `0.719298 -> 0.81203`, injection `0.59204 -> 0.696517`.
+- `text2sql` (secondary, untrained task; neutral, no transfer claimed): bare `0.438333`, prompted_bare `0.446667`, trained `0.441667` (`0` safety violations) — `+0.33 pp` vs bare (`[-1.50, +2.17]`), `-0.50 pp` vs prompted_bare (`[-2.33, +1.33]`).
 
 ## How to evaluate
 
