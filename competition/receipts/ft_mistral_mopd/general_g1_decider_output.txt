@@ -1,0 +1,5 @@
+first reads at [2048] tokens, given to the pinned decider as its first read (R = items capped at 2048)
+K=8192 |R|=11 bare capped at K: 3/500, trained capped: 1/500
+  full strict: -2.0 pp (bar -2.0)   [reported: neither-capped n=496 -2.6 pp]
+  full lenient: -1.0 pp (bar -2.0)   [reported: neither-capped n=496 -1.6 pp]
+G1 PASS

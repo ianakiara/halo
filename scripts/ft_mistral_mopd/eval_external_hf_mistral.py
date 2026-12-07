@@ -208,12 +208,12 @@ def build_tool_items(rows: list[dict[str, Any]], n: int) -> list[dict[str, Any]]
         turns = {t["from"]: t["value"] for t in row["conversations"]}
         if set(turns) != {"system", "human", "gpt"}:
             continue
-        tools_m = TOOLS_TAG_RE.search(turns["system"])
+        tools_blocks = [b for b in TOOLS_TAG_RE.findall(turns["system"]) if b.strip()]
         tagged = TOOL_CALL_TAG_RE.findall(turns["gpt"])
-        if not tools_m or not tagged:
+        if not tools_blocks or not tagged:
             continue
         try:
-            tools = _parse_literal(tools_m.group(1))
+            tools = _parse_literal(tools_blocks[-1])
             gold = [c for t in tagged for c in _normalize_calls(_parse_literal(t))]
         except (ValueError, SyntaxError):
             continue

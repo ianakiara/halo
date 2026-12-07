@@ -1,0 +1,149 @@
+{
+  "apply_nemotron_h_patches": false,
+  "arm": "trained",
+  "batch_size": 50,
+  "chat_template_sha256": "17fc5d68ccf26cfaabcd1de8c00d57b2ab3a232c13c6b4db628a5a9e700a2f3c",
+  "checkpoint_sha256": "82ae62678b7ea0efc7693791ac95034fc7826859649b108102e8afe232d03406",
+  "enable_thinking_false": false,
+  "env_stamp": {
+    "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+    "packages": {
+      "peft": "0.22.0",
+      "torch": "2.11.0+cu130",
+      "transformers": "5.24.1",
+      "triton": "3.6.0",
+      "trl": "1.14.2"
+    },
+    "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "python_version": "3.12.3",
+    "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+    "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+  },
+  "eval_script_sha256": "691abebd5ddf1ad7f524e0cab0128ed0e5317bba544ccc94507f26697e493e29",
+  "generation_config_sha256": "869aad8ccf1fa8852d469bd834ad19ff6f6d5ba50af640c08a87257e4a41e533",
+  "is_peft_adapter": true,
+  "items": [
+    {
+      "at_cap_count": 0,
+      "benchmark": "mmlu",
+      "id": "mmlu__high_school_physics__4835",
+      "lenient_mean": 1.0,
+      "mean_gen_tokens": 508.0,
+      "strict_mean": 1.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__8",
+      "lenient_mean": 1.0,
+      "mean_gen_tokens": 219.0,
+      "strict_mean": 1.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__54",
+      "lenient_mean": 1.0,
+      "mean_gen_tokens": 359.0,
+      "strict_mean": 1.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__56",
+      "lenient_mean": 0.0,
+      "mean_gen_tokens": 1278.0,
+      "strict_mean": 0.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__85",
+      "lenient_mean": 0.0,
+      "mean_gen_tokens": 2025.0,
+      "strict_mean": 0.0
+    },
+    {
+      "at_cap_count": 1,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__89",
+      "lenient_mean": 0.0,
+      "mean_gen_tokens": 8192.0,
+      "strict_mean": 0.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__172",
+      "lenient_mean": 0.0,
+      "mean_gen_tokens": 732.0,
+      "strict_mean": 0.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__185",
+      "lenient_mean": 1.0,
+      "mean_gen_tokens": 153.0,
+      "strict_mean": 1.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__199",
+      "lenient_mean": 0.0,
+      "mean_gen_tokens": 428.0,
+      "strict_mean": 0.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__241",
+      "lenient_mean": 1.0,
+      "mean_gen_tokens": 435.0,
+      "strict_mean": 1.0
+    },
+    {
+      "at_cap_count": 0,
+      "benchmark": "aqua_rat",
+      "id": "aqua_rat__test__252",
+      "lenient_mean": 1.0,
+      "mean_gen_tokens": 707.0,
+      "strict_mean": 1.0
+    }
+  ],
+  "max_new_tokens": 8192,
+  "metrics": {
+    "at_cap_count": 1,
+    "at_cap_rate": 0.090909,
+    "by_benchmark_lenient": {
+      "aqua_rat": 0.5,
+      "mmlu": 1.0
+    },
+    "by_benchmark_strict": {
+      "aqua_rat": 0.5,
+      "mmlu": 1.0
+    },
+    "lenient_acc": 0.545455,
+    "mean_gen_tokens": 1366.91,
+    "strict_acc": 0.545455,
+    "total_evals": 11
+  },
+  "model": "/workspace/ft_mistral_mopd_rsi/runs/unified_mopd_bal",
+  "model_revision": "e4cc03482199411cf0051723b3303e2c6a93c8b6",
+  "num_items": 11,
+  "resolved_base_model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+  "schema_version": "halo-ft-general-regression-eval-v2",
+  "seeds": [
+    101
+  ],
+  "system_prompt_sha256": "c4a9f4f3603797965e25817b8b9024e614abe04a15d5103884629575232667c9",
+  "tasks_ids_sha256": "1de8a70ba302fff3940058f216349ae02b73b5977ebbf6a458e635faf5559931",
+  "tasks_path": "/workspace/ft_mistral_mopd_rsi/g1_rerun/ft_mistral_g1_R11.jsonl",
+  "tasks_sha256": "06cb8e9b9f97f5a5e22de76309c9d3640497d9687a9296e0e7375abb7c3289aa",
+  "temperature": 0.0,
+  "top_k": 0,
+  "top_p": 1.0,
+  "wall_seconds": 641.64
+}

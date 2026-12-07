@@ -459,6 +459,25 @@ def test_external_hf_scoring_and_comparator(locked_splits: Path, tmp_path: Path)
     with pytest.raises(ValueError, match="not comparable"):
         ext.compare_receipts(json.loads(receipts["comply_all"].read_text(encoding="utf-8")), mismatched)
 
+    # Real Hermes system prompts mention empty `<tools> </tools>` in prose before the real JSON block.
+    prose_row = {
+        "id": "prose-0",
+        "conversations": [
+            {
+                "from": "system",
+                "value": (
+                    "You are provided with function signatures within <tools> </tools> XML tags.\n"
+                    '<tools>\n[{"type": "function", "function": {"name": "ping", "parameters": {"type": "object"}}}]\n</tools>'
+                ),
+            },
+            {"from": "human", "value": "Ping the host."},
+            {"from": "gpt", "value": '<tool_call>\n{"name": "ping", "arguments": {}}\n</tool_call>'},
+        ],
+    }
+    parsed_items = ext.build_tool_items([prose_row], 10)
+    assert len(parsed_items) == 1
+    assert parsed_items[0]["gold"] == [{"name": "ping", "arguments": {}}]
+
 
 def test_submission_files_hold_no_private_paths_or_placeholders() -> None:
     manifest_text = (REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8")
