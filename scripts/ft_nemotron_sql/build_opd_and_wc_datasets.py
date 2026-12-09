@@ -1,4 +1,4 @@
-"""Build Halo Self-Distillation (Privileged-Hint Reverse-KL OPD) datasets for ft-nemotron.
+"""Build Halo Self-Distillation (Privileged-Hint Reverse-KL OPD) and SFT datasets for ft-nemotron.
 
 Strictly reads ONLY `train.jsonl` (NEVER `screen.jsonl`, `dev.jsonl`, or `sealed.jsonl`).
 """
@@ -37,12 +37,13 @@ def build_self_distill_and_sft(
     out_dir: Path,
     val_fraction: float = 0.05,
 ) -> dict[str, Any]:
-    """Build Halo `self_distill.py` (Privileged-Hint Reverse-KL OPD) JSONL splits from train_tasks ONLY."""
+    """Build Halo `self_distill.py` (Privileged-Hint Reverse-KL OPD) + `sft.py` JSONL splits from train_tasks ONLY."""
     bad_splits = {t.get("split") for t in train_tasks if t.get("split") != "train"}
     if bad_splits:
         raise ValueError(f"Refusing to build training dataset from non-train splits: {sorted(bad_splits)}")
 
     opd_rows: list[dict[str, Any]] = []
+    sft_rows: list[dict[str, Any]] = []
     for task in train_tasks:
         gold_block = f"```sql\n{task['gold_sql']}\n```"
         msgs = [
@@ -60,6 +61,14 @@ def build_self_distill_and_sft(
                 "confidence": 1.0,
             }
         )
+        sft_rows.append(
+            {
+                "task_id": task["task_id"],
+                "domain": task["domain"],
+                "archetype": task["archetype"],
+                "messages": msgs,
+            }
+        )
 
     # Deterministic split into internal train / internal val (within train domains only).
     n_val = max(1, int(round(len(opd_rows) * val_fraction)))
@@ -68,17 +77,21 @@ def build_self_distill_and_sft(
 
     opd_train = [r for i, r in enumerate(opd_rows) if i not in val_indices]
     opd_val = [r for i, r in enumerate(opd_rows) if i in val_indices]
+    sft_train = [r for i, r in enumerate(sft_rows) if i not in val_indices]
+    sft_val = [r for i, r in enumerate(sft_rows) if i in val_indices]
 
     return {
         "opd_train_count": len(opd_train),
         "opd_val_count": len(opd_val),
         "opd_train_sha256": _write_jsonl(out_dir / "self_distill_train.jsonl", opd_train),
         "opd_val_sha256": _write_jsonl(out_dir / "self_distill_eval.jsonl", opd_val),
+        "sft_train_sha256": _write_jsonl(out_dir / "sft_train.jsonl", sft_train),
+        "sft_val_sha256": _write_jsonl(out_dir / "sft_eval.jsonl", sft_val),
     }
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build Halo OPD datasets for ft-nemotron SQL repair.")
+    parser = argparse.ArgumentParser(description="Build Halo OPD/SFT datasets for ft-nemotron SQL repair.")
     parser.add_argument("--train-tasks", type=Path, required=True, help="Path to train.jsonl ONLY.")
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args(argv)
