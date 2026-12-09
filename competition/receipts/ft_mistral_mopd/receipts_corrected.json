@@ -1,0 +1,16 @@
+{
+ "about": "Receipts whose recorded values were corrected after they were committed: original_sha256 is the file before the correction, corrected_sha256 the committed file. Each field names its old value, its new value and the receipt the new value comes from.",
+ "files": {
+  "transfer_summary.json": {
+   "original_sha256": "84a7b1d338c429fdbc79ad45fa77f3ae53c216c4f7c9d20a4107c174f15595e7",
+   "corrected_sha256": "c3914c41049a5baea68708307a158d642acb934885653461b697356e7e4616f9",
+   "fields": {
+    "adapter_weights_sha256": {
+     "old": "561271c68c19e10c5460785564d211d364ef1d6c92c1793f832d22a627f30e2f",
+     "new": "561271c63731cf341e7cca13e4e1f70560977fbd994e4f2c8908f12c814f942e",
+     "source": "train_unified_mopd_bal_run.json checkpoint.adapter_model_safetensors_sha256, the sha256 of the shipped adapter's adapter_model.safetensors; the old value matches it in its first 8 hex digits only and appears in no run output"
+    }
+   }
+  }
+ }
+}

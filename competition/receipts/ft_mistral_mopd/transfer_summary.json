@@ -1,7 +1,7 @@
 {
   "adapter_checkpoint_sha256": "82ae62678b7ea0efc7693791ac95034fc7826859649b108102e8afe232d03406",
   "adapter_name": "unified_mopd_bal",
-  "adapter_weights_sha256": "561271c68c19e10c5460785564d211d364ef1d6c92c1793f832d22a627f30e2f",
+  "adapter_weights_sha256": "561271c63731cf341e7cca13e4e1f70560977fbd994e4f2c8908f12c814f942e",
   "arms": {
     "bare": {
       "arm": "bare",
