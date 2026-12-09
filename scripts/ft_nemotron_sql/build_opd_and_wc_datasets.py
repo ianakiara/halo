@@ -86,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     train_tasks = _load_jsonl(args.train_tasks)
     summary: dict[str, Any] = {
         "train_tasks_count": len(train_tasks),
-        "opd": build_self_distill_and_sft(train_tasks, out_dir=args.out_dir),
+        "opd_and_sft": build_self_distill_and_sft(train_tasks, out_dir=args.out_dir),
     }
 
     manifest_path = args.out_dir / "dataset_build_receipt.json"
