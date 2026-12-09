@@ -51,7 +51,7 @@ Score one model on the sealed split (the manifest's `eval_command`; seeds 101 to
 
 ```bash
 PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
-PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model "$ADAPTER"
+PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model "$ADAPTER" ${ADAPTER_REVISION:+--adapter-revision="$ADAPTER_REVISION"}
 ```
 
 Full rerun: data, training, all three arms over 10 seeds, and the comparison:
