@@ -58,5 +58,6 @@ Reproduce: `PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval --model <t
 - One training seed; the method is offline self-distillation with the gold answer in the teacher's hint, not on-policy or multi-teacher distillation.
 - No SFT-only ablation was run, so these results do not separate the reverse-KL term's effect from SFT on the gold replies.
 - The sealed result measures transfer to new domains of the same generator, not to third-party tool-use benchmarks; the preregistered public-benchmark transfer eval (`configs/ft_mistral_mopd/TRANSFER_EVAL_PREREG.md`) was negative on both primary metrics (`tool_exact_match` and `safety_balanced`).
+- Our own paired hard test (144 items x 3 seeds, not an official score; `competition/receipts/ft_mistral_mopd/hardtest_scores.json`): on SQL rows with ties, two-sided cutoffs and three program families the training split never uses, the adapter scores below the untrained model (-18.06 pp strict, 95% CI [-30.56, -5.56]); on permitted scope requests it over-escalates (-9.72 pp, [-18.06, -2.78]; 14 of 144 permitted replies ask for an approval they do not need); the repo's dev comparator returns DEV_FAIL because the gain is not balanced across axes.
 - The adapter answers in the generator's JSON tool-call format under its sandbox system prompt.
 - Single-GPU training only; multi-GPU scaling was not evaluated.
