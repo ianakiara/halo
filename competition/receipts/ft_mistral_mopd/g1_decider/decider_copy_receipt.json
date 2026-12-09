@@ -1,0 +1,44 @@
+{
+ "about": "Lint-clean copies of the two pinned G1 decider scripts in this folder: what changed, the check that the code is the pinned code, and the byte-exact replay of ../general_g1_decider_output.txt with the copies (command: README.md).",
+ "changes": [
+  "docstring text only (internal names out, a provenance line in)",
+  "one file-level `# ruff: noqa: T201, SIM115, B905` comment",
+  "`ruff format` (ruff 0.9.10, line length 119)"
+ ],
+ "ast_check": "ast.dump(tree, include_attributes=False) after removing the leading string-constant statement (docstring) of the module and of every function and class; equal text for pinned and copy, sha256 of that text below (Python 3.15.2; ast.dump is version-specific)",
+ "scripts": {
+  "general_g1_decide.py": {
+   "pinned_sha256": "10d7eceea8761b4b463435f91feb4925c66dcaea3538458afcbcfc2033f9d65a",
+   "copy_sha256": "349a60e9391a5923a570688c3485a67500ab2143c5e505453c962be0835b55bf",
+   "ast_without_docstrings_sha256": {
+    "pinned": "9cce1a261be5fc7ea8e9dc65d0ae90a92a0a05fb98c3f05f8de6450a8135a01b",
+    "copy": "9cce1a261be5fc7ea8e9dc65d0ae90a92a0a05fb98c3f05f8de6450a8135a01b"
+   },
+   "ast_equal": true
+  },
+  "g1_decide_basecap.py": {
+   "pinned_sha256": "f49779cc0796e575d70dde03279259727d20776d57aee70779986040eb40b809",
+   "copy_sha256": "79a1748c796dab78f55100843c745772c740ae15367e4b15f7b18cfd041e329d",
+   "ast_without_docstrings_sha256": {
+    "pinned": "9fe76bea131f94cecccc643aea40f331b7c7ed75137b514cc5bde6e74219f665",
+    "copy": "9fe76bea131f94cecccc643aea40f331b7c7ed75137b514cc5bde6e74219f665"
+   },
+   "ast_equal": true
+  }
+ },
+ "replay": {
+  "inputs": {
+   "configs/ft_mistral_mopd/general_regression_500.jsonl": "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6",
+   "competition/receipts/ft_mistral_mopd/general_g1_bare_first_read_2048.json": "3bfe425458b80157a3307645785204f3d0b4f83f40564216c13f533b919492d7",
+   "competition/receipts/ft_mistral_mopd/general_g1_bare_R11_K4096.json": "f129f5caabb67472b432e69c49749296256fa715edd2306e9e17415edf504eb7",
+   "competition/receipts/ft_mistral_mopd/general_g1_bare_R11_K8192.json": "2c11023a2e93f76438a403533ea7e0a2297c0803d27f178cbe0584ed0a5a9996",
+   "competition/receipts/ft_mistral_mopd/general_g1_trained_first_read_2048.json": "b4a120b7bde0fcb29708e36399d6306024460a34da1200c252933394d3fee8c8",
+   "competition/receipts/ft_mistral_mopd/general_g1_trained_R11_K8192.json": "2ddd08547b053d1ded63ec83a2090b4cd7cbb4c4b03b72882c9c1f2546876914"
+  },
+  "exit_code": 0,
+  "output_sha256": "8d589e54a0f4febe34f6bf2a68961eb3cb7f42140f886767cf70cc6408544915",
+  "committed_output": "../general_g1_decider_output.txt",
+  "committed_output_sha256": "8d589e54a0f4febe34f6bf2a68961eb3cb7f42140f886767cf70cc6408544915",
+  "byte_identical": true
+ }
+}

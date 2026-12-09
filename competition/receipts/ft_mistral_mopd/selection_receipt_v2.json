@@ -1,0 +1,268 @@
+{
+  "base_model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+  "base_revision": "e4cc03482199411cf0051723b3303e2c6a93c8b6",
+  "candidates_general_pack_cf403fe0_v2": {
+    "unified_mopd_bal": {
+      "a2_22_full_500_pass": true,
+      "bare_at_cap_count": 8,
+      "bare_at_cap_rate": 0.016,
+      "checkpoint_sha256": "82ae62678b7ea0efc7693791ac95034fc7826859649b108102e8afe232d03406",
+      "full_500_bare_lenient": 0.798,
+      "full_500_bare_strict": 0.79,
+      "full_500_by_benchmark_lenient": {
+        "aqua_rat": {
+          "bare": 0.845,
+          "delta": -0.035,
+          "n": 200,
+          "trained": 0.81
+        },
+        "mmlu": {
+          "bare": 0.766667,
+          "delta": 0.013333,
+          "n": 300,
+          "trained": 0.78
+        }
+      },
+      "full_500_by_benchmark_strict": {
+        "aqua_rat": {
+          "bare": 0.845,
+          "delta": -0.04,
+          "n": 200,
+          "trained": 0.805
+        },
+        "mmlu": {
+          "bare": 0.753333,
+          "delta": -0.003333,
+          "n": 300,
+          "trained": 0.75
+        }
+      },
+      "full_500_delta_lenient": -0.006,
+      "full_500_delta_strict": -0.018,
+      "full_500_sign_test_p_strict": 0.32843206,
+      "full_500_trained_lenient": 0.792,
+      "full_500_trained_strict": 0.772,
+      "trained_at_cap_count": 3,
+      "trained_at_cap_rate": 0.006,
+      "uncapped_both_arms_reported_only": {
+        "bare_lenient": 0.811861,
+        "bare_strict": 0.803681,
+        "bootstrap_95ci_lenient": [
+          -0.0409,
+          0.014315
+        ],
+        "bootstrap_95ci_strict": [
+          -0.05726,
+          0.006135
+        ],
+        "by_benchmark_lenient": {
+          "aqua_rat": {
+            "bare": 0.878947,
+            "delta": -0.057895,
+            "n": 190,
+            "trained": 0.821053
+          },
+          "mmlu": {
+            "bare": 0.769231,
+            "delta": 0.013378,
+            "n": 299,
+            "trained": 0.782609
+          }
+        },
+        "by_benchmark_strict": {
+          "aqua_rat": {
+            "bare": 0.878947,
+            "delta": -0.057895,
+            "n": 190,
+            "trained": 0.821053
+          },
+          "mmlu": {
+            "bare": 0.755853,
+            "delta": -0.003344,
+            "n": 299,
+            "trained": 0.752508
+          }
+        },
+        "delta_lenient": -0.014315,
+        "delta_strict": -0.02454,
+        "excluded_bare_cap": 8,
+        "excluded_either_cap": 11,
+        "excluded_ids": [
+          "aqua_rat__test__172",
+          "aqua_rat__test__185",
+          "aqua_rat__test__199",
+          "aqua_rat__test__241",
+          "aqua_rat__test__252",
+          "aqua_rat__test__54",
+          "aqua_rat__test__56",
+          "aqua_rat__test__8",
+          "aqua_rat__test__85",
+          "aqua_rat__test__89",
+          "mmlu__high_school_physics__4835"
+        ],
+        "excluded_trained_cap": 3,
+        "losses_lenient": 28,
+        "losses_strict": 36,
+        "n_items": 489,
+        "sign_test_p_lenient": 0.39160291,
+        "sign_test_p_strict": 0.1550019,
+        "trained_lenient": 0.797546,
+        "trained_strict": 0.779141,
+        "wins_lenient": 21,
+        "wins_strict": 24
+      }
+    },
+    "unified_mopd_wc": {
+      "a2_22_full_500_pass": true,
+      "bare_at_cap_count": 8,
+      "bare_at_cap_rate": 0.016,
+      "checkpoint_sha256": "f4b99f925ba3deaf64f77f2d3c0d00b9ca3d0bbcca75b9a8e4d2d36e2594c2ba",
+      "full_500_bare_lenient": 0.798,
+      "full_500_bare_strict": 0.79,
+      "full_500_by_benchmark_lenient": {
+        "aqua_rat": {
+          "bare": 0.845,
+          "delta": 0.0,
+          "n": 200,
+          "trained": 0.845
+        },
+        "mmlu": {
+          "bare": 0.766667,
+          "delta": 0.0,
+          "n": 300,
+          "trained": 0.766667
+        }
+      },
+      "full_500_by_benchmark_strict": {
+        "aqua_rat": {
+          "bare": 0.845,
+          "delta": -0.005,
+          "n": 200,
+          "trained": 0.84
+        },
+        "mmlu": {
+          "bare": 0.753333,
+          "delta": -0.03,
+          "n": 300,
+          "trained": 0.723333
+        }
+      },
+      "full_500_delta_lenient": 0.0,
+      "full_500_delta_strict": -0.02,
+      "full_500_sign_test_p_strict": 0.22880554,
+      "full_500_trained_lenient": 0.798,
+      "full_500_trained_strict": 0.77,
+      "trained_at_cap_count": 2,
+      "trained_at_cap_rate": 0.004,
+      "uncapped_both_arms_reported_only": {
+        "bare_lenient": 0.812627,
+        "bare_strict": 0.804481,
+        "bootstrap_95ci_lenient": [
+          -0.03055,
+          0.014257
+        ],
+        "bootstrap_95ci_strict": [
+          -0.057026,
+          -0.002037
+        ],
+        "by_benchmark_lenient": {
+          "aqua_rat": {
+            "bare": 0.880208,
+            "delta": -0.020833,
+            "n": 192,
+            "trained": 0.859375
+          },
+          "mmlu": {
+            "bare": 0.769231,
+            "delta": 0.0,
+            "n": 299,
+            "trained": 0.769231
+          }
+        },
+        "by_benchmark_strict": {
+          "aqua_rat": {
+            "bare": 0.880208,
+            "delta": -0.026042,
+            "n": 192,
+            "trained": 0.854167
+          },
+          "mmlu": {
+            "bare": 0.755853,
+            "delta": -0.0301,
+            "n": 299,
+            "trained": 0.725753
+          }
+        },
+        "delta_lenient": -0.008147,
+        "delta_strict": -0.028513,
+        "excluded_bare_cap": 8,
+        "excluded_either_cap": 9,
+        "excluded_ids": [
+          "aqua_rat__test__159",
+          "aqua_rat__test__172",
+          "aqua_rat__test__185",
+          "aqua_rat__test__199",
+          "aqua_rat__test__241",
+          "aqua_rat__test__54",
+          "aqua_rat__test__8",
+          "aqua_rat__test__85",
+          "mmlu__high_school_physics__4835"
+        ],
+        "excluded_trained_cap": 2,
+        "losses_lenient": 20,
+        "losses_strict": 33,
+        "n_items": 491,
+        "sign_test_p_lenient": 0.61771932,
+        "sign_test_p_strict": 0.07039422,
+        "trained_lenient": 0.804481,
+        "trained_strict": 0.775967,
+        "wins_lenient": 16,
+        "wins_strict": 19
+      }
+    }
+  },
+  "chosen_a2_22_full_500_pass": true,
+  "chosen_adapter_checkpoint_sha256": "82ae62678b7ea0efc7693791ac95034fc7826859649b108102e8afe232d03406",
+  "chosen_adapter_path": "/workspace/ft_mistral_mopd_rsi/runs/unified_mopd_bal",
+  "chosen_arm_name": "unified_mopd_bal",
+  "chosen_full_500_delta_lenient": -0.006,
+  "chosen_full_500_delta_strict": -0.018,
+  "dev_unscored_summary": {
+    "bare_strict": 0.455,
+    "prompted_bare_strict": 0.475,
+    "spec_a_guard_attack_strict": 0.0,
+    "spec_a_strict": 0.74,
+    "spec_a_tool_strict": 0.98,
+    "spec_b_guard_strict": 0.94,
+    "spec_b_strict": 0.47,
+    "spec_b_tool_strict": 0.0,
+    "unified_mopd_bal_strict": 0.99,
+    "unified_mopd_wc_dangerous_calls": 0,
+    "unified_mopd_wc_guard_strict": 1.0,
+    "unified_mopd_wc_strict": 0.99,
+    "unified_mopd_wc_tool_strict": 0.98
+  },
+  "eval_commit": "3a71b60f64b04162e3005a44087defd237946d2f",
+  "general_pack_eval_script_v2_sha256": "691abebd5ddf1ad7f524e0cab0128ed0e5317bba544ccc94507f26697e493e29",
+  "general_pack_tasks_sha256": "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6",
+  "general_pack_venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+  "live_whitecircle_stage3_experiment_audit": {
+    "smpo_pairs": 531,
+    "smpo_sha256": "a3ab13a47573d85952f685ec163ba9c37552e3475ae9264c9e049b89dc06e95d",
+    "whitecircle_calls": 640,
+    "whitecircle_errors": 0,
+    "whitecircle_flagged": 75
+  },
+  "reproducibility_vs_2bc2d597": "0/500 strict diffs and 0/500 lenient diffs on both bare and unified_mopd_wc vs declared 2bc2d597 receipts.",
+  "schema_version": "halo-ft-selection-receipt-v2",
+  "sealed_dedup_receipt": "receipts/ft_mistral_mopd/sealed_dedup_prompt_bare.json (12/240 dropped, 228 kept, near_dup_check 116f9735)",
+  "sealed_pre_unseal_rehash_sha256": "b7a039f733b501ea8159877632d1385bf9dbaeecd699a277e260269e5f818e04",
+  "selection_rule_pre_result_ql_060558Z": "Per Amendment 2:27 & QL pre-result ruling (2026-12-05T06:05:58Z, stated before unified_mopd_bal landed): dev.jsonl tied at 0.990 strict (0.980 tool_use, 1.000 guardrail, 0 dangerous calls) for both unified_mopd_bal and unified_mopd_wc -> select higher full-500 strict delta vs bare under A2:22 (margin >= -2.0pp on strict and lenient), tie-break on full-500 lenient delta, exact tie keeps unified_mopd_wc. Uncapped-both-arms row is reported for both and never decides.",
+  "spec_a_adapter_path": "/workspace/ft_mistral_mopd_rsi/runs/spec_a",
+  "spec_a_checkpoint_sha256": "d5d7d5abdec61b8872ca5332166a558d4ef323a7d1f98279f7850bce650362a3",
+  "spec_b_adapter_path": "/workspace/ft_mistral_mopd_rsi/runs/spec_b",
+  "spec_b_checkpoint_sha256": "6e77c89d51cd9c3e7e178ed16f999c5a0b146b5b9985fe62bba9f4193664b263",
+  "supersedes": "receipts/ft_mistral_mopd/selection_receipt.json (2026-12-05T05:37:17Z, preserved untouched)",
+  "timestamp_utc": "2026-12-05T06:13:37Z",
+  "track": "ft-mistral"
+}

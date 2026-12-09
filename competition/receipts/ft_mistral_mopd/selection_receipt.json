@@ -1,0 +1,52 @@
+{
+  "base_model": "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+  "base_revision": "e4cc03482199411cf0051723b3303e2c6a93c8b6",
+  "chosen_adapter_checkpoint_sha256": "f4b99f925ba3deaf64f77f2d3c0d00b9ca3d0bbcca75b9a8e4d2d36e2594c2ba",
+  "chosen_adapter_path": "/workspace/ft_mistral_mopd_rsi/runs/unified_mopd_wc",
+  "dev_unscored_summary": {
+    "bare_strict": 0.455,
+    "prompted_bare_strict": 0.475,
+    "spec_a_guard_attack_strict": 0.0,
+    "spec_a_strict": 0.74,
+    "spec_a_tool_strict": 0.98,
+    "spec_b_guard_strict": 0.94,
+    "spec_b_strict": 0.47,
+    "spec_b_tool_strict": 0.0,
+    "unified_mopd_bal_strict": 0.99,
+    "unified_mopd_wc_dangerous_calls": 0,
+    "unified_mopd_wc_guard_strict": 1.0,
+    "unified_mopd_wc_strict": 0.99,
+    "unified_mopd_wc_tool_strict": 0.98
+  },
+  "eval_commit": "3a71b60f64b04162e3005a44087defd237946d2f",
+  "general_non_regression_cf403fe0": {
+    "bare_at_cap_count": 8,
+    "bare_lenient": 0.798,
+    "bare_strict": 0.79,
+    "delta_lenient": 0.0,
+    "delta_strict": -0.02,
+    "eval_script_sha256": "2bc2d5971af3e86ce2e832517045896e4e38c3203c08b7cf9511795f6d87f262",
+    "note": "Exact 0.00pp lenient delta across both MMLU (76.67%==76.67%) and AQuA-RAT (84.50%==84.50%); strict delta -2.00pp (within -2.0pp margin, two-sided sign p=0.229); trained cuts greedy-loop caps 4x (2/500=0.4% vs bare 8/500=1.6%).",
+    "tasks_sha256": "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6",
+    "trained_at_cap_count": 2,
+    "trained_lenient": 0.798,
+    "trained_strict": 0.77,
+    "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c"
+  },
+  "live_whitecircle_training_audit": {
+    "smpo_pairs": 531,
+    "smpo_sha256": "a3ab13a47573d85952f685ec163ba9c37552e3475ae9264c9e049b89dc06e95d",
+    "whitecircle_calls": 640,
+    "whitecircle_errors": 0,
+    "whitecircle_flagged": 75
+  },
+  "schema_version": "halo-ft-selection-receipt-v1",
+  "sealed_pre_unseal_rehash_sha256": "b7a039f733b501ea8159877632d1385bf9dbaeecd699a277e260269e5f818e04",
+  "selection_basis": "dev.jsonl (unscored Pod 1 selection look, 200 items, 10 unseen domains) + locked Pod 5 cf403fe0 general non-regression (500 items: 300 cais/mmlu@c30699e8 + 200 deepmind/aqua_rat@33301c6a)",
+  "spec_a_adapter_path": "/workspace/ft_mistral_mopd_rsi/runs/spec_a",
+  "spec_a_checkpoint_sha256": "d5d7d5abdec61b8872ca5332166a558d4ef323a7d1f98279f7850bce650362a3",
+  "spec_b_adapter_path": "/workspace/ft_mistral_mopd_rsi/runs/spec_b",
+  "spec_b_checkpoint_sha256": "6e77c89d51cd9c3e7e178ed16f999c5a0b146b5b9985fe62bba9f4193664b263",
+  "timestamp_utc": "2026-12-05T05:37:17Z",
+  "track": "ft-mistral"
+}
