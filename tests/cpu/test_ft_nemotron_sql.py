@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import types
@@ -701,6 +702,68 @@ def test_submission_manifest_is_replayable_and_holds_no_private_paths() -> None:
         if p.is_file() and _PRIVATE_PATH_RE.search(p.read_text(encoding="utf-8", errors="ignore"))
     ]
     assert hits == []
+
+
+# run.command is one script that keeps the former chained commands byte for byte.
+FORMER_RUN_COMMAND = "PYTHONPATH=. python -m scripts.ft_nemotron_sql.schemas_and_corpus --out-dir data/ft_nemotron_sql && PYTHONPATH=. python -m scripts.ft_nemotron_sql.build_opd_and_wc_datasets --train-tasks data/ft_nemotron_sql/train.jsonl --out-dir data/ft_nemotron_sql/opd && PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"
+REPRODUCE_SH = (
+    "#!/usr/bin/env bash\n"
+    "# The one reproduce command behind competition/submission.yaml run.command: regenerates the data and trains.\n"
+    "# It runs the former chained run.command's commands, unchanged and in order, and stops at the first failing\n"
+    "# command (as `&&` did). PYTHONPATH=. refers to the repository root, so it runs from there.\n"
+    "# Usage: bash scripts/ft_nemotron_sql/reproduce.sh\n"
+    "set -euo pipefail\n"
+    'here="$(dirname -- "${BASH_SOURCE[0]}")"\n'
+    'CDPATH= cd -- "$here/../.."\n'
+    "\n"
+    "PYTHONPATH=. python -m scripts.ft_nemotron_sql.schemas_and_corpus --out-dir data/ft_nemotron_sql\n"
+    "PYTHONPATH=. python -m scripts.ft_nemotron_sql.build_opd_and_wc_datasets --train-tasks data/ft_nemotron_sql/train.jsonl --out-dir data/ft_nemotron_sql/opd\n"
+    "PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml\n"
+)
+
+
+def test_run_command_is_one_reproduce_script_with_the_former_steps() -> None:
+    yaml = pytest.importorskip("yaml")
+    run = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"]
+    run_command, config = run["command"], run["config"]
+    assert run_command == "bash scripts/ft_nemotron_sql/reproduce.sh"
+    assert config in FORMER_RUN_COMMAND.split(" && ")[-1]
+    text = (REPO_ROOT / "scripts/ft_nemotron_sql/reproduce.sh").read_text(encoding="utf-8")
+    assert text == REPRODUCE_SH
+    assert [ln for ln in text.split("\n") if ln.startswith("PYTHONPATH=. ")] == FORMER_RUN_COMMAND.split(" && ")
+
+
+def test_reproduce_script_runs_the_steps_in_order_and_stops_at_the_first_failure(tmp_path: Path) -> None:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    stub = (
+        "#!/bin/sh\n"
+        'printf "%s %s | %s | %s\\n" "$(basename "$0")" "$*" "$PYTHONPATH" "$(pwd -P)" >> "$STUB_LOG"\n'
+        '[ "$*" = "$STUB_FAIL_ON" ] && exit 7\n'
+        "exit 0\n"
+    )
+    for name in ("python", "torchrun"):
+        (bin_dir / name).write_text(stub, encoding="utf-8")
+        (bin_dir / name).chmod(0o755)
+    if not os.access(bin_dir / "python", os.X_OK):
+        pytest.skip("tmp_path cannot execute the stubs (noexec mount)")
+    bash = shutil.which("bash")
+    assert bash
+    bash = os.path.abspath(bash)
+    log = tmp_path / "calls.log"
+    env = {"PATH": os.pathsep.join((str(bin_dir), "/usr/bin", "/bin")), "STUB_LOG": str(log), "LC_ALL": "C"}
+    script = REPO_ROOT / "scripts/ft_nemotron_sql/reproduce.sh"
+    steps = [s.removeprefix("PYTHONPATH=. ") for s in FORMER_RUN_COMMAND.split(" && ")]
+    calls = [f"{s} | . | {REPO_ROOT}" for s in steps]
+    ok = subprocess.run([bash, str(script)], cwd=tmp_path, env={**env, "STUB_FAIL_ON": ""}, check=False, timeout=60)
+    assert ok.returncode == 0
+    assert log.read_text(encoding="utf-8").splitlines() == calls
+    for i, step in enumerate(steps):
+        log.unlink()
+        fail_env = {**env, "STUB_FAIL_ON": step.split(" ", 1)[1]}
+        bad = subprocess.run([bash, str(script)], cwd=tmp_path, env=fail_env, check=False, timeout=60)
+        assert bad.returncode == 7
+        assert log.read_text(encoding="utf-8").splitlines() == calls[: i + 1]
 
 
 if __name__ == "__main__":
