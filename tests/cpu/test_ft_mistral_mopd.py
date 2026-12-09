@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 from collections import Counter
@@ -490,11 +491,11 @@ def test_judge_eval_generates_on_sealed_240_and_drops_the_audited_duplicates(
     assert (arm["generated_num_items"], arm["num_items"]) == (240, 228)
     assert arm["generated_tasks_sha256"] == LOCKED_SPLIT_SHA256["sealed.jsonl"]
     assert arm["tasks_sha256"] == LOCKED_SPLIT_SHA256["sealed_dedup228.jsonl"]
-    assert (arm["receipt"], arm["scored_receipt"]) == ("dedup_bare.json", "dedup_bare_sealed_dedup228.json")
-    generated = json.loads((tmp_path / "dedup_bare.json").read_text(encoding="utf-8"))
+    assert (arm["receipt"], arm["scored_receipt"]) == ("dedup.json.bare.json", "dedup.json.bare.sealed_dedup228.json")
+    generated = json.loads((tmp_path / "dedup.json.bare.json").read_text(encoding="utf-8"))
     assert [it["task_id"] for it in generated["items"]] == sealed_ids  # generation ran on all 240 rows, in order
     assert generated["batch_size"] == 60  # the headline's batch size (submission.yaml conditions), by default
-    filtered = json.loads((tmp_path / "dedup_bare_sealed_dedup228.json").read_text(encoding="utf-8"))
+    filtered = json.loads((tmp_path / "dedup.json.bare.sealed_dedup228.json").read_text(encoding="utf-8"))
     assert [it["task_id"] for it in filtered["items"]] == dedup_ids  # the scored items are sealed_dedup228, in order
     assert filtered["metrics"]["strict_pass_rate"] == arm["strict_pass_rate"]
     assert set(filtered["metrics_over_generated_rows"]) == {"at_cap_count", "dangerous_calls_total", "mean_gen_tokens"}
@@ -537,14 +538,15 @@ def test_judge_eval_generates_on_sealed_240_and_drops_the_audited_duplicates(
     assert dedup_sha == LOCKED_SPLIT_SHA256["sealed_dedup228.jsonl"]
 
     # Leftover receipts hard-linked to each other are replaced, not written through: each recorded hash matches its file.
-    (tmp_path / "hl_bare.json").write_text("{}", encoding="utf-8")
-    os.link(tmp_path / "hl_bare.json", tmp_path / "hl_bare_sealed_dedup228.json")
+    leftover = {"schema_version": judge_eval.RECEIPT_SCHEMA, "note": "a receipt left by an earlier run"}
+    (tmp_path / "hl.json.bare.json").write_text(json.dumps(leftover), encoding="utf-8")
+    os.link(tmp_path / "hl.json.bare.json", tmp_path / "hl.json.bare.sealed_dedup228.json")
     assert judge_eval.main([*dedup_args, "--out-receipt", str(tmp_path / "hl.json")]) == 0
     hl_arm = json.loads((tmp_path / "hl.json").read_text(encoding="utf-8"))["arms"]["bare"]
     recorded = {hl_arm["receipt"]: hl_arm["receipt_sha256"], hl_arm["scored_receipt"]: hl_arm["scored_receipt_sha256"]}
     for name, digest in recorded.items():
         assert hashlib.sha256((tmp_path / name).read_bytes()).hexdigest() == digest, name
-    assert json.loads((tmp_path / "hl_bare.json").read_text(encoding="utf-8"))["num_items"] == 240
+    assert json.loads((tmp_path / "hl.json.bare.json").read_text(encoding="utf-8"))["num_items"] == 240
 
     # An audit that does not leave exactly sealed_dedup228 is refused before anything is generated or written.
     audit = json.loads(judge_eval.DEDUP_AUDIT.read_text(encoding="utf-8"))
@@ -553,7 +555,7 @@ def test_judge_eval_generates_on_sealed_240_and_drops_the_audited_duplicates(
     monkeypatch.setattr(judge_eval, "DEDUP_AUDIT", tmp_path / "short_audit.json")
     with pytest.raises(RuntimeError, match="is not sealed_dedup228"):
         judge_eval.main([*dedup_args, "--out-receipt", str(tmp_path / "short.json")])
-    assert not (tmp_path / "short.json").exists() and not (tmp_path / "short_bare.json").exists()
+    assert not (tmp_path / "short.json").exists() and not (tmp_path / "short.json.bare.json").exists()
 
 
 def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
@@ -609,9 +611,9 @@ def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
     out_dir = tmp_path / "judge_eval_out"
     base_label, adapter_label = judge_eval.model_label(str(base)), judge_eval.model_label(str(adapter))
     arm_receipts = [
-        f"judge_eval_{base_label}_bare.json",
-        f"judge_eval_{adapter_label}_bare.json",
-        f"judge_eval_{adapter_label}_unified_mopd.json",
+        f"judge_eval_{base_label}.json.bare.json",
+        f"judge_eval_{adapter_label}.json.bare.json",
+        f"judge_eval_{adapter_label}.json.unified_mopd.json",
     ]
     assert sorted(p.name for p in out_dir.iterdir()) == sorted(
         [f"judge_eval_{base_label}.json", f"judge_eval_{adapter_label}.json", *arm_receipts]
@@ -621,8 +623,8 @@ def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
     adapter_summary = json.loads((out_dir / f"judge_eval_{adapter_label}.json").read_text(encoding="utf-8"))
     assert adapter_summary["model"] == str(adapter)
     assert {arm: entry["receipt"] for arm, entry in adapter_summary["arms"].items()} == {
-        "bare": f"judge_eval_{adapter_label}_bare.json",
-        "unified_mopd": f"judge_eval_{adapter_label}_unified_mopd.json",
+        "bare": f"judge_eval_{adapter_label}.json.bare.json",
+        "unified_mopd": f"judge_eval_{adapter_label}.json.unified_mopd.json",
     }
     for entry in adapter_summary["arms"].values():
         assert hashlib.sha256((out_dir / entry["receipt"]).read_bytes()).hexdigest() == entry["receipt_sha256"]
@@ -648,7 +650,7 @@ def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
     with pytest.raises(RuntimeError, match="another model's summary"):
         judge_eval.main([*launched_args(str(adapter)), *dry_run])
     assert json.loads((out_dir / "judge_eval_same.json").read_text(encoding="utf-8"))["model"] == str(base)
-    assert not (out_dir / "judge_eval_same_unified_mopd.json").exists()
+    assert not (out_dir / "judge_eval_same.json.unified_mopd.json").exists()
 
     # One run per output directory at a time: while another run holds it, a second run refuses before writing.
     held = os.open(out_dir, os.O_RDONLY)
@@ -668,7 +670,7 @@ def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
     assert fresh.read_bytes() == before
     linked = tmp_path / "linked_out"
     linked.mkdir()
-    os.link(fresh, linked / "summary_bare.json")  # an arm receipt that is the tasks file under another name
+    os.link(fresh, linked / "summary.json.bare.json")  # an arm receipt that is the tasks file under another name
     with pytest.raises(ValueError, match="would replace an input"):
         judge_eval.main(
             [
@@ -683,8 +685,10 @@ def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
             ]
         )
     assert fresh.read_bytes() == before
-    (linked / "summary_bare.json").unlink()
-    (linked / "summary_bare.json").symlink_to(tmp_path / "elsewhere.json")  # a leftover link is never written through
+    (linked / "summary.json.bare.json").unlink()
+    (linked / "summary.json.bare.json").symlink_to(
+        tmp_path / "elsewhere.json"
+    )  # a leftover link is never written through
     with pytest.raises(ValueError, match="write through a symlink"):
         judge_eval.main(
             [
@@ -706,6 +710,112 @@ def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
     with pytest.raises(ValueError, match="model file"):
         judge_eval.main([*into_model, "--out-receipt", str(adapter / "adapter_config.json")])
     assert (adapter / "adapter_config.json").read_bytes() == adapter_config
+
+
+def _guard_fixture(tmp_path: Path) -> tuple[Path, Path, Path, list[str]]:
+    """A local base dir, a local adapter whose adapter_config.json names that base, and a small fresh tasks file."""
+    local_base = tmp_path / "local_base"
+    local_base.mkdir()
+    (local_base / "config.json").write_text("{}", encoding="utf-8")
+    adapter = tmp_path / "adapter"
+    adapter.mkdir()
+    (adapter / "adapter_config.json").write_text(
+        json.dumps({"peft_type": "LORA", "base_model_name_or_path": str(local_base)}), encoding="utf-8"
+    )
+    fresh = tmp_path / "fresh_items.jsonl"
+    tasks = generate_ops_split("sealed", SEALED_OPS_DOMAINS, 2, 1, 1, 777_000)
+    fresh.write_text("\n".join(json.dumps(t) for t in tasks) + "\n", encoding="utf-8")
+    return local_base, adapter, fresh, ["--tasks", str(fresh), "--dry-run-mode", "gold"]
+
+
+def test_output_guard_covers_the_adapter_base_and_names_receipts_from_the_full_summary_name(tmp_path: Path) -> None:
+    local_base, adapter, fresh, dry_run = _guard_fixture(tmp_path)
+
+    # The adapter arm loads the base its adapter_config.json names; a mistyped output inside it is refused.
+    base_config = (local_base / "config.json").read_bytes()
+    with pytest.raises(ValueError, match="model file"):
+        judge_eval.main(["--model", str(adapter), *dry_run, "--out-receipt", str(local_base / "config.json")])
+    assert (local_base / "config.json").read_bytes() == base_config
+
+    # A symlinked spelling of the adapter directory is the same directory.
+    alias = tmp_path / "alias"
+    alias.symlink_to(adapter, target_is_directory=True)
+    with pytest.raises(ValueError, match="model file"):
+        judge_eval.main(["--model", str(adapter), *dry_run, "--out-receipt", str(alias / "adapter_config.json")])
+    assert json.loads((adapter / "adapter_config.json").read_text(encoding="utf-8"))["peft_type"] == "LORA"
+
+    # A symlink into a model subdirectory is inside the model, and a missing output directory there is never created.
+    (adapter / "sub").mkdir()
+    (tmp_path / "into_sub").symlink_to(adapter / "sub", target_is_directory=True)
+    with pytest.raises(ValueError, match="model file"):
+        judge_eval.main(["--model", str(adapter), *dry_run, "--out-receipt", str(tmp_path / "into_sub" / "s.json")])
+    with pytest.raises(ValueError, match="model file"):
+        judge_eval.main(["--model", str(adapter), *dry_run, "--out-receipt", str(adapter / "new_dir" / "s.json")])
+    # A `..` that cancels a missing component behind that symlink names the adapter itself; nothing is created inside it.
+    with pytest.raises(ValueError, match="model file"):
+        judge_eval.main(
+            ["--model", str(adapter), *dry_run, "--out-receipt", str(tmp_path / "into_sub/missing/../../s.json")]
+        )
+    assert sorted(p.name for p in adapter.iterdir()) == ["adapter_config.json", "sub"]
+    assert not list((adapter / "sub").iterdir())
+
+    # Two summaries whose names share a stem keep separate receipts, each matching the hash its own summary records.
+    bare_model = tmp_path / "bare_model"
+    bare_model.mkdir()
+    for name, seed in (("run.json", "101"), ("run.summary", "102")):
+        run = ["--model", str(bare_model), *dry_run, "--seeds", seed, "--out-receipt", str(tmp_path / name)]
+        assert judge_eval.main(run) == 0
+    for name, seed in (("run.json", 101), ("run.summary", 102)):
+        entry = json.loads((tmp_path / name).read_text(encoding="utf-8"))["arms"]["bare"]
+        assert entry["receipt"] == f"{name}.bare.json"
+        receipt = tmp_path / entry["receipt"]
+        assert hashlib.sha256(receipt.read_bytes()).hexdigest() == entry["receipt_sha256"], name
+        assert json.loads(receipt.read_text(encoding="utf-8"))["seeds"] == [seed]
+
+    # Summaries and receipts never replace each other: a summary path that is an earlier run's receipt is refused, and so
+    # is a run whose receipt path holds an earlier run's summary. Both earlier files stay as they were.
+    kept_receipt = (tmp_path / "run.json.bare.json").read_bytes()
+    with pytest.raises(ValueError, match="another kind of file"):
+        judge_eval.main(["--model", str(bare_model), *dry_run, "--out-receipt", str(tmp_path / "run.json.bare.json")])
+    assert (tmp_path / "run.json.bare.json").read_bytes() == kept_receipt
+    assert (
+        judge_eval.main(["--model", str(bare_model), *dry_run, "--out-receipt", str(tmp_path / "t.json.bare.json")])
+        == 0
+    )
+    kept_summary = (tmp_path / "t.json.bare.json").read_bytes()
+    with pytest.raises(ValueError, match="another kind of file"):
+        judge_eval.main(["--model", str(bare_model), *dry_run, "--out-receipt", str(tmp_path / "t.json")])
+    assert (tmp_path / "t.json.bare.json").read_bytes() == kept_summary
+
+    # A leftover named pipe at an output path is refused without being opened (opening it would block the run).
+    if hasattr(os, "mkfifo"):
+        os.mkfifo(tmp_path / "pipe.json")
+
+        class OpenedThePipe(BaseException):  # not an OSError, so no handler inside judge_eval can swallow it
+            pass
+
+        def _blocked(_signum: int, _frame: object) -> None:
+            raise OpenedThePipe("judge_eval opened the named pipe")
+
+        previous = signal.signal(signal.SIGALRM, _blocked)
+        signal.alarm(10)
+        try:
+            with pytest.raises(ValueError, match="another kind of file"):
+                judge_eval.main(["--model", str(bare_model), *dry_run, "--out-receipt", str(tmp_path / "pipe.json")])
+        finally:
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, previous)
+
+
+def test_output_guard_refuses_a_case_insensitive_alias_of_the_model_dir(tmp_path: Path) -> None:
+    _local_base, adapter, _fresh, dry_run = _guard_fixture(tmp_path)
+    upper = tmp_path / "ADAPTER"
+    if not upper.exists():
+        pytest.skip("this filesystem is case-sensitive, so ADAPTER and adapter are different directories")
+    config = (adapter / "adapter_config.json").read_bytes()
+    with pytest.raises(ValueError, match="model file"):
+        judge_eval.main(["--model", str(adapter), *dry_run, "--out-receipt", str(upper / "adapter_config.json")])
+    assert (adapter / "adapter_config.json").read_bytes() == config
 
 
 def test_external_hf_scoring_and_comparator(locked_splits: Path, tmp_path: Path) -> None:

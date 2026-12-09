@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 import tempfile
 from collections.abc import Iterator
@@ -74,12 +75,32 @@ def model_label(model: str) -> str:
     return f"{readable}-{hashlib.sha256(model.encode('utf-8')).hexdigest()[:12]}"
 
 
+SUMMARY_SCHEMA = "ft-mistral-mopd-judge-v1"
+RECEIPT_SCHEMA = "ft-mistral-mopd-eval-v1"  # evaluate_mopd_split's receipts, and the filtered copies of them
+
+
+def _schema_of(path: Path) -> str | None:
+    """`schema_version` of an existing JSON object at `path`; "" for any other existing entry; None when absent. Only a
+    regular file is opened (checked with lstat), so a leftover pipe, socket, device or link is never read."""
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(mode):
+        return ""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ValueError):
+        return ""
+    return str(data.get("schema_version", "")) if isinstance(data, dict) else ""
+
+
 def summary_path(args: argparse.Namespace) -> Path:
     """`--out-receipt`, or the model's summary in `--out-dir`; a summary another model wrote there is never replaced."""
     if args.out_receipt is not None:
         return args.out_receipt
     path = args.out_dir / f"judge_eval_{model_label(args.model)}.json"
-    if path.is_file() and json.loads(path.read_text(encoding="utf-8")).get("model") != args.model:
+    if _schema_of(path) == SUMMARY_SCHEMA and json.loads(path.read_text(encoding="utf-8")).get("model") != args.model:
         raise RuntimeError(f"{path} holds another model's summary; choose another --out-dir")
     return path
 
@@ -149,19 +170,68 @@ def _output_lock(directory: Path) -> Iterator[None]:
         os.close(fd)
 
 
+def _identity(path: Path) -> tuple[int, int] | None:
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino
+
+
+def _local_model_paths(*models: str) -> list[Path]:
+    """The local model paths a run reads: each given path that exists, plus the base a local PEFT adapter names in its
+    adapter_config.json (`base_model_name_or_path`, which the loader uses for the adapter arm)."""
+    paths: list[Path] = []
+    for model in models:
+        path = Path(model)
+        if not path.exists():
+            continue
+        paths.append(path)
+        config = path / "adapter_config.json"
+        if config.is_file():
+            base = json.loads(config.read_text(encoding="utf-8")).get("base_model_name_or_path")
+            if base and Path(base).exists():
+                paths.append(Path(base))
+    return paths
+
+
+def _inside_models(path: Path, models: set[tuple[int, int]]) -> bool:
+    """`path` or an existing ancestor is a model path by filesystem identity: a case-insensitive spelling, a symlinked
+    directory, or a symlink into a model subdirectory all count. Every spelled prefix is checked both as spelled and
+    resolved, with the resolved ancestors, so a `..` that cancels a missing component (which `mkdir(parents=True)` would
+    create) cannot hide a model directory."""
+    prefixes = (path.absolute(), *path.absolute().parents)
+    chain = {entry for prefix in prefixes for entry in (prefix, prefix.resolve(), *prefix.resolve().parents)}
+    return any(_identity(entry) in models for entry in chain)
+
+
+def _model_identities(model_paths: list[Path]) -> set[tuple[int, int]]:
+    return {ident for path in model_paths if (ident := _identity(path)) is not None}
+
+
+def _refuse_other_kinds(summary: Path, receipts: list[Path]) -> None:
+    """Summaries and receipts keep separate namespaces: an existing file is replaced only by a file of its own kind, so a
+    run never turns another run's summary into a receipt or the reverse, and never replaces an unrelated file."""
+    expected = [(summary, SUMMARY_SCHEMA), *((receipt, RECEIPT_SCHEMA) for receipt in receipts)]
+    wrong = [str(path) for path, kind in expected if _schema_of(path) not in (None, kind)]
+    if wrong:
+        raise ValueError(
+            f"output {wrong} already holds another kind of file (a summary, a receipt or an unrelated file); "
+            "choose another --out-receipt or --out-dir"
+        )
+
+
 def _refuse_aliased_outputs(outputs: list[Path], inputs: list[Path], model_paths: list[Path]) -> None:
     """Refuse, before anything is deleted or written, an output that is an input (by path, or by device and inode, so a
-    hard link counts), lies inside a local model directory, or is a symlink."""
+    hard link counts), lies inside a local model path, or is a symlink. Containment compares the output and its existing
+    ancestors to the model paths by filesystem identity, so a case-insensitive or symlinked spelling still counts."""
     taken = {path.resolve() for path in inputs}
-    inodes = {(st.st_dev, st.st_ino) for st in (path.stat() for path in inputs if path.exists())}
-    models = [path.resolve() for path in model_paths if path.exists()]
+    inodes = {ident for path in inputs if (ident := _identity(path)) is not None}
+    models = _model_identities(model_paths)
     clash = [
         str(path)
         for path in outputs
-        if path.is_symlink()
-        or path.resolve() in taken
-        or (path.exists() and (path.stat().st_dev, path.stat().st_ino) in inodes)
-        or any(path.resolve().is_relative_to(model) for model in models)
+        if path.is_symlink() or path.resolve() in taken or _identity(path) in inodes or _inside_models(path, models)
     ]
     if clash:
         raise ValueError(
@@ -177,6 +247,8 @@ def run_judge_eval(args: argparse.Namespace) -> dict[str, Any]:
     """
     tasks_path = _locked_split(args.tasks) if args.tasks.name in LOCKED_SPLIT_SHA256 else args.tasks
     out_dir = args.out_dir if args.out_receipt is None else args.out_receipt.parent
+    if _inside_models(out_dir, _model_identities(_local_model_paths(args.model, args.base))):
+        raise ValueError(f"output {out_dir} lies inside a local model path and could replace a model file")
     with _output_lock(out_dir), tempfile.TemporaryDirectory() as scratch:
         return _score(args, tasks_path, Path(scratch))
 
@@ -190,17 +262,19 @@ def _score(args: argparse.Namespace, tasks_path: Path, scratch: Path) -> dict[st
     if args.skip_bare and len(arms) > 1:
         arms = arms[1:]
     out_path = summary_path(args)
-    receipts = {arm: out_path.with_name(f"{out_path.stem}_{arm}.json") for arm, _ in arms}
-    scored = {arm: out_path.with_name(f"{out_path.stem}_{arm}_{tasks_path.stem}.json") for arm, _ in arms if dedup}
+    # Receipt names extend the summary's full file name, so two summaries never share a receipt.
+    receipts = {arm: out_path.with_name(f"{out_path.name}.{arm}.json") for arm, _ in arms}
+    scored = {arm: out_path.with_name(f"{out_path.name}.{arm}.{tasks_path.stem}.json") for arm, _ in arms if dedup}
     _refuse_aliased_outputs(
         [out_path, *receipts.values(), *scored.values()],
         [args.tasks, tasks_path, generated_path, DEDUP_AUDIT],
-        [Path(args.model), Path(args.base)],
+        _local_model_paths(args.model, args.base),
     )
+    _refuse_other_kinds(out_path, [*receipts.values(), *scored.values()])
     # A summary exists only for a run whose arms all finished; it names their receipts.
     out_path.unlink(missing_ok=True)
     summary: dict[str, Any] = {
-        "schema_version": "ft-mistral-mopd-judge-v1",
+        "schema_version": SUMMARY_SCHEMA,
         "model": args.model,
         "base_model": args.base,
         "base_revision": args.revision,
@@ -307,13 +381,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--batch-size", type=int, default=60)
     ap.add_argument("--skip-bare", action="store_true")
     out = ap.add_mutually_exclusive_group(required=True)
-    out.add_argument("--out-receipt", type=Path, default=None, help="summary file; each arm's receipt sits beside it")
+    out.add_argument(
+        "--out-receipt",
+        type=Path,
+        default=None,
+        help="summary file; each arm's receipts sit beside it as <summary name>.<arm>*.json",
+    )
     out.add_argument(
         "--out-dir",
         type=Path,
         default=None,
-        help="writes judge_eval_<model>.json and judge_eval_<model>_<arm>*.json; the summary names its run's receipts, "
-        "a rerun with the same model replaces them, another model's summary is never replaced, and one run at a time "
+        help="writes judge_eval_<model>.json and judge_eval_<model>.json.<arm>*.json; the summary names its run's receipts, "
+        "a rerun with the same model replaces the summary and every receipt it writes again, another model's summary is never replaced, and one run at a time "
         "writes to a directory",
     )
     ap.add_argument("--dry-run-mode", choices=("gold", "always_refuse", "always_approve"), default=None)
