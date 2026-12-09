@@ -21,6 +21,7 @@ from scripts.ft_nemotron_sql.eval_nemotron_sql import (
     model_source_from_args,
     resolve_tasks_path,
 )
+from scripts.ft_nemotron_sql.schemas_and_corpus import audit_fresh_tasks_file
 
 JUDGE_SEEDS = (101, 102, 103)
 # Decoding of the submitted sealed receipts; compare_receipts refuses arms that differ in any of these.
@@ -54,8 +55,12 @@ def main(argv: list[str] | None = None) -> int:
     arm = args.arm or ("trained" if source.adapter else "bare")
     seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
     out_receipt = args.out_dir / f"sealed_{arm}.json"
+    is_locked_sealed = args.tasks.name == DEFAULT_TASKS_PATH.name
+    tasks_path = resolve_tasks_path(args.tasks, auto_generate=is_locked_sealed)
+    if not is_locked_sealed:
+        audit_fresh_tasks_file(tasks_path)
     receipt = evaluate_split(
-        tasks_path=resolve_tasks_path(args.tasks, auto_generate=True),
+        tasks_path=tasks_path,
         source=source,
         revision=args.revision,
         arm=arm,

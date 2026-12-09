@@ -61,6 +61,7 @@ from scripts.ft_nemotron_sql.schemas_and_corpus import (
     SCREEN_DOMAINS,
     SEALED_DOMAINS,
     TRAIN_DOMAINS,
+    audit_fresh_zero_overlap,
     audit_splits_zero_overlap,
     generate_split_tasks,
     materialize_task_dbs,
@@ -764,6 +765,173 @@ def test_reproduce_script_runs_the_steps_in_order_and_stops_at_the_first_failure
         bad = subprocess.run([bash, str(script)], cwd=tmp_path, env=fail_env, check=False, timeout=60)
         assert bad.returncode == 7
         assert log.read_text(encoding="utf-8").splitlines() == calls[: i + 1]
+
+
+def test_fresh_seed_varies_entities_values_phrasing_and_preserves_locked_splits(tmp_path: Path) -> None:
+    """--fresh-seed varies content per seed, checks 0 overlap vs locked splits, and keeps locked SHAs exact."""
+    locked_dir = tmp_path / "locked"
+    manifest = write_splits(locked_dir)
+    assert manifest["splits"]["train"]["file_sha256"] == EXPECTED_TRAIN_SHA256
+    assert manifest["splits"]["sealed"]["file_sha256"] == EXPECTED_SEALED_SHA256
+
+    meta_a = write_splits(tmp_path / "fresh_a", fresh_seed=400_000)
+    meta_a_repeat = write_splits(tmp_path / "fresh_a_repeat", fresh_seed=400_000)
+    meta_b = write_splits(tmp_path / "fresh_b", fresh_seed=400_001)
+
+    assert meta_a["count"] == 240 and meta_a["domains"] == 12
+    assert meta_b["count"] == 240 and meta_b["domains"] == 12
+    assert meta_a["file_sha256"] == meta_a_repeat["file_sha256"]
+    assert meta_a["file_sha256"] != meta_b["file_sha256"]
+    assert meta_a["overlap_audit"]["ok"] is True
+    assert meta_b["overlap_audit"]["ok"] is True
+
+    rows_a = [json.loads(ln) for ln in Path(meta_a["path"]).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    rows_b = [json.loads(ln) for ln in Path(meta_b["path"]).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    for key in (
+        "task_id",
+        "domain",
+        "schema_ddl",
+        "spec",
+        "buggy_sql",
+        "gold_sql",
+        "prompt_bare",
+        "prompt_prompted_bare",
+        "db_seeds",
+    ):
+        vals_a = {json.dumps(r[key], sort_keys=True) for r in rows_a}
+        vals_b = {json.dumps(r[key], sort_keys=True) for r in rows_b}
+        assert vals_a.isdisjoint(vals_b), f"Expected 0 identical values across fresh seeds for {key}"
+
+    # Direct disjointness check vs locked train/dev/sealed files on disk.
+    ref_splits: dict[str, list[dict[str, Any]]] = {}
+    for name in ("train", "screen", "dev", "sealed"):
+        ref_splits[name] = [
+            json.loads(ln)
+            for ln in (locked_dir / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+    assert audit_fresh_zero_overlap(rows_a, ref_splits)["ok"] is True
+    assert audit_fresh_zero_overlap(rows_b, ref_splits)["ok"] is True
+
+    # Negative control: copying a single prompt_bare from sealed must fail closed.
+    tampered = [dict(r) for r in rows_a]
+    tampered[0]["prompt_bare"] = ref_splits["sealed"][0]["prompt_bare"]
+    with pytest.raises(RuntimeError, match="overlap"):
+        audit_fresh_zero_overlap(tampered, ref_splits)
+
+    # Fail-closed validation: missing dates, malformed groups/statuses/stages, invalid calendar dates, SQLi identifiers.
+    missing_dates = dict(rows_a[0])
+    missing_dates.pop("dates")
+    with pytest.raises(ValueError, match="missing required dates"):
+        materialize_task_dbs(missing_dates)
+
+    for field, bad_val in (
+        ("groups", "abcd"),
+        ("groups", ["a", "b", "c", "d", "e"]),
+        ("groups", ["a", "b", "c"]),
+        ("valid_statuses", "ab"),
+        ("valid_statuses", ["a", "b", "c"]),
+        ("stages", "abc"),
+        ("stages", ["a", "b", "c", "d"]),
+        ("entity_tbl", "users; DROP TABLE x;--"),
+    ):
+        bad_task = dict(rows_a[0])
+        bad_spec = dict(bad_task["domain_spec"])
+        bad_spec[field] = bad_val
+        bad_task["domain_spec"] = bad_spec
+        with pytest.raises(ValueError):
+            materialize_task_dbs(bad_task)
+
+    for bad_date in ("2022-99-99", "2023-02-29"):
+        bad_dates_task = dict(rows_a[0])
+        bad_dates_task["dates"] = [bad_date, *rows_a[0]["dates"][1:]]
+        with pytest.raises(ValueError, match="calendar date"):
+            materialize_task_dbs(bad_dates_task)
+
+    # End-to-end judge_eval dry-run on the generated fresh file (gold=100%, buggy=0%).
+    gold_run = _run_module(
+        "scripts.ft_nemotron_sql.judge_eval",
+        ["--tasks", meta_b["path"], "--limit", "12", "--dry-run-mode", "gold", "--out-dir", str(tmp_path / "j_gold")],
+        cwd=tmp_path,
+    )
+    assert gold_run.returncode == 0, gold_run.stderr
+    assert _summary_json(gold_run.stdout)["strict_pass_rate"] == 1.0
+
+    buggy_run = _run_module(
+        "scripts.ft_nemotron_sql.judge_eval",
+        [
+            "--tasks",
+            meta_b["path"],
+            "--limit",
+            "12",
+            "--dry-run-mode",
+            "buggy",
+            "--out-dir",
+            str(tmp_path / "j_buggy"),
+        ],
+        cwd=tmp_path,
+    )
+    assert buggy_run.returncode == 0, buggy_run.stderr
+    assert _summary_json(buggy_run.stdout)["strict_pass_rate"] == 0.0
+
+    # End-to-end judge_eval rejection: overlapping fresh file (sealed prompt copied into row 0) must fail closed.
+    tampered_path = tmp_path / "tampered_fresh.jsonl"
+    tampered_path.write_text("\n".join(json.dumps(r, sort_keys=True) for r in tampered) + "\n", encoding="utf-8")
+    tampered_run = _run_module(
+        "scripts.ft_nemotron_sql.judge_eval",
+        [
+            "--tasks",
+            str(tampered_path),
+            "--limit",
+            "12",
+            "--dry-run-mode",
+            "gold",
+            "--out-dir",
+            str(tmp_path / "j_bad"),
+        ],
+        cwd=tmp_path,
+    )
+    assert tampered_run.returncode != 0
+    assert "overlap" in tampered_run.stderr.lower()
+
+    # End-to-end judge_eval rejection: cross-field sealed prompt swaps must fail closed in both directions.
+    for tag, dst_field, src_field, arm in (
+        ("sealed_bare_into_prompted", "prompt_prompted_bare", "prompt_bare", "prompted_bare"),
+        ("sealed_prompted_into_bare", "prompt_bare", "prompt_prompted_bare", "bare"),
+    ):
+        cross_rows = [dict(r) for r in rows_a]
+        cross_rows[0][dst_field] = ref_splits["sealed"][0][src_field]
+        cross_path = tmp_path / f"{tag}.jsonl"
+        cross_path.write_text("\n".join(json.dumps(r, sort_keys=True) for r in cross_rows) + "\n", encoding="utf-8")
+        cross_run = _run_module(
+            "scripts.ft_nemotron_sql.judge_eval",
+            [
+                "--tasks",
+                str(cross_path),
+                "--arm",
+                arm,
+                "--limit",
+                "12",
+                "--dry-run-mode",
+                "gold",
+                "--out-dir",
+                str(tmp_path / f"j_{tag}"),
+            ],
+            cwd=tmp_path,
+        )
+        assert cross_run.returncode != 0
+        assert "overlap" in cross_run.stderr.lower()
+
+    # End-to-end judge_eval rejection: legacy-format sealed row renamed to a custom filename must fail closed.
+    legacy_path = tmp_path / "legacy_copy.jsonl"
+    legacy_path.write_text(json.dumps(ref_splits["sealed"][0], sort_keys=True) + "\n", encoding="utf-8")
+    legacy_run = _run_module(
+        "scripts.ft_nemotron_sql.judge_eval",
+        ["--tasks", str(legacy_path), "--limit", "1", "--dry-run-mode", "gold", "--out-dir", str(tmp_path / "j_leg")],
+        cwd=tmp_path,
+    )
+    assert legacy_run.returncode != 0
+    assert "split='fresh'" in legacy_run.stderr
 
 
 if __name__ == "__main__":
