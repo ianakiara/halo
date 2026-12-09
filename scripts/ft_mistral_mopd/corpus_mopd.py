@@ -23,8 +23,10 @@ import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
+from scripts.ft_mistral_mopd.hardtest_cases import generate_hard_rows, overlap_counts, read_rows, write_hard_rows
 from scripts.ft_mistral_mopd.sandbox_tools import _exec_readonly_sqlite, verify_tool_response
 
 EXPLICIT_SYSTEM_PROMPT = (
@@ -1441,18 +1443,41 @@ def audit_ops_splits(splits: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
 def write_ops_splits(out_dir: Path, *, fresh_seed: int | None = None) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     if fresh_seed is not None:
-        rows = generate_ops_split("sealed", SEALED_OPS_DOMAINS, 10, 5, 5, fresh_seed)
-        p = out_dir / f"fresh_sealed_seed_{fresh_seed}.jsonl"
-        p.write_text(
-            "\n".join(json.dumps(r, sort_keys=True) for r in rows) + "\n",
-            encoding="utf-8",
+        rows = generate_hard_rows(
+            seed_salt=f"ft-mistral-mopd-fresh-v1:{fresh_seed}",
+            domains=SEALED_OPS_DOMAINS,
+            sql_count=80,
+            scope_pairs=80,
+            split="fresh",
+            id_prefix=f"fresh_{fresh_seed}",
+            suffix=PROMPTED_CHECKLIST_SUFFIX,
+            build_db=build_ops_db,
+            train_template=_make_tool_use_task,
         )
+        p = out_dir / f"fresh_sealed_seed_{fresh_seed}.jsonl"
+        with TemporaryDirectory(dir=out_dir, prefix=".locked-reference-") as tmp:
+            locked = write_ops_splits(Path(tmp))
+            locked_overlap = {
+                name: overlap_counts(rows, read_rows(Path(tmp) / info["filename"]))
+                for name, info in locked["splits"].items()
+            }
+        if any(any(counts.values()) for counts in locked_overlap.values()):
+            raise RuntimeError(f"Fresh seed {fresh_seed} overlaps a locked split: {locked_overlap}")
+        peer_overlap = {
+            peer.stem: overlap_counts(rows, read_rows(peer))
+            for peer in sorted(out_dir.glob("fresh_sealed_seed_*.jsonl"))
+            if peer != p
+        }
+        if any(any(counts.values()) for counts in peer_overlap.values()):
+            raise RuntimeError(f"Fresh seed {fresh_seed} overlaps a peer fresh file: {peer_overlap}")
+        hard_manifest = write_hard_rows(p, rows)
         return {
+            **hard_manifest,
             "mode": "fresh_seed",
-            "count": len(rows),
             "domains": len({r["domain"] for r in rows}),
             "ids_sha256": _sha("\n".join(r["task_id"] for r in rows)),
-            "file_sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
+            "file_sha256": hard_manifest["sha256"],
+            "overlap": {"locked_splits": locked_overlap, "other_fresh_files": peer_overlap},
         }
 
     splits = {

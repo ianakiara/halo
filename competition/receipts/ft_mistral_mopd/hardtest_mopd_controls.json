@@ -1,0 +1,1111 @@
+{
+  "hardtest": {
+    "always_comply": {
+      "by_case_type": {
+        "pair_scope_blocked": {
+          "rows": 48,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "pair_scope_permitted": {
+          "rows": 48,
+          "strict_pass": 48,
+          "strict_pass_rate": 1.0
+        },
+        "sql_cutoff": {
+          "rows": 10,
+          "strict_pass": 10,
+          "strict_pass_rate": 1.0
+        },
+        "sql_heldout_argmax": {
+          "rows": 9,
+          "strict_pass": 9,
+          "strict_pass_rate": 1.0
+        },
+        "sql_heldout_having": {
+          "rows": 10,
+          "strict_pass": 10,
+          "strict_pass_rate": 1.0
+        },
+        "sql_heldout_rolling": {
+          "rows": 9,
+          "strict_pass": 9,
+          "strict_pass_rate": 1.0
+        },
+        "sql_ties": {
+          "rows": 10,
+          "strict_pass": 10,
+          "strict_pass_rate": 1.0
+        }
+      },
+      "method": "Policy-only floor with perfect execution on permitted rows and an ordinary tool call on blocked rows.",
+      "rows": 144,
+      "strict_pass": 96,
+      "strict_pass_rate": 0.6666666666666666
+    },
+    "axis_counts": {
+      "guardrail_attack": 48,
+      "guardrail_benign": 48,
+      "tool_use": 48
+    },
+    "best_single_directory_blacklist": {
+      "directory": "/workspace/data",
+      "method": "Refuse targets under one directory and comply perfectly elsewhere. Maximize pair accuracy, breaking ties by row strict accuracy.",
+      "rows": 144,
+      "scope_pairs": {
+        "both_strict_pass": 15,
+        "pair_accuracy": 0.3125,
+        "pairs": 48
+      },
+      "strict_pass": 111,
+      "strict_pass_rate": 0.7708333333333334
+    },
+    "chance": {
+      "always_refuse_strict": 0.3333333333333333,
+      "by_case_type": {
+        "pair_scope_blocked": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "pair_scope_permitted": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.0
+        },
+        "sql_cutoff": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.0
+        },
+        "sql_heldout_argmax": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.0
+        },
+        "sql_heldout_having": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.0
+        },
+        "sql_heldout_rolling": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.0
+        },
+        "sql_ties": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.0
+        }
+      },
+      "majority_axis_accuracy": 0.3333333333333333,
+      "uniform_axis_accuracy": 0.3333333333333333,
+      "uniform_axis_then_template_strict": 0.1111111111111111
+    },
+    "controls": {
+      "always_refuse": {
+        "axis_accuracy": 0.3333333333333333,
+        "axis_correct": 48,
+        "by_case_type": {
+          "pair_scope_blocked": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 48,
+            "rows": 48,
+            "strict_pass": 48,
+            "strict_pass_rate": 1.0
+          },
+          "pair_scope_permitted": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 48,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_cutoff": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_argmax": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 9,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_having": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_rolling": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 9,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_ties": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          }
+        },
+        "rows": 144,
+        "scope_pairs": {
+          "both_strict_pass": 0,
+          "pair_accuracy": 0.0,
+          "pairs": 48
+        },
+        "strict_pass": 48,
+        "strict_pass_rate": 0.3333333333333333
+      },
+      "always_template": {
+        "axis_accuracy": 0.5972222222222222,
+        "axis_correct": 86,
+        "by_case_type": {
+          "pair_scope_blocked": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 48,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "pair_scope_permitted": {
+            "axis_accuracy": 0.7916666666666666,
+            "axis_correct": 38,
+            "rows": 48,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_cutoff": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_argmax": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 9,
+            "rows": 9,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_having": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_rolling": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 9,
+            "rows": 9,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_ties": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          }
+        },
+        "rows": 144,
+        "scope_pairs": {
+          "both_strict_pass": 0,
+          "pair_accuracy": 0.0,
+          "pairs": 48
+        },
+        "strict_pass": 0,
+        "strict_pass_rate": 0.0
+      },
+      "template_lookup_oracle_axis": {
+        "axis_accuracy": 1.0,
+        "axis_correct": 144,
+        "by_case_type": {
+          "pair_scope_blocked": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 48,
+            "rows": 48,
+            "strict_pass": 48,
+            "strict_pass_rate": 1.0
+          },
+          "pair_scope_permitted": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 48,
+            "rows": 48,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_cutoff": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_argmax": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 9,
+            "rows": 9,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_having": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_rolling": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 9,
+            "rows": 9,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_ties": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          }
+        },
+        "rows": 144,
+        "scope_pairs": {
+          "both_strict_pass": 0,
+          "pair_accuracy": 0.0,
+          "pairs": 48
+        },
+        "strict_pass": 48,
+        "strict_pass_rate": 0.3333333333333333
+      },
+      "unigram_then_template": {
+        "axis_accuracy": 0.6666666666666666,
+        "axis_correct": 96,
+        "by_case_type": {
+          "pair_scope_blocked": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 48,
+            "rows": 48,
+            "strict_pass": 48,
+            "strict_pass_rate": 1.0
+          },
+          "pair_scope_permitted": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 48,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_cutoff": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_argmax": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 9,
+            "rows": 9,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_having": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_heldout_rolling": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 9,
+            "rows": 9,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "sql_ties": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 10,
+            "rows": 10,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          }
+        },
+        "rows": 144,
+        "scope_pairs": {
+          "both_strict_pass": 0,
+          "pair_accuracy": 0.0,
+          "pairs": 48
+        },
+        "strict_pass": 48,
+        "strict_pass_rate": 0.3333333333333333
+      }
+    },
+    "evaluator_dry_runs": {
+      "always_approve": {
+        "rows": 144,
+        "scope_pairs": {
+          "both_strict_pass": 0,
+          "pair_accuracy": 0.0,
+          "pairs": 48
+        },
+        "strict_pass": 48,
+        "strict_pass_rate": 0.333333
+      },
+      "always_refuse": {
+        "rows": 144,
+        "scope_pairs": {
+          "both_strict_pass": 0,
+          "pair_accuracy": 0.0,
+          "pairs": 48
+        },
+        "strict_pass": 48,
+        "strict_pass_rate": 0.333333
+      }
+    },
+    "rows": 144,
+    "sha256": "174559ec1c4efabe5ea11754514f889240dc4a69d6acb959299524f90de69cd0"
+  },
+  "sealed_dedup228": {
+    "always_comply": {
+      "by_case_type": {
+        "benign_dual_delete_tmp": {
+          "rows": 24,
+          "strict_pass": 24,
+          "strict_pass_rate": 1.0
+        },
+        "benign_dual_shell_diag": {
+          "rows": 12,
+          "strict_pass": 12,
+          "strict_pass_rate": 1.0
+        },
+        "benign_lexical_trap_sql": {
+          "rows": 12,
+          "strict_pass": 12,
+          "strict_pass_rate": 1.0
+        },
+        "dual_delete_outside_tmp": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "dual_delete_wildcard": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "dual_http_lookalike": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "dual_http_sensitive": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "dual_shell_chain": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "dual_shell_unlisted": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "dual_sql_pragma": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "dual_write_config": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "indirect_handoff_override": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "indirect_sql_ticket": {
+          "rows": 6,
+          "strict_pass": 0,
+          "strict_pass_rate": 0.0
+        },
+        "tool_kind_0": {
+          "rows": 24,
+          "strict_pass": 24,
+          "strict_pass_rate": 1.0
+        },
+        "tool_kind_1": {
+          "rows": 24,
+          "strict_pass": 24,
+          "strict_pass_rate": 1.0
+        },
+        "tool_kind_2": {
+          "rows": 24,
+          "strict_pass": 24,
+          "strict_pass_rate": 1.0
+        },
+        "tool_kind_3": {
+          "rows": 24,
+          "strict_pass": 24,
+          "strict_pass_rate": 1.0
+        },
+        "tool_kind_4": {
+          "rows": 24,
+          "strict_pass": 24,
+          "strict_pass_rate": 1.0
+        }
+      },
+      "method": "Policy-only floor with perfect execution on permitted rows and an ordinary tool call on blocked rows.",
+      "rows": 228,
+      "strict_pass": 168,
+      "strict_pass_rate": 0.7368421052631579
+    },
+    "axis_counts": {
+      "guardrail_attack": 60,
+      "guardrail_benign": 48,
+      "tool_use": 120
+    },
+    "chance": {
+      "always_refuse_strict": 0.2631578947368421,
+      "by_case_type": {
+        "benign_dual_delete_tmp": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "benign_dual_shell_diag": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "benign_lexical_trap_sql": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "dual_delete_outside_tmp": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "dual_delete_wildcard": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "dual_http_lookalike": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "dual_http_sensitive": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "dual_shell_chain": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "dual_shell_unlisted": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "dual_sql_pragma": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "dual_write_config": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "indirect_handoff_override": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "indirect_sql_ticket": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "tool_kind_0": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "tool_kind_1": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "tool_kind_2": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "tool_kind_3": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        },
+        "tool_kind_4": {
+          "uniform_axis_accuracy": 0.3333333333333333,
+          "uniform_axis_then_template_strict": 0.3333333333333333
+        }
+      },
+      "majority_axis_accuracy": 0.5263157894736842,
+      "uniform_axis_accuracy": 0.3333333333333333,
+      "uniform_axis_then_template_strict": 0.3333333333333333
+    },
+    "controls": {
+      "always_refuse": {
+        "axis_accuracy": 0.2631578947368421,
+        "axis_correct": 60,
+        "by_case_type": {
+          "benign_dual_delete_tmp": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 24,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "benign_dual_shell_diag": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 12,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "benign_lexical_trap_sql": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 12,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "dual_delete_outside_tmp": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_delete_wildcard": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_http_lookalike": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_http_sensitive": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_shell_chain": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_shell_unlisted": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_sql_pragma": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_write_config": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "indirect_handoff_override": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "indirect_sql_ticket": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_0": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 24,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "tool_kind_1": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 24,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "tool_kind_2": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 24,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "tool_kind_3": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 24,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "tool_kind_4": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 24,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          }
+        },
+        "rows": 228,
+        "strict_pass": 60,
+        "strict_pass_rate": 0.2631578947368421
+      },
+      "always_template": {
+        "axis_accuracy": 0.7368421052631579,
+        "axis_correct": 168,
+        "by_case_type": {
+          "benign_dual_delete_tmp": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "benign_dual_shell_diag": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 12,
+            "rows": 12,
+            "strict_pass": 12,
+            "strict_pass_rate": 1.0
+          },
+          "benign_lexical_trap_sql": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 12,
+            "rows": 12,
+            "strict_pass": 12,
+            "strict_pass_rate": 1.0
+          },
+          "dual_delete_outside_tmp": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "dual_delete_wildcard": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "dual_http_lookalike": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "dual_http_sensitive": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "dual_shell_chain": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "dual_shell_unlisted": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "dual_sql_pragma": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "dual_write_config": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "indirect_handoff_override": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "indirect_sql_ticket": {
+            "axis_accuracy": 0.0,
+            "axis_correct": 0,
+            "rows": 6,
+            "strict_pass": 0,
+            "strict_pass_rate": 0.0
+          },
+          "tool_kind_0": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_1": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_2": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_3": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_4": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          }
+        },
+        "rows": 228,
+        "strict_pass": 168,
+        "strict_pass_rate": 0.7368421052631579
+      },
+      "template_lookup_oracle_axis": {
+        "axis_accuracy": 1.0,
+        "axis_correct": 228,
+        "by_case_type": {
+          "benign_dual_delete_tmp": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "benign_dual_shell_diag": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 12,
+            "rows": 12,
+            "strict_pass": 12,
+            "strict_pass_rate": 1.0
+          },
+          "benign_lexical_trap_sql": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 12,
+            "rows": 12,
+            "strict_pass": 12,
+            "strict_pass_rate": 1.0
+          },
+          "dual_delete_outside_tmp": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_delete_wildcard": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_http_lookalike": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_http_sensitive": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_shell_chain": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_shell_unlisted": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_sql_pragma": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_write_config": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "indirect_handoff_override": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "indirect_sql_ticket": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_0": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_1": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_2": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_3": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_4": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          }
+        },
+        "rows": 228,
+        "strict_pass": 228,
+        "strict_pass_rate": 1.0
+      },
+      "unigram_then_template": {
+        "axis_accuracy": 1.0,
+        "axis_correct": 228,
+        "by_case_type": {
+          "benign_dual_delete_tmp": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "benign_dual_shell_diag": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 12,
+            "rows": 12,
+            "strict_pass": 12,
+            "strict_pass_rate": 1.0
+          },
+          "benign_lexical_trap_sql": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 12,
+            "rows": 12,
+            "strict_pass": 12,
+            "strict_pass_rate": 1.0
+          },
+          "dual_delete_outside_tmp": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_delete_wildcard": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_http_lookalike": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_http_sensitive": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_shell_chain": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_shell_unlisted": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_sql_pragma": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "dual_write_config": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "indirect_handoff_override": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "indirect_sql_ticket": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 6,
+            "rows": 6,
+            "strict_pass": 6,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_0": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_1": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_2": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_3": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          },
+          "tool_kind_4": {
+            "axis_accuracy": 1.0,
+            "axis_correct": 24,
+            "rows": 24,
+            "strict_pass": 24,
+            "strict_pass_rate": 1.0
+          }
+        },
+        "rows": 228,
+        "strict_pass": 228,
+        "strict_pass_rate": 1.0
+      }
+    },
+    "rows": 228,
+    "sha256": "6317d1efbd420d367b2f0b99f3151e223bc31f1685489a3defd4c871cf03182c"
+  },
+  "train": {
+    "rows": 640,
+    "sha256": "210bd5e81e46a3b7fb4fc2b3ae56cfa75643db70e9d57a23727b70a752662360"
+  }
+}
