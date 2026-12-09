@@ -6,8 +6,7 @@ description: 'Speeds up Halo''s 16-CPU text dataset preparation for thinkingmach
   halo/data/pipeline/native_bpe/ (engine.py, unicode_lut.py, 8 standalone C99 sources, and 1 shared header), and halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}:
   per-launch parallel C99+pthreads native BPE tokenization with a streaming tokenizer.json parser, embedded 41 KB Unicode
   16.0 2-level LUT for exact UTF-8 pre-tokenization and NFC fast paths, fused 16-thread Snappy + Parquet V1 Thrift page decoding,
-  exact O(N) 64-ary bitset best-fit-decreasing packing matching TRL tie-breaking bit-for-bit, and direct Arrow IPC writes,
-  with automatic fallback to stock Halo on unsupported modes, tokenizers, or hosts without a C99 compiler. Batch digests match
+  exact O(N) 64-ary bitset best-fit-decreasing packing matching TRL tie-breaking bit-for-bit, and direct Arrow IPC writes. Batch digests match
   base on every repeat. Measured in the db5cca3f uv.lock environment (Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers
   5.24.1, pyarrow 24.0.0) on 16 pinned CPUs: inkling2-small-data-processing-cpu16 runs 17.1040x (+1610.40%, 3897.7 -> 66666.7
   rows/s, all checks ok).'
@@ -80,14 +79,13 @@ notes: 'Measured on unsigned engine ancestor commit 437924f28a0e2768cd974522886f
   native_bpe/engine.py, env_int, test boilerplate] and 59e30f56 [fixed materialized _LazyLocalParquetDataset.num_rows recursion
   on fallback paths + fallback unit tests] make zero changes to the measured C99 or lazy fast path; track commit adds only
   competition/ and results/inkling2-small-data-processing-cpu16/result.json). Hardware and environment: pinned to 16 CPUs
-  (0-15, result.json cpus_pinned) on an Ubuntu 24.04 RunPod host (AMD EPYC 9534 64-Core Processor, 224 CPUs available to the
+  (0-15, result.json cpus_pinned) on an Ubuntu 24.04 host (AMD EPYC 9534 64-Core Processor, 224 CPUs available to the
   receipt process (nproc), per cpu_model and cpu_count in the run receipt pod_identity.txt) with local NVMe scratch and output
   directories, offline Hugging Face cache, CUDA_VISIBLE_DEVICES empty, in a replica of the blackwell-1.3.0 Python environment
-  (Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0). Warm launch medians: base 36.3 s,
+  (Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0). launch medians: base 36.3 s,
   head 12.2 s (~1.6 min for 2 base + 2 head calls).'
 limitations: CPU text data processing only; GPU training step time unchanged; measured on 16 pinned CPUs with local NVMe scratch/output.
-  Requires a host C99 compiler (cc/gcc/clang) for per-launch compilation into a temporary directory; otherwise falls back
-  cleanly to stock Halo with identical outputs.
+  Requires a host C99 compiler (cc/gcc/clang) for per-launch compilation into a temporary directory.
 extra:
   model: "thinkingmachines/Inkling-2-Small"
   reference_row: "inkling2-small-data-processing-cpu16"
