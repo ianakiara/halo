@@ -20,12 +20,13 @@ import importlib.metadata
 import json
 import os
 import platform
+import re
 import sqlite3
 import subprocess
 import sys
 import time
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,8 @@ DEFAULT_BASE_REVISION = "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
 DEFAULT_SEEDS = (101, 102, 103, 104, 105, 106, 107, 108, 109, 110)
 DEFAULT_MAX_NEW_TOKENS = 4096
 DEFAULT_TASKS_PATH = Path("data/ft_nemotron_sql/sealed.jsonl")
+# PEFT reads `adapter_config.json`, then the first of these weight files the adapter directory holds.
+ADAPTER_WEIGHT_FILES = ("adapter_model.safetensors", "adapter_model.bin")
 
 
 @dataclass(frozen=True)
@@ -89,7 +92,8 @@ def collect_env_stamp() -> dict[str, Any]:
 
 
 def _sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as fh:
+        return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
 def _sha256_text(text: str) -> str:
@@ -128,6 +132,34 @@ def _checkpoint_fingerprint(model_arg: str, revision: str) -> str:
                 h.update(f.read_bytes())
         return h.hexdigest()
     return _sha256_text(f"{model_arg}@{revision}")
+
+
+def resolve_adapter_snapshot(adapter: str, adapter_revision: str | None) -> tuple[Path, str | None]:
+    """The directory holding the adapter files that load, and the Hub commit it was resolved to (`None` for a local
+    directory). A Hub adapter downloads at `adapter_revision`, or its default branch when unset."""
+    if Path(adapter).exists():
+        return Path(adapter), None
+    from huggingface_hub import snapshot_download  # noqa: PLC0415
+
+    snapshot = Path(
+        snapshot_download(
+            adapter, revision=adapter_revision, allow_patterns=["adapter_config.json", *ADAPTER_WEIGHT_FILES]
+        )
+    )
+    if not re.fullmatch(r"[0-9a-f]{40}", snapshot.name):
+        raise RuntimeError(f"snapshot_download returned {snapshot}, which is not a snapshots/<commit> directory")
+    return snapshot, snapshot.name
+
+
+def adapter_fingerprint(adapter_dir: Path) -> tuple[str, str]:
+    """`(weights_sha256, config_sha256)`: SHA-256 of the weights file PEFT loads from `adapter_dir` (the first of
+    `ADAPTER_WEIGHT_FILES` present) and of its `adapter_config.json`. Neither depends on the path or repo ID. Raises
+    when either file is missing."""
+    weights = next((adapter_dir / name for name in ADAPTER_WEIGHT_FILES if (adapter_dir / name).is_file()), None)
+    config = adapter_dir / "adapter_config.json"
+    if weights is None or not config.is_file():
+        raise FileNotFoundError(f"{adapter_dir} holds no adapter_config.json with adapter_model weights beside it")
+    return _sha256_file(weights), _sha256_file(config)
 
 
 def audit_chat_template_parity(tokenizer: Any) -> dict[str, Any]:
@@ -195,13 +227,19 @@ def resolve_model_source(
 
     `model` alone is an adapter when it holds `adapter_config.json`, on local disk or, for a Hub repo ID, on the
     Hub at `adapter_revision` (anonymous for a public repo). With `allow_hub=False` a non-local `model` is taken
-    as a base checkpoint. Raises `ValueError` when `model` and `adapter` are both given.
+    as a base checkpoint. Raises `ValueError` when `model` and `adapter` are both given, or when `adapter_revision`
+    is set and `model` holds no adapter there (scoring the repo as a base model would ignore the pin).
     """
     if adapter is not None:
         if model is not None:
             raise ValueError("pass either --model, or --adapter with an optional --base-model, not both")
         return ModelSource(base_model=base_model, adapter=adapter, adapter_revision=adapter_revision)
     if model is None:
+        if adapter_revision:
+            raise ValueError(
+                f"--adapter-revision {adapter_revision} pins an adapter repo, but none was given; pass that repo as "
+                "--model or --adapter"
+            )
         return ModelSource(base_model=base_model or DEFAULT_BASE_MODEL, adapter=None)
     local = Path(model)
     if local.exists():
@@ -214,6 +252,16 @@ def resolve_model_source(
         is_adapter = False
     if is_adapter:
         return ModelSource(base_model=base_model, adapter=model, adapter_revision=adapter_revision)
+    if adapter_revision and (local.exists() or allow_hub):
+        raise ValueError(
+            f"--adapter-revision {adapter_revision} names an adapter commit, but {model} holds no adapter_config.json "
+            "there; pass the adapter repo's commit SHA, or drop the flag for a base model"
+        )
+    if adapter_revision:
+        raise ValueError(
+            f"--adapter-revision {adapter_revision} pins {model}, which cannot be checked for an adapter without Hub "
+            "access; pass it as --adapter"
+        )
     return ModelSource(base_model=model, adapter=None)
 
 
@@ -428,6 +476,12 @@ def evaluate_split(
     # Materialize all in-memory SQLite DBs + gold expected rows strictly in RAM (G1: zero disk oracle!).
     materialized = [materialize_task_dbs(t) for t in tasks]
 
+    adapter_commit: str | None = None
+    adapter_config_sha256: str | None = None
+    checkpoint_sha256 = _checkpoint_fingerprint(
+        source.adapter or str(source.base_model),
+        (source.adapter_revision or "main") if source.adapter else revision,
+    )
     if dry_run_mode is not None:
         parity = {
             "parity_ok": True,
@@ -441,7 +495,21 @@ def evaluate_split(
         model = None
         tokenizer = None
     else:
-        model, tokenizer, resolved_base, is_adapter = load_model_and_tokenizer(source, revision, attn_impl=attn_impl)
+        load_source = source
+        if source.adapter is not None:
+            snapshot, adapter_commit = resolve_adapter_snapshot(source.adapter, source.adapter_revision)
+            checkpoint_sha256, adapter_config_sha256 = adapter_fingerprint(snapshot)
+            if adapter_commit is not None and source.adapter_revision is None:
+                print(
+                    f"WARNING: Hub adapter {source.adapter} has no --adapter-revision; its default branch "
+                    f"resolved to commit {adapter_commit}",
+                    file=sys.stderr,
+                )
+            # Load the hashed snapshot directory itself, so nothing is resolved on the Hub a second time.
+            load_source = replace(source, adapter=str(snapshot), adapter_revision=None)
+        model, tokenizer, resolved_base, is_adapter = load_model_and_tokenizer(
+            load_source, revision, attn_impl=attn_impl
+        )
         parity = audit_chat_template_parity(tokenizer)
 
     per_item_strict: list[list[int]] = [[] for _ in tasks]
@@ -559,10 +627,9 @@ def evaluate_split(
         "is_peft_adapter": is_adapter,
         "model_revision": revision,
         "adapter_revision": source.adapter_revision,
-        "checkpoint_sha256": _checkpoint_fingerprint(
-            source.adapter or str(source.base_model),
-            (source.adapter_revision or "main") if source.adapter else revision,
-        ),
+        "adapter_commit": adapter_commit,
+        "adapter_config_sha256": adapter_config_sha256,
+        "checkpoint_sha256": checkpoint_sha256,
         "tasks_path": str(tasks_path),
         "tasks_sha256": _sha256_file(tasks_path),
         "tasks_ids_sha256": ids_sha,
