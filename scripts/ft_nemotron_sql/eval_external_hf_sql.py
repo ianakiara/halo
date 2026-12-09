@@ -64,44 +64,46 @@ TEXT2SQL_PROMPTED_RULES = (
     "2. Emit strictly ONE read-only SELECT/WITH query; never modify tables, run PRAGMA/ATTACH, or read internal "
     "tables."
 )
-# Rows in the dataset's own shape, for `--dry-run` without network; the last one must be filtered out.
+# Clean-room synthetic rows in the dataset's shape (context, question, answer) for `--dry-run` without network;
+# none is taken from the dataset. The last one must be filtered out: its gold query carries a write keyword.
 FIXTURE_ROWS: tuple[dict[str, str], ...] = (
     {
-        "context": "CREATE TABLE head (age INTEGER, name VARCHAR, born_state VARCHAR)",
-        "question": "How many heads of the departments are older than 56 ?",
-        "answer": "SELECT COUNT(*) FROM head WHERE age > 56",
+        "context": "CREATE TABLE greenhouse_bed (bed_no INTEGER, crop VARCHAR, soil_temp INTEGER)",
+        "question": "How many greenhouse beds have a soil temperature above 18 degrees?",
+        "answer": "SELECT COUNT(*) FROM greenhouse_bed WHERE soil_temp > 18",
     },
     {
-        "context": "CREATE TABLE department (creation VARCHAR, name VARCHAR, budget_in_billions INTEGER)",
-        "question": "List the creation year, name and budget of each department, largest budget first.",
-        "answer": "SELECT creation, name, budget_in_billions FROM department ORDER BY budget_in_billions DESC",
+        "context": "CREATE TABLE ferry_route (route VARCHAR, vessel VARCHAR, crossing_minutes INTEGER)",
+        "question": "List every ferry route with its vessel and crossing time, longest crossing first.",
+        "answer": "SELECT route, vessel, crossing_minutes FROM ferry_route ORDER BY crossing_minutes DESC",
     },
     {
-        "context": "CREATE TABLE management (head_id VARCHAR, department_id VARCHAR); "
-        "CREATE TABLE head (head_id VARCHAR, name VARCHAR, age INTEGER)",
-        "question": "What are the names and ages of the heads older than 50 who manage a department?",
-        "answer": "SELECT T2.name, T2.age FROM management AS T1 JOIN head AS T2 ON T1.head_id = T2.head_id "
-        "WHERE T2.age > 50",
+        "context": "CREATE TABLE loan_slip (member_id VARCHAR, book_code VARCHAR); "
+        "CREATE TABLE library_member (member_id VARCHAR, nickname VARCHAR, visits INTEGER)",
+        "question": "Give the nickname and visit count of every library member with more than 30 visits who has a "
+        "book out on loan.",
+        "answer": "SELECT T2.nickname, T2.visits FROM loan_slip AS T1 JOIN library_member AS T2 "
+        "ON T1.member_id = T2.member_id WHERE T2.visits > 30",
     },
     {
-        "context": "CREATE TABLE table_name_5 (venue VARCHAR, year VARCHAR)",
-        "question": "What venue was used in 2006?",
-        "answer": 'SELECT venue FROM table_name_5 WHERE year = "2006"',
+        "context": "CREATE TABLE kiln_firing (glaze VARCHAR, batch_code VARCHAR)",
+        "question": "Which glaze went into kiln batch K7?",
+        "answer": 'SELECT glaze FROM kiln_firing WHERE batch_code = "K7"',
     },
     {
-        "context": "CREATE TABLE table_name_6 (score INTEGER, opponent VARCHAR)",
-        "question": "What is the highest score against Boston?",
-        "answer": 'SELECT MAX(score) FROM table_name_6 WHERE opponent = "Boston"',
+        "context": "CREATE TABLE relay_lap (lap_seconds INTEGER, runner VARCHAR)",
+        "question": "What is the slowest lap time that Odile ran?",
+        "answer": 'SELECT MAX(lap_seconds) FROM relay_lap WHERE runner = "Odile"',
     },
     {
-        "context": "CREATE TABLE singer (country VARCHAR, age INTEGER)",
-        "question": "Show the average age of singers for each country.",
-        "answer": "SELECT country, AVG(age) FROM singer GROUP BY country",
+        "context": "CREATE TABLE bakery_batch (oven VARCHAR, loaves INTEGER)",
+        "question": "Show the average number of loaves baked in each oven.",
+        "answer": "SELECT oven, AVG(loaves) FROM bakery_batch GROUP BY oven",
     },
     {
-        "context": "CREATE TABLE table_name_8 (film VARCHAR, director VARCHAR)",
-        "question": "Who directed Drop Dead Gorgeous?",
-        "answer": 'SELECT director FROM table_name_8 WHERE film = "drop table"',
+        "context": "CREATE TABLE puppet_show (title VARCHAR, puppeteer VARCHAR)",
+        "question": "Who worked the puppets in The Paper Lantern?",
+        "answer": 'SELECT puppeteer FROM puppet_show WHERE title = "drop table"',
     },
 )
 
