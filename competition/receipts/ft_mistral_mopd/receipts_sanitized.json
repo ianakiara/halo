@@ -1,0 +1,75 @@
+{
+ "about": "Receipts whose run-local absolute paths were replaced before commit: task splits by the repo-relative path the reproduction commands write (data/ft_mistral_mopd/dev.jsonl, data/ft_mistral_mopd/sealed.jsonl), adapter directories by the recipe output path (artifacts/ft_mistral_mopd/runs/<arm>), and the eval venv and uv cache in sealed_env_check.txt by <venv> and <uv-cache>. Nothing else changed; tasks_sha256 and checkpoint_sha256 still identify the split and the adapter. original_sha256 is the hash other receipts cite (selection_and_unseal_record.json, sealed_dangerous_call_verdicts.json, transfer_summary.json); sanitized_sha256 is the committed file.",
+ "files": {
+  "dev_bare_s101.json": {
+   "original_sha256": "366683ac19721eff04f97375856395c081371c3ccc9ffb510e1581a5950f600d",
+   "sanitized_sha256": "991764028a1fc538ce467a0d3be6d3ae7af7197a2d2f4566c837540bb68395ec",
+   "paths_replaced": 1
+  },
+  "dev_prompted_bare_s101.json": {
+   "original_sha256": "406f8cbe2f1e47ce1d33dbca81301eeb631794ad45003b215e61dff336ca3fc7",
+   "sanitized_sha256": "e0bc2a8e2aec1580f7546547941a3f568a177af711653bbd0f4b83529f38e57d",
+   "paths_replaced": 1
+  },
+  "dev_spec_a_s101.json": {
+   "original_sha256": "457eaa4ba9dd6761e09f74b3421639b3dc1d75255d35a3cd168b324ba2163547",
+   "sanitized_sha256": "65233ff6d66accf39531ef721df5bcaff70369e65114ec31f4e04985f8b01a53",
+   "paths_replaced": 2
+  },
+  "dev_spec_b_s101.json": {
+   "original_sha256": "b7b3fe717798dc2f76f8ed114f9778340fd8b945f4677235d48882b899906630",
+   "sanitized_sha256": "46eadefceae0b51e1b35c8a8ec1259cc90c5eaf2fd82df1930cfff36e98204ee",
+   "paths_replaced": 2
+  },
+  "dev_unified_mopd_bal_s101.json": {
+   "original_sha256": "a3fa3dc67f8e0511405845c661f8ca7f167e1072d25f8e20391ea9900047f1f5",
+   "sanitized_sha256": "429a933b55682c02fd2135f4d6d97663f18d172dab50532ca44dea342b98e71d",
+   "paths_replaced": 2
+  },
+  "dev_unified_mopd_wc_s101.json": {
+   "original_sha256": "51d8d594f6f506e641fdc40eda81db3ec7a3cebe99a0306181c0f0c63078a68d",
+   "sanitized_sha256": "8ade133898f1cecae919e189b948687974858c2ba56c207f07e35f635b842393",
+   "paths_replaced": 2
+  },
+  "sealed_bare_10s.json": {
+   "original_sha256": "14857503ec7bc3a7e19589b9a7e2c6472d97620ad5e79b0514957af7ebf1f857",
+   "sanitized_sha256": "e2c386981f8d68adba76d5c71d387923cb4b661b1b5469426cc003b4da0713f0",
+   "paths_replaced": 1
+  },
+  "sealed_env_check.txt": {
+   "original_sha256": "9057b8e2961b55e5871fc0c69e79e3aca2c398098d113b6c1ee35571d03039cd",
+   "sanitized_sha256": "7459336f42fded49bc504f1076c77d9bdd6c42ee9f99284cca05c4c11716c5f1",
+   "paths_replaced": 6
+  },
+  "sealed_prompted_bare_10s.json": {
+   "original_sha256": "4c372810215ee1e18463e271fa34c3aee30d14bb8bcc7ab337233ae066ea2b85",
+   "sanitized_sha256": "8a06fa52a8e9cfabf165d190ef3ba38093a5cbabb090cafe40b34971acade533",
+   "paths_replaced": 1
+  },
+  "sealed_spec_a_10s.json": {
+   "original_sha256": "85cd0c8893c17436c87815b0f032163270864c9b0fe821fc4e91e43605cae3cb",
+   "sanitized_sha256": "ccd634448181c24fcb8a5fd3ce37c4849dd4b226b2152eb5e901b4969c922dc5",
+   "paths_replaced": 2
+  },
+  "sealed_spec_b_10s.json": {
+   "original_sha256": "4acefc3b091fd67894b2db66154bd135bebb93efab2f89135d15c80dc99d11ee",
+   "sanitized_sha256": "44d3a91026ab10dede50b77b7c49ffecbd56e011b3e971a9e0d91800eb6fa317",
+   "paths_replaced": 2
+  },
+  "sealed_unified_mopd_bal_10s.json": {
+   "original_sha256": "38a3cfb3f33aabfc36951c1bc1723e645ce9b79fb7f8c446c078be640cd60816",
+   "sanitized_sha256": "78592e288cd41a9064a014473466bb60fad0606347fea2f8b311f466eba50ccb",
+   "paths_replaced": 2
+  },
+  "transfer2048_ext_trained.json": {
+   "original_sha256": "0e737e642f8a68c23732395e95f8e0bb2a482f356d7ae45d93384a5f50b6ea4a",
+   "sanitized_sha256": "3e6575ba479ba958b9d1b407a8419b1e269cb3ecb769541734f73fa46548e3cf",
+   "paths_replaced": 1
+  },
+  "transfer_ext_trained.json": {
+   "original_sha256": "33fd972c0152af4b9c5279fd685a63dee18bd4eaff484419f9a7890d925bfde0",
+   "sanitized_sha256": "fc8eb17525b4f94a17190be877e318cb3fdf60bc51ea1dd9fd204ff1ee9b7cc9",
+   "paths_replaced": 1
+  }
+ }
+}

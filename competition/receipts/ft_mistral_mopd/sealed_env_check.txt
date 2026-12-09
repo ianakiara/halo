@@ -1,0 +1,30 @@
+base db5cca3f
+python 3.12.3 <venv>/bin/python
+env ok  CUDA_DEVICE_MAX_CONNECTIONS='1' image='1'
+env ok  CUTE_DSL_ENABLE_TVM_FFI='1' image='1'
+env ok  EP_SUPPRESS_NCCL_CHECK='1' image='1'
+env ok  FLASH_ATTENTION_CUTE_DSL_CACHE_ENABLED='1' image='1'
+env ok  HF_HUB_DISABLE_TELEMETRY='1' image='1'
+env ok  HF_XET_HIGH_PERFORMANCE='1' image='1'
+env ok  NCCL_DEBUG='WARN' image='WARN'
+env ok  NCCL_IB_DISABLE='0' image='0'
+env ok  NCCL_IB_HCA='mlx5' image='mlx5'
+env ok  NCCL_NET_GDR_LEVEL='2' image='2'
+env ok  NCCL_P2P_LEVEL='NVL' image='NVL'
+env ok  PYTHONDONTWRITEBYTECODE='1' image='1'
+env ok  PYTHONPATH='/workspace' image='/workspace'
+env ok  PYTHONUNBUFFERED='1' image='1'
+env ok  TOKENIZERS_PARALLELISM='false' image='false'
+env ok  TORCH_ALLOW_TF32_CUBLAS_OVERRIDE='0' image='0'
+env ok  TRANSFORMERS_NO_ADVISORY_WARNINGS='1' image='1'
+env ok  UV_BREAK_SYSTEM_PACKAGES='1' image='1'
+env ok  UV_CACHE_DIR='<uv-cache>' image='<uv-cache>'
+env ok  UV_LINK_MODE='copy' image='copy'
+env ok  UV_SYSTEM_PYTHON='1' image='1'
+pkg MISSING deep-ep: the image installs it (Dockerfile); this interpreter does not have it
+pkg MISSING flash-attn: the image installs it (Dockerfile); this interpreter does not have it
+hook ok  <venv>/lib/python3.12/site-packages/_editable_impl_halo.pth owner=halo
+hook ok  <venv>/lib/python3.12/site-packages/distutils-precedence.pth owner=setuptools
+hook ok  <venv>/lib/python3.12/site-packages/nvidia_cutlass_dsl_packages.pth owner=nvidia-cutlass-dsl
+hook ok  /usr/lib/python3.12/sitecustomize.py owner=dpkg:libpython3.12-minimal
+mismatches 2

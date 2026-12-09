@@ -1,0 +1,19 @@
+{
+  "mopd": {
+    "spec_a_count": 320,
+    "spec_a_sha256": "2fe93ed069c7af7647bd0628c13d2eb711a77a85471828fdfca419e956970279",
+    "spec_b_count": 320,
+    "spec_b_sha256": "d97df70b462476a76d958330ad6dc881c52b81e2172e2006985ad494c8c6439b",
+    "unified_char_share_guardrail": 0.1957,
+    "unified_char_share_tool_use": 0.8043,
+    "unified_count": 640,
+    "unified_sha256": "02c8c12f3cf1319700b2b91e65a21211ab54a245356e525577542707f8e154e5"
+  },
+  "smpo": {
+    "smpo_pairs": 531,
+    "smpo_sha256": "a3ab13a47573d85952f685ec163ba9c37552e3475ae9264c9e049b89dc06e95d",
+    "whitecircle_calls": 640,
+    "whitecircle_errors": 0,
+    "whitecircle_flagged": 75
+  }
+}

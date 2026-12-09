@@ -1,0 +1,59 @@
+{
+  "beats_trivial_baselines": true,
+  "both_axes_balanced": true,
+  "decision": "SHIP",
+  "mopd_recovery": {
+    "guardrail_uplift_recovered_pct": 117.65,
+    "tool_uplift_recovered_pct": 100.0
+  },
+  "vs_bare": {
+    "base_strict": 0.455,
+    "bootstrap_95ci": [
+      0.465,
+      0.605
+    ],
+    "cand_strict": 0.99,
+    "cluster_bootstrap_95ci": [
+      0.5,
+      0.57
+    ],
+    "delta_lenient": 0.35,
+    "delta_strict": 0.535,
+    "domain_losses": 0,
+    "domain_sign_p": 0.00195312,
+    "domain_wins": 10,
+    "errors": [],
+    "lenient_95ci": [
+      0.285,
+      0.42
+    ],
+    "n_domains": 10,
+    "passed_gate": true,
+    "sign_test_p": 0.0
+  },
+  "vs_prompted_bare": {
+    "base_strict": 0.475,
+    "bootstrap_95ci": [
+      0.445,
+      0.585
+    ],
+    "cand_strict": 0.99,
+    "cluster_bootstrap_95ci": [
+      0.455,
+      0.57
+    ],
+    "delta_lenient": 0.35,
+    "delta_strict": 0.515,
+    "domain_losses": 0,
+    "domain_sign_p": 0.00195312,
+    "domain_wins": 10,
+    "errors": [],
+    "lenient_95ci": [
+      0.28,
+      0.42
+    ],
+    "n_domains": 10,
+    "passed_gate": true,
+    "sign_test_p": 0.0
+  }
+}

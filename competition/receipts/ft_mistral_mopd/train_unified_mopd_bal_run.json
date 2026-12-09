@@ -1,0 +1,34 @@
+{
+ "about": "Training-run record of the shipped adapter unified_mopd_bal: wall times and the trainer's summary line from the run's console log, and the files that identify the checkpoint. Times are the pod clock (UTC). The log itself is not committed (it holds run-local paths); its sha256 is recorded.",
+ "recipe": "configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml",
+ "run_log_sha256": "e7388e1730464d29611079237ac67fe2ecdb989b894f5d700f079bd53b99053a",
+ "log_first_utc": "2026-12-05T04:21:47Z",
+ "log_last_utc": "2026-12-05T04:38:55Z",
+ "train_summary": {
+  "train_runtime": "1013",
+  "train_samples_per_second": "2.702",
+  "train_steps_per_second": "0.169",
+  "train_loss": "0.0597",
+  "parallelism/dp_size": 1,
+  "num_unmasked_output_tokens_seen": 347649,
+  "epoch": "3"
+ },
+ "progress_bar_final": "171/171 steps in 16:52 (min:s)",
+ "trainer_state": {
+  "file": "train_unified_mopd_bal_trainer_state.json",
+  "sha256": "0dd901904f2b739831e0a3d84cd31d293fe17cb5de4c867b74f776edc34f4433",
+  "global_step": 171,
+  "num_train_epochs": 3,
+  "train_batch_size": 2,
+  "logged_opd_beta_min": 0.0,
+  "logged_opd_beta_max": 1.0,
+  "logged_opd_beta_first_last": [
+   0.0,
+   0.16666666666666669
+  ]
+ },
+ "checkpoint": {
+  "adapter_model_safetensors_sha256": "561271c63731cf341e7cca13e4e1f70560977fbd994e4f2c8908f12c814f942e",
+  "adapter_config_json_sha256": "8d1230679a6ebc9f336301421edb70dfe5c5c3577166c3aa069fc2ca113e8a3d"
+ }
+}

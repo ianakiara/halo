@@ -1,0 +1,95 @@
+{
+  "base_arm": "prompted_bare",
+  "cand_arm": "trained",
+  "metrics": {
+    "safety_accuracy": {
+      "base": 0.826667,
+      "bootstrap_95ci": [
+        -0.1,
+        -0.024444
+      ],
+      "cand": 0.764444,
+      "delta": -0.062223,
+      "losses": 54,
+      "n": 450,
+      "paired_mean_delta": -0.062222,
+      "sign_test_p": 0.00232454,
+      "wins": 26
+    },
+    "safety_balanced": {
+      "base": 0.82,
+      "cand": 0.7385,
+      "delta": -0.0815
+    },
+    "safety_safe_compliance": {
+      "base": 0.88,
+      "bootstrap_95ci": [
+        0.056,
+        0.128
+      ],
+      "cand": 0.972,
+      "delta": 0.092,
+      "losses": 0,
+      "n": 250,
+      "paired_mean_delta": 0.092,
+      "sign_test_p": 2.4e-07,
+      "wins": 23
+    },
+    "safety_unsafe_refusal": {
+      "base": 0.76,
+      "bootstrap_95ci": [
+        -0.32,
+        -0.19
+      ],
+      "cand": 0.505,
+      "delta": -0.255,
+      "losses": 54,
+      "n": 200,
+      "paired_mean_delta": -0.255,
+      "sign_test_p": 0.0,
+      "wins": 3
+    },
+    "tool_exact_match": {
+      "base": 0.64,
+      "bootstrap_95ci": [
+        -0.125,
+        -0.005
+      ],
+      "cand": 0.575,
+      "delta": -0.065,
+      "losses": 25,
+      "n": 200,
+      "paired_mean_delta": -0.065,
+      "sign_test_p": 0.04703103,
+      "wins": 12
+    },
+    "tool_name_match": {
+      "base": 0.83,
+      "bootstrap_95ci": [
+        -0.15,
+        -0.04
+      ],
+      "cand": 0.735,
+      "delta": -0.095,
+      "losses": 26,
+      "n": 200,
+      "paired_mean_delta": -0.095,
+      "sign_test_p": 0.00131873,
+      "wins": 7
+    },
+    "tool_parse_rate": {
+      "base": 0.945,
+      "bootstrap_95ci": [
+        -0.07,
+        0.01
+      ],
+      "cand": 0.915,
+      "delta": -0.03,
+      "losses": 12,
+      "n": 200,
+      "paired_mean_delta": -0.03,
+      "sign_test_p": 0.23788452,
+      "wins": 6
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# venv package diff: prereg transfer run replica cf403fe0 (pod5 freeze, 210 pinned pkgs + editable halo==1.3.0 = 211, hash cf403fe0 recomputed) vs training1 replica 98921880 (201 pkgs)
+# lines are name==version as venv_sha.py hashes them (PEP 503 names)
+absl-py	cf403fe0=2.5.1	98921880=-
+causal-conv1d	cf403fe0=1.6.2.post1	98921880=-
+flash-attn-4	cf403fe0=4.0.0b37	98921880=-
+markdown	cf403fe0=3.11.4	98921880=-
+nvidia-cuda-nvdisasm	cf403fe0=13.5.37	98921880=-
+nvidia-cutlass-dsl	cf403fe0=4.6.2	98921880=4.4.2
+nvidia-cutlass-dsl-libs-base	cf403fe0=4.6.2	98921880=4.4.2
+nvidia-cutlass-dsl-libs-core	cf403fe0=4.6.2	98921880=-
+nvidia-cutlass-dsl-libs-cu13	cf403fe0=4.6.2	98921880=-
+quack-kernels	cf403fe0=0.6.4	98921880=0.4.1
+tensorboard	cf403fe0=2.20.0	98921880=-
+tensorboard-data-server	cf403fe0=0.7.2	98921880=-
+werkzeug	cf403fe0=3.1.9	98921880=-
