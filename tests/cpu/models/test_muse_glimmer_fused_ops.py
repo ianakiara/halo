@@ -1,5 +1,7 @@
 import copy
 import json
+import subprocess
+import sys
 from collections import Counter
 from contextlib import ExitStack
 from functools import partial
@@ -19,6 +21,7 @@ from transformers.models.muse_glimmer.configuration_muse_glimmer import MuseGlim
 from halo.env import muse_glimmer_packed_token_limit
 from halo.kernels import lora_addmm
 from halo.kernels.centered_rmsnorm import fused_centered_rmsnorm
+from halo.kernels.lora_philox import HAS_TRITON
 from halo.kernels.rounded_swiglu import rounded_swiglu
 from halo.models.families import muse_glimmer
 from halo.models.selective_recompute import (
@@ -320,7 +323,7 @@ def test_the_long_reserve_keeps_every_scored_plan_and_lowers_only_the_long_cap(l
     assert after == (before if tokens < 16 * 1024 else None)
 
 
-@pytest.mark.parametrize("layer_idx, bytes_per_token", [(0, 280426), (3, 279837)])
+@pytest.mark.parametrize("layer_idx, bytes_per_token", [(0, 280444), (3, 279855)])
 def test_full_layer_cost_accounts_for_release_shapes_and_packed_lora_weights(
     install_patches, layer_idx, bytes_per_token
 ):
@@ -335,6 +338,16 @@ def test_full_layer_cost_accounts_for_release_shapes_and_packed_lora_weights(
         qkv = torch.empty((4608, 6656), dtype=torch.bfloat16)
         gate_up = torch.empty((39936, 6656), dtype=torch.bfloat16)
     assert muse_glimmer._full_layer_memory_cost(layer, qkv, gate_up) == LayerMemoryCost(bytes_per_token, 4898816)
+    with torch.device("meta"):
+        drop_layer = hf.MuseGlimmerTextDecoderLayer(config, layer_idx=layer_idx).bfloat16().requires_grad_(False)
+        _install_decoder_adapters(drop_layer, rank=64, dropout=0.05)
+        drop_layer.bfloat16()
+    drop_cost = muse_glimmer._full_layer_memory_cost(drop_layer, qkv, gate_up)
+    # Fused Philox dropout saves 0 bytes of dropout masks when Triton is available; fallback prices 3 B/elem.
+    if HAS_TRITON:
+        assert drop_cost == LayerMemoryCost(bytes_per_token, 0)
+    else:
+        assert drop_cost is not None and drop_cost.fixed_bytes == 0 and drop_cost.bytes_per_token > bytes_per_token
     layer.self_attn.attention_dropout = 0.01
     assert muse_glimmer._full_layer_memory_cost(layer, qkv, gate_up) is None
 
@@ -412,7 +425,7 @@ def test_packed_lora_fused_backward_dx_matches_stock(install_patches, monkeypatc
     act_grads = torch.autograd.grad(act_out, (x, *(p for p in layer.parameters() if p.requires_grad)), dy)
     act_rng = torch.get_rng_state()
 
-    expected_backward = "_PackedLoRALinearWithHBackward"
+    expected_backward = "_PackedLoRALinearWithHBackward" if dropout_p else "_PackedLoRALinearFusedABackward"
     assert fused == {(2, expected_backward), (3, expected_backward)}
     eps = torch.finfo(dtype).eps
     out_atol = 1e-5 if dtype == torch.float32 else 2e-2
@@ -442,7 +455,7 @@ def test_packed_lora_frozen_input_preserves_trainable_adapter_gradients(lora_dec
     assert muse_glimmer._pack_lora_projections(owner, names) is not None
     torch.manual_seed(74)
     actual = muse_glimmer._packed_projection_outputs(owner, names, x)
-    expected_backward = "_PackedLoRALinearWithHBackward"
+    expected_backward = "_PackedLoRALinearWithHBackward" if dropout_p else "_PackedLoRALinearFusedABackward"
     assert all(type(t.grad_fn).__name__ == expected_backward for t in actual)
     actual_grads = torch.autograd.grad(sum(t.square().sum() for t in actual), parameters)
     torch.testing.assert_close(actual, expected)
@@ -479,17 +492,16 @@ def test_packed_lora_reads_restored_a_and_falls_back_for_fp32_adapters(lora_deco
     torch.testing.assert_close(actual, tuple(module(x) for module in modules))
 
 
-def test_direct_fa4_defers_masks_varlen_metadata_and_nonzero_position_restarts():
+def test_direct_fa4_metadata_defers_masks_and_nonzero_position_restarts():
     shape = (1, 6)
     cu = torch.tensor([0, 3, 6], dtype=torch.int32)
     metadata = {"cu_seq_lens_q": cu, "cu_seq_lens_k": cu, "max_length_q": 3, "max_length_k": 3}
-    route = muse_glimmer._fa4_whole_rows
-    assert not route(shape, torch.tensor([[0, 1, 1, 1, 1, 1]]), {})
-    assert not route(shape, None, metadata)
-    assert not route(shape, None, {**metadata, "max_length_k": None})
-    assert not route(shape, None, {"position_ids": torch.tensor([[1, 2, 3, 1, 2, 3]])})
-    assert route(shape, None, {"position_ids": torch.arange(1, 7).unsqueeze(0)})
-    assert route(shape, None, {})
+    route = muse_glimmer._fa4_sequence_metadata
+    assert route(shape, torch.tensor([[0, 1, 1, 1, 1, 1]]), metadata) is None
+    assert route(shape, None, {**metadata, "max_length_k": None}) is None
+    assert route(shape, None, {"position_ids": torch.tensor([[1, 2, 3, 1, 2, 3]])}) is None
+    assert route(shape, None, {"position_ids": torch.arange(1, 7).unsqueeze(0)}) == (None, None, 6, 6)
+    assert route(shape, None, metadata) == (cu, cu, 3, 3)
 
 
 def test_rope_cache_requires_zero_based_positions_and_no_kv_cache(install_patches, monkeypatch):
@@ -679,7 +691,7 @@ def test_lora_epilogue_matches_peft_and_dropout(install_patches, monkeypatch, mo
     elif mode == "different_scale":
         projection.set_scale("default", 1.5)
     elif mode == "opted_in":
-        projection.lora_addmm_enabled = True
+        lora_addmm.install_fast_peft_lora(projection)
     reference = copy.deepcopy(projection)
     reference.forward = MethodType(stock_forward, reference)
     x = torch.randn(2, 11, base.in_features).bfloat16()
@@ -811,6 +823,25 @@ def test_packed_lora_projection_matches_the_gemm_and_slice_adds(dtype):
     torch.testing.assert_close(actual, expected, atol=0, rtol=0)
     torch.library.opcheck(
         torch.ops.halo.packed_lora_projection.default, (x, weight, list(h_slices), list(w_b), [7, 5], [0.5, 2.0])
+    )
+
+
+def test_importing_muse_glimmer_registers_the_frozen_mm_saved_probe():
+    # Kernels may not import models, so selective_recompute registers the probe when it is imported. The SFT path
+    # gets it through muse_glimmer's module-level import. A fresh interpreter imports only the family module and reads
+    # both modules from sys.modules, so the check itself never imports selective_recompute.
+    probe = (
+        "import sys\n"
+        "import halo.models.families.muse_glimmer\n"
+        "kernels = sys.modules.get('halo.kernels.lora_addmm')\n"
+        "recompute = sys.modules.get('halo.models.selective_recompute')\n"
+        "ok = None not in (kernels, recompute) and kernels._frozen_mm_saved_probe is recompute.is_frozen_mm_saved\n"
+        "sys.exit(17 if ok else 3)\n"  # 17 only after the identity check ran, so an early exit 0 cannot pass
+    )
+    result = subprocess.run([sys.executable, "-c", probe], cwd=REPO_ROOT, capture_output=True, text=True, check=False)
+    assert result.returncode == 17, (
+        "importing halo.models.families.muse_glimmer did not register selective_recompute.is_frozen_mm_saved as the "
+        f"lora_addmm frozen-GEMM probe (exit {result.returncode}).\n{result.stdout}\n{result.stderr}"
     )
 
 

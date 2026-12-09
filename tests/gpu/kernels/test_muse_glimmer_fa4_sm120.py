@@ -71,15 +71,6 @@ def _attention_case(dense, varlen, lengths, layout, left):
     return {key: max_abs_rel_err(got, want) for key, got, want in zip(ATTENTION_TOL, actual, ref, strict=True)}
 
 
-# Known SM120 flash-attn-4 (4.0.0b37) ragged varlen backward error on Muse Glimmer's 32:2 GQA geometry:
-# measured dk/dv peak-rel err 1.06-1.17 vs ATTENTION_TOL 0.015 across 2047/2048/2049 full+sliding
-# (out and dq pass). Direct FA4 (_fa4_whole_rows in muse_glimmer.py) calls dense flash_attn_func only,
-# and the measured unpacked 1-row SFT path never invokes flash_attn_varlen_func; stock Halo/transformers
-# still routes ragged rows (packing, padding_free, or padded batch > 1; collator_rules.py) to that
-# varlen kernel under flash_attention_4, so those runs need another backend until upstream FA4 fixes it.
-_RAGGED_VARLEN_XFAIL_KEYS = frozenset({"dk", "dv"})
-
-
 def _attention_checks():
     from halo.kernels.jit_cache import ensure_fa4_kernel_cache_env  # noqa: PLC0415 - GPU cache env before FA4 import
 
@@ -97,14 +88,6 @@ def _attention_checks():
                 for key, error in errors.items():
                     label = f"{layout}_{name}_{seq}_{key}"
                     metrics[label] = error
-                    if layout == "ragged" and key in _RAGGED_VARLEN_XFAIL_KEYS:
-                        if error > ATTENTION_TOL[key]:
-                            log(
-                                f"XFAIL: {label} err={error:.4f} > tol={ATTENTION_TOL[key]} "
-                                "(known SM120 FA4 ragged varlen dk/dv err 1.06-1.17; "
-                                "untested by dense-only direct FA4; stock varlen hits this under packing/batch>1)"
-                            )
-                        continue
                     checks[label] = error <= ATTENTION_TOL[key]
     return checks, metrics
 
@@ -127,7 +110,7 @@ def _head_checks():
     logits = torch.tanh(F.linear(hidden, weight) * scale / cap) * cap
     reference = ForCausalLMLoss(logits, labels, vocab)
     loss, pred, entropy = fused_chunked_softcap_cross_entropy(
-        hidden, weight, shifted, softcap=cap, logit_scale=scale, chunk_size=2
+        hidden, weight, shifted, softcap=cap, logit_scale=scale, chunk_size=2, return_entropy=True
     )
     logps = logits.detach().float().log_softmax(-1)
     expected_entropy = -(logps.exp() * logps).sum(-1)[valid].sum()

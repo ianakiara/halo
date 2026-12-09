@@ -2,7 +2,7 @@ import pytest
 import torch
 
 from halo.kernels.centered_rmsnorm import fused_residual_centered_rmsnorm
-from halo.kernels.fused_rope import _eager_rotary, fused_weightless_rmsnorm_rope
+from halo.kernels.fused_rope import fused_rotary_pos_emb, fused_weightless_rmsnorm_rope
 
 
 @pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float32])
@@ -23,7 +23,7 @@ def test_rotary_cpu_fallback(dtype, axis, rotary, table_batch, seq):
     inputs = (q.requires_grad_(), k.requires_grad_())
     cos = draw(table_batch, seq, rotary)
     sin = draw(table_batch, seq, rotary)
-    result = _eager_rotary(*inputs, cos, sin, axis)
+    result = fused_rotary_pos_emb(*inputs, cos, sin, axis)
     assert tuple(t.shape for t in result) == (q.shape, k.shape)
     c1, c2 = cos.unsqueeze(axis).chunk(2, dim=-1)
     s1, s2 = sin.unsqueeze(axis).chunk(2, dim=-1)

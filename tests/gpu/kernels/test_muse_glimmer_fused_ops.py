@@ -16,12 +16,14 @@ from transformers import MuseGlimmerConfig, MuseGlimmerTextConfig
 from transformers.models.muse_glimmer import modeling_muse_glimmer as hf
 
 from halo.kernels import lora_addmm
-from halo.kernels.centered_rmsnorm import fused_centered_rmsnorm
+from halo.kernels.centered_rmsnorm import fused_centered_rmsnorm, fused_weightless_rmsnorm
 from halo.kernels.fused_rope import fused_weightless_rmsnorm_rope
 from halo.kernels.fused_softcap_ce import fused_chunked_softcap_cross_entropy
 from halo.kernels.gated_sigmoid import fused_gated_sigmoid
 from halo.kernels.rounded_swiglu import rounded_swiglu, rounded_swiglu_packed
 from halo.model_loading.model_preparation import apply_family_patches
+from halo.models.activation_offload import BoundaryOffloader, TensorOffloader
+from halo.models.attention.fa4_entry_points import fa4_varlen_fwd, replay_fa4_fwd, supports_fa4_saved_fwd
 from halo.models.families import muse_glimmer
 from halo.models.kernel_warmups import warm_registered_kernels
 from halo.models.selective_recompute import (
@@ -140,6 +142,28 @@ def _lora_checks(projection, stock_forward, device, adapter_dtype):
         torch.testing.assert_close(result, reference, rtol=eps, atol=2 * eps * reference.abs().max().item())
 
 
+def _packed_norm_checks(device):
+    dtype = torch.bfloat16
+    width = 128
+    lengths = (32 * width, 2 * width, 2 * width)
+    packed = torch.randn((2, 17, sum(lengths)), device=device, dtype=dtype)
+    norm = hf.MuseGlimmerRMSNorm(eps=1e-6, with_scale=False)
+    for columns, scale in zip(packed.split(lengths, dim=-1)[:2], (3.87, 1.0), strict=True):
+        x = columns.view(2, 17, -1, width).requires_grad_()
+        assert not x.is_contiguous()
+        output = fused_weightless_rmsnorm(x, norm.eps, scale)
+        assert type(output.grad_fn).__name__ == "_WeightlessRMSNormBackward"
+        saved, _ = output.grad_fn.saved_tensors
+        assert saved.data_ptr() == x.data_ptr() and saved.stride() == x.stride()
+        expected = norm(x) * scale
+        dy = torch.randn_like(output)
+        eps = torch.finfo(dtype).eps
+        torch.testing.assert_close(output, expected, atol=2e-5, rtol=eps)
+        torch.testing.assert_close(
+            torch.autograd.grad(output, x, dy), torch.autograd.grad(expected, x, dy), atol=2e-5, rtol=eps
+        )
+
+
 def _packed_norm_rope_checks(device):
     dtype = torch.bfloat16
     width, q_heads, k_heads, seq = 128, 32, 2, 17
@@ -206,7 +230,7 @@ def _frozen_head_ce_checks(device):
         expected = F.cross_entropy(logits.float(), targets, reduction=reduction)
         if divisor is not None:
             expected = expected / divisor
-        loss, _, _ = fused_chunked_softcap_cross_entropy(
+        loss = fused_chunked_softcap_cross_entropy(
             hidden,
             weight,
             targets,
@@ -420,6 +444,98 @@ def _layer_bypass_warmup_check(device):
         assert torch.equal(actual_rng, expected_rng)
 
 
+def _offload_graph_checks(device):
+    settings = {
+        "HALO_MUSE_GLIMMER_OFFLOAD_MIN_TOKENS": "1",
+        "HALO_MUSE_GLIMMER_OFFLOAD_SHORT_KEEP_LAYERS": "0",
+        "HALO_MUSE_GLIMMER_OFFLOAD_HOST_RESERVE_MIB": "0",
+    }
+    with patch.dict(os.environ, settings):
+        offloader = BoundaryOffloader(device)
+
+    def step(x):
+        return x.square().sin()
+
+    def forward(x):
+        batch = offloader.prepare(x.size(1), x.size(2), x.dtype, 2)
+        assert batch is not None
+        try:
+            with batch.hooks():
+                middle = checkpoint(step, x, use_reentrant=False)
+            with batch.hooks():
+                output = checkpoint(step, middle, use_reentrant=False)
+            return middle, output
+        finally:
+            batch.close()
+
+    seen = []
+    offload = offloader.offload
+
+    def record(slot, x, previous):
+        seen.append(slot.buffer.data_ptr())
+        return offload(slot, x, previous)
+
+    x1, x2 = (torch.randn(1, 7, 16, device=device, requires_grad=True) for _ in range(2))
+    with patch.object(offloader, "offload", record):
+        middle, out1 = forward(x1)
+        _, out2 = forward(x2)
+    assert len(seen) == len(set(seen)) == 4
+
+    def interrupt(_grad):
+        raise RuntimeError("interrupt offloaded backward")
+
+    with middle.register_hook(interrupt):
+        try:
+            torch.autograd.grad(out1.sum(), x1, retain_graph=True)
+        except RuntimeError as error:
+            assert str(error) == "interrupt offloaded backward"
+        else:
+            raise AssertionError("backward did not reach the interruption")
+
+    offloader.close()
+    for x, output in ((x1, out1), (x2, out2)):
+        expected = torch.autograd.grad(step(step(x)).sum(), x)
+        for retain in (True, False):
+            actual = torch.autograd.grad(output.sum(), x, retain_graph=retain)
+            torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+
+
+def _fa4_replay_checks(device):
+    from flash_attn import cute  # noqa: PLC0415 — only B200/B300 runs this check
+
+    dtype = torch.bfloat16
+    heads, kv_heads, dim, seq = 8, 2, 128, 128
+    assert supports_fa4_saved_fwd(device, dtype, heads=heads, kv_heads=kv_heads, head_dim=dim)
+    for varlen in (False, True):
+        prefix = (seq,) if varlen else (1, seq)
+        inputs = tuple(
+            torch.randn((*prefix, h, dim), device=device, dtype=dtype, requires_grad=True)
+            for h in (heads, kv_heads, kv_heads)
+        )
+        before = inputs[0].detach().clone()
+        flash = cute.flash_attn_varlen_func if varlen else cute.flash_attn_func
+        cu = torch.tensor([0, 56, seq], device=device, dtype=torch.int32) if varlen else None
+        max_len = 72 if varlen else seq
+        det = torch.cuda.get_device_capability(device)[0] == 10
+        opts = {"causal": True, "return_lse": True, "softmax_scale": dim**-0.5, "deterministic": det}
+        if varlen:
+            opts.update(cu_seqlens_q=cu, cu_seqlens_k=cu, max_seqlen_q=max_len, max_seqlen_k=max_len)
+        expected, _ = flash(*inputs, **opts)
+        with torch.no_grad():
+            out, lse, verified = fa4_varlen_fwd(*inputs, cu, cu, max_len, max_len, dim**-0.5, True, det, layer_id=3)
+        assert verified
+        with replay_fa4_fwd(out, lse):
+            actual, _ = flash(*inputs, **opts)
+        assert actual.data_ptr() == out.data_ptr() and actual.data_ptr() != inputs[0].data_ptr()
+        torch.testing.assert_close(inputs[0], before, atol=0, rtol=0)
+        torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+        dy = torch.randn_like(expected)
+        tol = 0 if det else 1e-2
+        torch.testing.assert_close(
+            torch.autograd.grad(actual, inputs, dy), torch.autograd.grad(expected, inputs, dy), atol=tol, rtol=tol
+        )
+
+
 def _train_saved_lora_layer(layer, save_output, x, cos, sin, dys):
     with patch.dict(os.environ, {"HALO_MUSE_GLIMMER_SAVE_LORA_OUTPUT": "1" if save_output else "0"}):
         qkv = muse_glimmer._pack_lora_projections(layer.self_attn, ("q_proj", "k_proj", "v_proj"))
@@ -442,6 +558,9 @@ def _train_saved_lora_layer(layer, save_output, x, cos, sin, dys):
         patch.object(
             lora_addmm._PackedLoRALinearWithH, "apply", wraps=lora_addmm._PackedLoRALinearWithH.apply
         ) as with_h,
+        patch.object(
+            lora_addmm._PackedLoRALinearPhilox, "apply", wraps=lora_addmm._PackedLoRALinearPhilox.apply
+        ) as with_philox,
     ):
         for step, dy in enumerate(dys):
             torch.cuda.manual_seed(200 + step)
@@ -455,7 +574,14 @@ def _train_saved_lora_layer(layer, save_output, x, cos, sin, dys):
             losses.append(loss.detach())
             grads.append(step_grads)
     adapters = {name: p.detach().clone() for name, p in layer.named_parameters() if "lora_" in name}
-    return losses, grads, adapters, adds.count(gate_up.size(0)), adds.count(qkv.size(0)), with_h.call_count
+    return (
+        losses,
+        grads,
+        adapters,
+        adds.count(gate_up.size(0)),
+        adds.count(qkv.size(0)),
+        with_h.call_count + with_philox.call_count,
+    )
 
 
 def _saved_lora_output_checks(text, device, dropout_p):
@@ -493,7 +619,79 @@ def _saved_lora_output_checks(text, device, dropout_p):
         assert torch.equal(on[2][name].contiguous().view(torch.uint8), off[2][name].contiguous().view(torch.uint8))
     # One forward and one replay per step: the saved projection drops the replayed gate/up add.
     assert off[3:5] == (2 * len(dys), 2 * len(dys)) and on[3:5] == (len(dys), 2 * len(dys)), (off[3:5], on[3:5])
-    assert off[5] > 0 and on[5] > 0
+    assert (off[5] > 0 and on[5] > 0) if dropout_p else (off[5] == 0 and on[5] == 0)
+
+
+def _philox_lora_checks(device):
+    """Fused zero-memory Philox LoRA: step-1 w_b==0 bit-exact and checkpoint preserve_rng_state bit-exact."""
+    from peft import get_peft_model  # noqa: PLC0415
+
+    torch.manual_seed(42)
+    base = torch.nn.Sequential(torch.nn.Linear(4096, 6656, bias=False, device=device, dtype=torch.bfloat16))
+    base[0].weight.requires_grad_(False)
+    cfg = LoraConfig(r=64, lora_alpha=128, lora_dropout=0.05, target_modules=["0"], bias="none")
+    model = get_peft_model(base, cfg).to(device=device, dtype=torch.bfloat16)
+    lora_addmm.install_fast_peft_lora(model)
+    model.train()
+    x = torch.randn(1, 512, 4096, device=device, dtype=torch.bfloat16, requires_grad=True)
+    y = model(x)
+    assert type(y.grad_fn).__name__ == "_SingleLoRALinearPhiloxBackward"
+    y_base = F.linear(x, model.base_model.model[0].base_layer.weight)
+    torch.testing.assert_close(y, y_base, atol=0, rtol=0)
+    y.sum().backward()
+    assert x.grad is not None and torch.isfinite(x.grad).all()
+    with torch.no_grad():
+        for name, param in model.named_parameters():
+            if "lora_B" in name:
+                param.normal_(0, 0.02)
+    model.zero_grad()
+    x1 = torch.randn(1, 512, 4096, device=device, dtype=torch.bfloat16, requires_grad=True)
+    torch.manual_seed(123)
+    y_eager = model(x1)
+    y_eager.square().mean().backward()
+    gx_e = x1.grad.clone()
+    gwa_e = next(p.grad.clone() for n, p in model.named_parameters() if "lora_A" in n)
+    gwb_e = next(p.grad.clone() for n, p in model.named_parameters() if "lora_B" in n)
+    model.zero_grad()
+    x2 = x1.detach().clone().requires_grad_(True)
+    torch.manual_seed(123)
+    y_ckpt = checkpoint(model, x2, use_reentrant=False, preserve_rng_state=True)
+    y_ckpt.square().mean().backward()
+    torch.testing.assert_close(y_eager, y_ckpt, atol=0, rtol=0)
+    torch.testing.assert_close(gx_e, x2.grad, atol=0, rtol=0)
+    torch.testing.assert_close(
+        gwa_e, next(p.grad for n, p in model.named_parameters() if "lora_A" in n), atol=0, rtol=0
+    )
+    torch.testing.assert_close(
+        gwb_e, next(p.grad for n, p in model.named_parameters() if "lora_B" in n), atol=0, rtol=0
+    )
+
+
+def _tensor_offload_checks(device):
+    """TensorOffloader bypass and SAC round-trips reproduce exact bits and recycle pinned slots."""
+    offloader = TensorOffloader(device)
+    try:
+        weight = torch.randn((512, 512), device=device, dtype=torch.bfloat16)
+        excluded = frozenset({weight.untyped_storage().data_ptr()})
+        x = torch.randn((2, 512, 512), device=device, dtype=torch.bfloat16)
+        x_ref = x.detach().clone().requires_grad_(True)
+        y_ref = (x_ref @ weight).square().sum()
+        y_ref.backward()
+
+        batch = offloader.prepare(
+            min_bytes=1024, max_layers=2, max_bytes_per_layer=16 * 1024**2, excluded_storage_ptrs=excluded
+        )
+        assert batch is not None
+        x_off = x.detach().clone().requires_grad_(True)
+        with batch.bypass_hooks(0):
+            y_off = (x_off @ weight).square().sum()
+        assert batch.total_offloaded_bytes >= x.nbytes
+        batch.prefetch_layer(0)
+        y_off.backward()
+        torch.testing.assert_close(y_off, y_ref, atol=0, rtol=0)
+        torch.testing.assert_close(x_off.grad, x_ref.grad, atol=0, rtol=0)
+    finally:
+        offloader.close()
 
 
 @gpu_test_main(exact_world_size=1, partial_state=False, prefix="muse_glimmer_fused_ops")
@@ -514,6 +712,7 @@ def run(_ctx):
     _mlp_checks(layer, stock_mlp, device)
     for adapter_dtype in (torch.float32, torch.bfloat16):
         _lora_checks(layer.mlp.up_proj, stock_lora, device, adapter_dtype)
+    _packed_norm_checks(device)
     _packed_norm_rope_checks(device)
     _frozen_head_ce_checks(device)
     _gated_sigmoid_rounding_check(device)
@@ -521,22 +720,32 @@ def run(_ctx):
     _packed_glu_retained_checks(device)
     _packed_lora_warmup_and_frozen_h_checks(layer, device)
     _layer_bypass_warmup_check(device)
+    _offload_graph_checks(device)
     for dropout_p in (0.0, 0.05):
         _saved_lora_output_checks(text, device, dropout_p)
+    _philox_lora_checks(device)
+    _tensor_offload_checks(device)
     checks = dict.fromkeys(
         (
             "centered_norm",
             "rounded_swiglu",
             "lora_addmm",
+            "packed_norm",
             "packed_norm_rope",
             "frozen_head_ce",
             "gate_rounding",
             "retained_glu",
             "layer_bypass_warmup",
+            "offload",
             "saved_lora_output",
+            "philox_lora",
+            "tensor_offload",
         ),
         True,
     )
+    if torch.cuda.get_device_capability(device)[0] in (10, 12):
+        _fa4_replay_checks(device)
+        checks["fa4_replay"] = True
     return {"checks": checks}
 
 

@@ -7,7 +7,7 @@ import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
-from typing import TypeGuard, overload
+from typing import NamedTuple, TypeGuard, overload
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,14 @@ DEFAULT_FS_PROBE_TIMEOUT_SECONDS = 60
 
 # Per name, as some flags are read on every call.
 _warned_flags: set[str] = set()
+
+
+class MuseGlimmerOffloadSettings(NamedTuple):
+    min_tokens: int
+    long_tokens: int
+    short_keep_layers: int
+    long_keep_layers: int
+    host_reserve_bytes: int
 
 
 def _is_set(raw: str | None) -> TypeGuard[str]:
@@ -128,6 +136,17 @@ def selective_recompute_enabled() -> bool:
     return env_flag("HALO_SELECTIVE_RECOMPUTE", default=True)
 
 
+def muse_glimmer_offload_settings() -> MuseGlimmerOffloadSettings:
+    """Return the token cutoffs, GPU-resident layer counts, and host reserve."""
+    return MuseGlimmerOffloadSettings(
+        min_tokens=env_non_negative_int("HALO_MUSE_GLIMMER_OFFLOAD_MIN_TOKENS", 20 * 1024),
+        long_tokens=env_positive_int("HALO_MUSE_GLIMMER_OFFLOAD_LONG_TOKENS", 32 * 1024),
+        short_keep_layers=env_non_negative_int("HALO_MUSE_GLIMMER_OFFLOAD_SHORT_KEEP_LAYERS", 12),
+        long_keep_layers=env_non_negative_int("HALO_MUSE_GLIMMER_OFFLOAD_LONG_KEEP_LAYERS", 0),
+        host_reserve_bytes=env_non_negative_int("HALO_MUSE_GLIMMER_OFFLOAD_HOST_RESERVE_MIB", 16 * 1024) * 1024**2,
+    )
+
+
 def muse_glimmer_device_reserve_bytes() -> int:
     """Device bytes Muse Glimmer's checkpoint planner never budgets."""
     return env_non_negative_int("HALO_MUSE_GLIMMER_DEVICE_RESERVE_MIB", 4096) * 1024**2
@@ -229,5 +248,25 @@ def is_accelerate_launch() -> bool:
 
 
 def sft_row_split() -> bool:
-    """Split single-GPU multi-row Muse Glimmer SFT steps into 1-row forward+backward micro-chunks."""
+    """Split single-GPU multi-row Muse Glimmer SFT steps into smaller forward+backward micro-chunks."""
     return env_flag("HALO_SFT_ROW_SPLIT", True)
+
+
+def sft_row_split_target_tokens() -> int:
+    """Target tokens per split micro-chunk on single-GPU multi-row Muse Glimmer SFT batches."""
+    return env_positive_int("HALO_SFT_ROW_SPLIT_TARGET_TOKENS", 2048)
+
+
+def lora_fused_philox_dropout() -> bool:
+    """Fuse LoRA dropout with ``lora_A`` forward/backward via Philox PRNG (zero saved dropout VRAM)."""
+    return env_flag("HALO_LORA_FUSED_PHILOX_DROPOUT", True)
+
+
+def muse_glimmer_activation_offload() -> bool:
+    """Asynchronously offload large per-layer activations (``gate_up`` / ``swiglu_out``) to pinned host RAM."""
+    return env_flag("HALO_MUSE_GLIMMER_ACTIVATION_OFFLOAD", True)
+
+
+def muse_glimmer_rope_fa4_save() -> bool:
+    """Allow selective checkpointing to cache sliding-window RoPE FA4 forward outputs alongside NoPE FA4."""
+    return env_flag("HALO_MUSE_GLIMMER_ROPE_FA4_SAVE", True)

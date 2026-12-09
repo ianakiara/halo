@@ -1,6 +1,5 @@
 import copy
 from itertools import product
-from types import MethodType
 
 import pytest
 import torch
@@ -12,7 +11,7 @@ from torch.nn.modules.module import register_module_forward_hook
 from torch.utils._python_dispatch import TorchDispatchMode
 from torch.utils.checkpoint import checkpoint
 
-from halo.kernels.lora_addmm import _LoRAAddmm, lora_addmm, peft_lora_forward
+from halo.kernels.lora_addmm import _LoRAAddmm, install_fast_peft_lora, lora_addmm
 
 
 class _ScaleProbe(TorchDispatchMode):
@@ -180,8 +179,8 @@ def test_installed_peft_preserves_dropout_and_checkpoint_gradients(eligible_devi
     reference = copy.deepcopy(layer)
     state = copy.deepcopy(layer.state_dict())
     parameters = {name: (p, p._version) for name, p in layer.named_parameters()}
-    layer.lora_addmm_enabled = True
-    layer.forward = MethodType(peft_lora_forward, layer)
+    install_fast_peft_lora(layer)
+    install_fast_peft_lora(layer)
     x = torch.randn(2, 3, 8)
     grad = torch.randn(2, 3, 12)
 

@@ -1,21 +1,58 @@
 """CUDA parity for the fused grouped-query rotary embedding and residual norm."""
 
 import copy
-from types import MethodType
 
 import torch
 from peft import LoraConfig
 from peft.tuners.lora.layer import Linear as LoraLinear
 from torch import nn
 from torch.utils._python_dispatch import TorchDispatchMode
+from transformers.models.muse_glimmer import modeling_muse_glimmer as hf
 
 from halo.kernels.centered_rmsnorm import fused_centered_rmsnorm, fused_residual_centered_rmsnorm
-from halo.kernels.lora_addmm import lora_addmm, peft_lora_forward
+from halo.kernels.fused_rope import fused_rotary_pos_emb
+from halo.kernels.lora_addmm import install_fast_peft_lora, lora_addmm
 from tests.common.harness import gpu_test_main
 
 
 def _assert_exact(actual, expected):
     torch.testing.assert_close(actual, expected, atol=0, rtol=0, equal_nan=True)
+
+
+def _check_rotary(device, dtype, axis, width, table_batch, *, seq=9, upcast=False):
+    rng = torch.Generator(device=device).manual_seed(37)
+
+    def draw(shape, dtype=dtype):
+        return torch.randn(shape, device=device, dtype=dtype, generator=rng)
+
+    q = draw((4, seq, 32, 256))[::2, :, :, ::2]
+    k = draw((2, 2 * seq, 2, 128))[:, ::2]
+    if axis == 1:
+        q, k = q.transpose(1, 2), k.transpose(1, 2)
+    table_dtype = torch.float32 if upcast else dtype
+    cos = draw((table_batch, seq, 2 * width), table_dtype)[..., ::2]
+    sin = draw((table_batch, seq, width), table_dtype)
+    if seq:
+        q[0, 0, 0, 0] = float("nan")
+        sin[0, 1, width // 2] = float("nan")
+    q.requires_grad_()
+    k.requires_grad_()
+
+    actual = fused_rotary_pos_emb(q, k, cos, sin, unsqueeze_dim=axis)
+    stock = hf.apply_rotary_pos_emb(q[..., :width], k[..., :width], cos, sin, unsqueeze_dim=axis)
+    expected = tuple(torch.cat((y, x[..., width:]), dim=-1) for y, x in zip(stock, (q, k), strict=True))
+    _assert_exact(actual, expected)
+    if seq:
+        assert actual[0].grad_fn is actual[1].grad_fn
+        assert actual[0][0, 0, 0, 0].isnan() and actual[0][0, 0, 0, width // 2].isnan()
+    upstream = tuple(draw(y.shape, y.dtype) for y in actual)
+    actual_grad = torch.autograd.grad(actual, (q, k), upstream, retain_graph=True)
+    expect_grad = torch.autograd.grad(expected, (q, k), upstream, retain_graph=True)
+    _assert_exact(actual_grad, expect_grad)
+    if seq:
+        dk, dq = torch.autograd.grad(actual[1], (k, q), upstream[1], allow_unused=True)
+        assert dq is None
+        _assert_exact(dk, expect_grad[1])
 
 
 def _check_residual_norm(device, dtype, width, trainable):
@@ -121,8 +158,7 @@ def _check_lora_addmm(device, dtype):
     config = LoraConfig(lora_dropout=0.0, init_lora_weights=False)
     layer = LoraLinear(base, "default", config, r=64, lora_alpha=128).to(device=device, dtype=dtype)
     reference = copy.deepcopy(layer)
-    layer.lora_addmm_enabled = True
-    layer.forward = MethodType(peft_lora_forward, layer)
+    install_fast_peft_lora(layer)
     x = torch.randn((2, 16, 256), device=device, dtype=dtype, generator=rng)
     grad = torch.randn((2, 16, 512), device=device, dtype=dtype, generator=rng)
     x_ref, x_opt = x.detach().requires_grad_(), x.detach().requires_grad_()
@@ -141,12 +177,16 @@ def _check_lora_addmm(device, dtype):
 def run(_ctx):
     device = torch.device("cuda", torch.cuda.current_device())
     for dtype in (torch.bfloat16, torch.float16, torch.float32):
+        for axis in (1, 2):
+            _check_rotary(device, dtype, axis, 128, 2)
+            _check_rotary(device, dtype, axis, 96, 1, upcast=True)
+            _check_rotary(device, dtype, axis, 128, 1, seq=0)
         for width in (128, 6656):
             for trainable in (False, True):
                 _check_residual_norm(device, dtype, width, trainable)
         _check_lora_backward_scale(device, dtype)
         _check_lora_addmm(device, dtype)
-    return {"checks": {"residual_norm": True, "lora_addmm": True}}
+    return {"checks": {"rotary": True, "residual_norm": True, "lora_addmm": True}}
 
 
 if __name__ == "__main__":

@@ -10,8 +10,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from halo.entrypoints.muse_glimmer_sft import _muse_row_split_skip_reason, _warn_once_row_split_skip
 from halo.env import env_pinned, sft_row_split
-from scripts.training.sft import _muse_row_split_skip_reason, _warn_once_row_split_skip
 
 
 def test_sft_row_split_env_flag() -> None:
@@ -114,7 +114,7 @@ def test_sft_row_split_skip_reason_reports_uneligible_batches() -> None:
 def test_sft_row_split_warns_once_when_row_has_no_valid_labels(caplog) -> None:
     trainer = SimpleNamespace(_warned_row_split_skip=False)
     labels = torch.tensor([[1, 2, 3, 4], [-100, -100, -100, -100]])
-    with caplog.at_level(logging.WARNING, logger="scripts.training.sft"):
+    with caplog.at_level(logging.WARNING, logger="halo.entrypoints.muse_glimmer_sft"):
         for _ in range(2):
             row_valid = (labels[:, 1:] != -100).sum(dim=1)
             if not bool((row_valid > 0).all().item()):

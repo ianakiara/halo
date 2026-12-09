@@ -22,6 +22,7 @@ from trl import SFTConfig
 from halo.configs.script_arguments import ModelArguments
 from halo.configs.sft import SFTScriptArguments
 from halo.entrypoints.data_setup import apply_vision_options, prepare_raw_vlm_split
+from halo.entrypoints.muse_glimmer_sft import MuseGlimmerSFTTrainer
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.finalization import finalize_loaded_model
 from halo.model_loading.model_preparation import apply_family_patches
@@ -29,7 +30,6 @@ from halo.model_loading.parallel.peft_setup import build_peft_config
 from halo.models.families import muse_glimmer
 from halo.models.introspection.module_tree import media_module_names
 from halo.trainers.metrics.world_metrics import WorldMetrics
-from scripts.training.sft import MuseGlimmerSFTTrainer
 from tests.common.repo import REPO_ROOT
 from tests.common.tiny_models import TINY_DENSE_FAMILIES, tiny_family_model
 from tests.common.tiny_processors import tiny_processor
@@ -445,7 +445,7 @@ def test_text_only_lora_parks_the_frozen_media_weights_until_media_needs_them(fr
     assert moves == [({id(p) for p in params}, torch.device("cpu"))]
     assert muse_glimmer._parked_vision.get(base) is planner and len(tower._forward_pre_hooks) == 1
     monkeypatch.setattr(torch.cuda, "memory_allocated", lambda _device: 0)
-    planner._baselines["calibrated"] = (0, 0)
+    planner._baselines[("calibrated", 0)] = (0, 0)
     ids = torch.zeros((1, 4), dtype=torch.long)
     with planner.for_batch({"input_ids": ids}, 0):
         pass
@@ -579,7 +579,7 @@ def test_without_a_selective_plan_the_callback_still_parks_and_plans_nothing(fro
     layers = tuple(base.model.language_model.layers)
     device, moves = torch.device("cuda:0"), []
     monkeypatch.setattr(muse_glimmer, "_move_parameters", lambda ps, to: moves.append(to))
-    # Checkpointing off or reentrant: configure builds no tier, so the callback only parks.
+    # Checkpointing off, reentrant or offloaded: configure builds no tier, so the callback only parks.
     callback = muse_glimmer._recompute_callback(layers, [], device, vision)
     assert callback is not None and not callback._plan
     assert muse_glimmer._recompute_callback(layers, [], device, None) is None
@@ -587,6 +587,10 @@ def test_without_a_selective_plan_the_callback_still_parks_and_plans_nothing(fro
     assert muse_glimmer._recompute_callback(layers, [], device, vision) is None
     monkeypatch.delenv("HALO_MUSE_GLIMMER_PARK_VISION")
 
+    def refuse(*args, **kwargs):
+        raise AssertionError("a callback with no plan prepared an offload")
+
+    monkeypatch.setattr(callback._offloader, "prepare", refuse)
     callback.on_train_begin(None, SimpleNamespace(global_step=0), None)
     with callback.for_batch({"input_ids": torch.zeros((1, 32 * 1024), dtype=torch.long)}, 0):
         assert callback._vision_hook is not None and callback._selected == (0, {})

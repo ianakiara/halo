@@ -2,11 +2,7 @@
 """Distributed SFT (text or VLM): the model class follows the checkpoint, the data path the run."""
 
 import logging
-from contextlib import nullcontext
 
-import torch
-from peft import PeftModel
-from transformers.models.muse_glimmer.modeling_muse_glimmer import MuseGlimmerForConditionalGeneration
 from trl import SFTConfig
 
 from halo.callbacks.generate_examples import GenerateExamplesCallback
@@ -58,6 +54,7 @@ from halo.entrypoints.model_setup import (
     log_model_info,
     plan_row_attention,
 )
+from halo.entrypoints.muse_glimmer_sft import resolve_sft_trainer_cls
 from halo.entrypoints.script import (
     configure_balancing_and_build_callbacks,
     distributed_trainer_kwargs,
@@ -66,8 +63,6 @@ from halo.entrypoints.script import (
     run_trainer,
     with_distributed_teardown,
 )
-from halo.env import sft_row_split
-from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.dtype import resolve_quantization_config, resolve_training_dtype
 from halo.model_loading.parallel.loader import resolve_policy_attn_implementation
 from halo.model_loading.parallel.model_source import probe_checkpoint
@@ -81,14 +76,6 @@ from halo.models.attention.tree import (
     resolve_tree_full_form,
     resolve_tree_plan_options,
 )
-from halo.models.attention.tree_plan import TREE_ATTENTION_KEY
-from halo.models.families.muse_glimmer import (
-    MuseGlimmerLoss,
-    configure_muse_glimmer_lora,
-    find_frozen_muse_glimmer,
-    muse_glimmer_loss_forward,
-)
-from halo.models.kernel_warmups import warm_registered_kernels
 from halo.runtime.collectives import barrier
 from halo.runtime.consensus import agree_probe_across_ranks
 from halo.runtime.ranks import is_global_main_process
@@ -102,212 +89,6 @@ from halo.trainers.sft_rules import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-def _warn_once_row_split_skip(trainer, skip_reason: str) -> None:
-    if not getattr(trainer, "_warned_row_split_skip", False):
-        trainer._warned_row_split_skip = True
-        logger.warning(f"Skipping Muse Glimmer single-row split ({skip_reason}); running unsplit batch.")
-
-
-def _muse_row_split_skip_reason(
-    trainer,
-    inputs: dict,
-    labels: torch.Tensor | None,
-    num_items_in_batch,
-    *,
-    return_outputs: bool,
-    tree_plan,
-) -> str | None:
-    """Return why a multi-row Muse Glimmer training step cannot row-split, or ``None`` when eligible."""
-    if return_outputs:
-        return "return_outputs is True"
-    if trainer.label_smoother is not None:
-        return "label_smoother is active"
-    if trainer.compute_loss_func is not None:
-        return "custom compute_loss_func is set"
-    if tree_plan is not None:
-        return "tree attention is active"
-    if not trainer.is_in_train:
-        return "not in training loop"
-    if trainer.accelerator.num_processes != 1:
-        return f"multi-process run ({trainer.accelerator.num_processes} processes)"
-    if trainer.accelerator.scaler is not None:
-        return "GradScaler is active"
-    if trainer.is_deepspeed_enabled:
-        return "DeepSpeed is enabled"
-    if trainer.aux_loss_enabled:
-        return "router aux_loss is enabled"
-    if trainer.current_gradient_accumulation_steps != 1 and num_items_in_batch is None:
-        return "gradient accumulation without num_items_in_batch"
-    ids = inputs.get("input_ids")
-    if not torch.is_tensor(labels) or labels.shape != ids.shape:
-        return "labels missing or shape mismatch"
-    if "cu_seq_lens_q" in inputs or "cu_seq_lens_k" in inputs:
-        return "packed varlen cu_seq_lens present"
-    if any(
-        inputs.get(k) is not None for k in ("pixel_values", "pixel_values_videos", "image_grid_thw", "video_grid_thw")
-    ):
-        return "multimodal vision inputs present"
-    return None
-
-
-@torch.no_grad()
-def _record_fused_loss_metrics(trainer, outputs, labels) -> None:
-    """The two fractions the base trainer's loss metrics cannot read off the fused frozen-head loss, which returns
-    correct-token and entropy sums in place of logits."""
-    if isinstance(outputs, MuseGlimmerLoss):
-        metrics = trainer._loss_metrics["train" if trainer.model.training else "eval"]
-        tokens = labels[:, 1:].ne(LABEL_IGNORE_INDEX).sum()
-        metrics.fraction("mean_token_accuracy", outputs.correct_tokens, tokens)
-        metrics.fraction("entropy", outputs.entropy_sum, tokens)
-
-
-class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
-    """``DistributedSFTTrainer`` for a single-GPU LoRA run on a frozen Muse Glimmer: the selective-recompute planner with
-    its packed projections, the fused frozen-head loss with its kernel warm-ups, and the single-row split of a multi-row
-    micro-batch. Each gate is checked once in ``__init__`` and a run that fails one trains as the base trainer does."""
-
-    _use_muse_glimmer_loss = False
-    _muse_glimmer_recompute = None
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.parallelism_config.world_size == self.args.n_gpu == 1 and not self.args.torch_compile:
-            gc_kwargs = self.args.gradient_checkpointing_kwargs or {}
-            self._muse_glimmer_recompute = configure_muse_glimmer_lora(
-                self.model,
-                gradient_checkpointing=self.args.gradient_checkpointing
-                and not gc_kwargs.get("use_reentrant")
-                and not gc_kwargs.get("offload"),
-            )
-            if self._muse_glimmer_recompute is not None:
-                self.add_callback(self._muse_glimmer_recompute)
-
-        self._use_muse_glimmer_loss = (
-            self.parallelism_config.world_size == self.args.n_gpu == 1
-            and self.args.bf16
-            and not self.args.use_liger_kernel
-            and self.args.loss_type == "nll"
-            and not (self.args.packing or self.args.padding_free or self.aux_loss_enabled or self.LOSS_READS_LOGITS)
-            and self.compute_metrics is None
-            and self.preprocess_logits_for_metrics is None
-            and find_frozen_muse_glimmer(self.model) is not None
-        )
-        if self._use_muse_glimmer_loss:
-            warm_registered_kernels(self.model)
-
-    def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
-        recompute = self._muse_glimmer_recompute
-        if recompute is None and not self._use_muse_glimmer_loss:
-            return super().compute_loss(
-                model, inputs, return_outputs=return_outputs, num_items_in_batch=num_items_in_batch
-            )
-        # The planner and the fused loss read the inputs as the base ``compute_loss`` hands them on (``use_cache`` off, no
-        # ``_prediction_loss_only``): ``for_batch`` keys its rope cache on ``use_cache`` and the loss gate refuses extra keys.
-        prepared = {**{k: v for k, v in inputs.items() if k != "_prediction_loss_only"}, "use_cache": False}
-        tree_plan = prepared.get(TREE_ATTENTION_KEY)
-        labels = prepared.get("labels")
-        muse_loss = nullcontext()
-        unit_grad_out = False
-        if (
-            self._use_muse_glimmer_loss
-            and not return_outputs
-            and self.label_smoother is None
-            and self.compute_loss_func is None
-        ):
-            # Muse Glimmer opts out of token counts, so a one-microbatch window also qualifies.
-            unit_grad_out = (
-                self.is_in_train
-                and self.accelerator.num_processes == 1
-                and self.accelerator.scaler is None
-                and not self.is_deepspeed_enabled
-                and (
-                    self.current_gradient_accumulation_steps == 1
-                    or (
-                        self.loss_is_scaled_for_ga is not False
-                        and self.model_accepts_loss_kwargs
-                        and num_items_in_batch is not None
-                    )
-                )
-            )
-            muse_loss = muse_glimmer_loss_forward(
-                model,
-                prepared,
-                num_items_in_batch,
-                model_accepts_loss_kwargs=self.model_accepts_loss_kwargs,
-                unit_grad_out=unit_grad_out,
-            )
-        ids = prepared.get("input_ids")
-        if (
-            self._use_muse_glimmer_loss
-            and recompute is not None
-            and model.training
-            and torch.is_tensor(ids)
-            and ids.ndim == 2
-            and ids.shape[0] > 1
-            and sft_row_split()
-        ):
-            skip_reason = _muse_row_split_skip_reason(
-                self, prepared, labels, num_items_in_batch, return_outputs=return_outputs, tree_plan=tree_plan
-            )
-            if skip_reason is None:
-                row_valid = (labels[:, 1:] != LABEL_IGNORE_INDEX).sum(dim=1)
-                total_valid = (
-                    int(row_valid.sum().item())
-                    if num_items_in_batch is None
-                    else int(num_items_in_batch.item() if torch.is_tensor(num_items_in_batch) else num_items_in_batch)
-                )
-                if total_valid > 0 and bool((row_valid > 0).all().item()):
-                    return self._split_rows_loss(model, prepared, recompute, total_valid, unit_grad_out)
-                skip_reason = "a row has zero valid labels"
-            _warn_once_row_split_skip(self, skip_reason)
-        with (
-            recompute.for_batch(prepared, self.state.global_step)
-            if recompute is not None and model.training
-            else nullcontext(),
-            muse_loss,
-        ):
-            loss, outputs = super().compute_loss(
-                model, inputs, return_outputs=True, num_items_in_batch=num_items_in_batch
-            )
-        _record_fused_loss_metrics(self, outputs, labels)
-        return (loss, outputs) if return_outputs else loss
-
-    def _split_rows_loss(self, model, prepared, recompute, total_valid: int, unit_grad_out: bool):
-        """Run a multi-row micro-batch one row at a time, each row's loss over the whole batch's valid tokens: every
-        row but the last is back-propagated here so its graph is freed, and the last row's loss plus the detached
-        sum of the others goes back for the trainer's own backward."""
-        bsz = prepared["input_ids"].shape[0]
-        detached_sum = None
-        for row_idx in range(bsz):
-            chunk = {
-                k: v[row_idx : row_idx + 1] if torch.is_tensor(v) and v.ndim >= 1 and v.shape[0] == bsz else v
-                for k, v in prepared.items()
-            }
-            chunk_muse_loss = muse_glimmer_loss_forward(
-                model,
-                chunk,
-                None,
-                model_accepts_loss_kwargs=self.model_accepts_loss_kwargs,
-                unit_grad_out=unit_grad_out,
-                fixed_num_items_in_batch=total_valid,
-            )
-            with recompute.for_batch(chunk, self.state.global_step), chunk_muse_loss:
-                chunk_loss, chunk_outputs = super().compute_loss(
-                    model, chunk, return_outputs=True, num_items_in_batch=None
-                )
-            _record_fused_loss_metrics(self, chunk_outputs, chunk["labels"])
-            if row_idx < bsz - 1:
-                self.accelerator.backward(chunk_loss)
-                detached_sum = chunk_loss.detach() if detached_sum is None else detached_sum + chunk_loss.detach()
-        return chunk_loss + detached_sum
-
-
-def _holds_muse_glimmer(model) -> bool:
-    return (
-        type(model.get_base_model() if isinstance(model, PeftModel) else model) is MuseGlimmerForConditionalGeneration
-    )
 
 
 def _reject_empty_split(dataset, split: str, max_length: int) -> None:
@@ -743,7 +524,7 @@ def main():
 
     barrier()
 
-    trainer_cls = MuseGlimmerSFTTrainer if _holds_muse_glimmer(model) else DistributedSFTTrainer
+    trainer_cls = resolve_sft_trainer_cls(model, DistributedSFTTrainer)
     trainer = trainer_cls(
         model=model,
         args=sft_config,

@@ -1,48 +1,76 @@
 schema: 1
 track: "opt-meta"
 partner_tracks: []
-title: "Single-GPU Muse-Glimmer-30B LoRA SFT (Route D): Selective-Recompute Planner, Packed Frozen Projections, Fused Decoder Kernels, and 1-Row SFT Split (1.6956x Step-Time)"
-description: "Speeds up single-GPU LoRA SFT of meta-models/Muse-Glimmer-30B on text rows with zero edits to halo/trainers/sft.py. (1) Selective-recompute planner (halo/models/selective_recompute.py, halo/models/families/muse_glimmer.py): profiles peak memory under full checkpointing on the first two steps of each shape, budgets against device memory minus reserve, buys layer bypass and selective saves of frozen projection outputs, and adjusts if a step exceeds its plan; parks the frozen vision tower/adapter/projector and frozen input embedding on host during text-only steps. (2) Packed frozen Q/K/V and gate/up projections per layer with a LoRA addmm epilogue (halo/kernels/lora_addmm.py), plus direct FlashAttention-4 on whole unpadded rows (varlen rows take the stock path). (3) Fused decoder kernels: centered RMSNorm with residual add (halo/kernels/centered_rmsnorm.py), fused weightless RMSNorm and RoPE (halo/kernels/fused_rope.py), fused sigmoid output gate (halo/kernels/gated_sigmoid.py), SwiGLU rounding SiLU like eager (halo/kernels/rounded_swiglu.py), fused frozen-BF16 softcap cross-entropy head loss (halo/kernels/fused_softcap_ce.py), and multi-tensor bf16 AdamW launch on SM120 (halo/optimizers/adamw_bf16.py). (4) Route D single-GPU Muse Glimmer SFT subclass in scripts/training/sft.py adding 1-row forward+backward micro-chunking (HALO_SFT_ROW_SPLIT) and pre-step kernel warm-up. Measured on muse-glimmer-30b-sft-lora-1gpu (base db5cca3f2f529557a50dc9c76d116469dfbbdb32): 1352.8 -> 2293.8 tokens/s/GPU (1.6956x, +69.56%, all 7 checks ok on every repeat (finite_loss, batch_digests, order, data, step1_loss, loss_band, loss_mean))."
+title: "Single-GPU Muse-Glimmer-30B LoRA SFT (opt-meta v2): Selective-Recompute Planner, Packed Frozen Projections with Fused Philox LoRA Dropout, Direct FlashAttention-4, Fused Decoder Kernels, Long-Row Activation Offload, and Row-Split SFT (2.1113x Step-Time)"
+description: "Speeds up single-GPU LoRA SFT of meta-models/Muse-Glimmer-30B on text rows with zero edits to halo/trainers/sft.py. (1) Selective-recompute planner (halo/models/selective_recompute.py, halo/models/families/muse_glimmer.py): measures a stock step under full checkpointing for each batch (or row-split chunk) shape and offload residency and plans once that measurement exists and the run's first two optimizer steps are done; budgets against device memory minus reserve, buys layer bypass and selective saves of frozen projection outputs and of FlashAttention-4 forward outputs (NoPE and sliding-window RoPE layers), and adjusts if a step exceeds its plan; during text-only steps parks the frozen vision tower/adapter/projector in host memory and the frozen input embedding in pinned host memory, and an image or video batch restores the vision weights and clears the measurements. (2) Packed frozen Q/K/V and gate/up projections per layer with a LoRA addmm epilogue (halo/kernels/lora_addmm.py) and fused Philox LoRA dropout (halo/kernels/lora_philox.py), which regenerates dropout masks from a counter-based RNG instead of saving them and fuses dropout with lora_A forward and backward for up to 3 adapters sharing an input. (3) Direct FlashAttention-4 with the fused sigmoid gate on the packed Q/K/V projections, for rows without an attention mask, whole or with supplied sequence lengths (halo/models/attention/fa4_entry_points.py). (4) Activation offload (halo/models/activation_offload.py, halo/models/families/muse_glimmer.py): two policies move activations asynchronously to pinned host RAM, checkpoint-boundary offload on steps of 20,480 tokens or more and tensor offload (gate_up and swiglu_out on bypassed layers from 2,049 to 4,096 tokens when the GPU budget alone would force recompute; gate_up from 8,192 tokens within host capacity and the staging budget). (5) Fused decoder and optimizer kernels: centered RMSNorm with residual add (halo/kernels/centered_rmsnorm.py), fused weightless RMSNorm and RoPE (halo/kernels/fused_rope.py), fused sigmoid output gate (halo/kernels/gated_sigmoid.py), SwiGLU rounding SiLU like eager (halo/kernels/rounded_swiglu.py), fused frozen-BF16 softcap cross-entropy head loss (halo/kernels/fused_softcap_ce.py), and a multi-tensor bf16 AdamW launch (SM100, SM103 and SM120) with a single-launch gradient L2 norm (halo/optimizers/adamw_bf16.py). (6) Muse Glimmer SFT trainer subclass (halo/entrypoints/muse_glimmer_sft.py, chosen by a 3-line hook in scripts/training/sft.py) that splits multi-row steps into forward+backward micro-chunks targeting 2,048 tokens, at least one whole row per chunk (HALO_SFT_ROW_SPLIT) and, when its fused head loss is on, warms the registered kernels on small synthetic inputs at trainer start. Measured on muse-glimmer-30b-sft-lora-1gpu (base db5cca3f2f529557a50dc9c76d116469dfbbdb32): 1371.5 -> 2895.7 tokens/s/GPU (2.1113x, +111.13%, all 7 checks passed at each of the 7 paired points (finite_loss, batch_digests, order, data, step1_loss, loss_band, loss_mean))."
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 run:
   command: "python scripts/benchmarks/reference/compare.py measure muse-glimmer-30b-sft-lora-1gpu --point 2048x1"
   config: "scripts/benchmarks/reference/configs/muse-glimmer-30b-sft-lora-1gpu.yaml"
   gpus: 1
   hardware: "RTX 6000 PRO"
-  minutes: 3
+  minutes: 16
 result:
-  metric: "tokens per second per GPU, geometric mean over the reference row's points"
-  unit: "tokens/s/GPU"
-  seed: 42
+  metric: tokens per second per GPU, geometric mean over the reference row's points
+  unit: tokens/s/GPU
   repeats: 3
-  baseline: 1352.8
-  value: 2293.8
-  conditions: "reference row muse-glimmer-30b-sft-lora-1gpu (scripts/benchmarks/reference/rows.yaml), 25 steps, one discarded warm-up launch per side, 3 interleaved repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 1.6956 (+69.56%): the geometric mean of the speedups of the 7 points both sides fit, a point within noise counted as 1.0 (none). Not measured: seq 16k, batch 1 does not fit on the base; seq 16k, largest batch that fits (1) does not fit on the base; seq 32k, batch 1 does not fit on the base; seq 32k, largest batch that fits (1) does not fit on the base. Checks passed on every repeat: finite_loss, batch_digests, order, data, step1_loss, loss_band, loss_mean. Peak allocated GiB, base/head: seq 1k, batch 1 61.0/58.8; seq 1k, largest batch that fits (8) 84.7/69.6; seq 2k, batch 1 64.4/65.8; seq 2k, largest batch that fits (5) 91.5/78.2; seq 4k, batch 1 71.2/80.0; seq 4k, largest batch that fits (2) 84.7/83.4; seq 8k, batch 1 84.7/87.5; seq 8k, largest batch that fits (1) 84.7/87.5; seq 16k, batch 1 -/78.1; seq 16k, largest batch that fits (1) -/78.1; seq 32k, batch 1 -/86.0; seq 32k, largest batch that fits (1) -/86.0. Median seconds from launch to the end of step 1, base/head: seq 1k, batch 1 40.1/41.7; seq 1k, largest batch that fits (8) 179.3/180.2; seq 2k, batch 1 38.9/41.8; seq 2k, largest batch that fits (5) 46.8/45.7; seq 4k, batch 1 44.2/42.5; seq 4k, largest batch that fits (2) 45.3/44.6; seq 8k, batch 1 46.0/46.1; seq 8k, largest batch that fits (1) 46.0/46.1; seq 16k, batch 1 -/174.0; seq 16k, largest batch that fits (1) -/174.0; seq 32k, batch 1 -/63.0; seq 32k, largest batch that fits (1) -/63.0. Median seconds from launch to the start of the measured window, base/head: seq 1k, batch 1 43.0/44.4; seq 1k, largest batch that fits (8) 203.3/193.4; seq 2k, batch 1 44.4/45.3; seq 2k, largest batch that fits (5) 77.9/62.3; seq 4k, batch 1 56.4/49.6; seq 4k, largest batch that fits (2) 69.9/58.3; seq 8k, batch 1 71.1/62.4; seq 8k, largest batch that fits (1) 71.1/62.4; seq 16k, batch 1 -/211.3; seq 16k, largest batch that fits (1) -/211.3; seq 32k, batch 1 -/149.0; seq 32k, largest batch that fits (1) -/149.0. Step-1 gradient norm, the base's median and range and the head's median, printed and not judged: seq 1k, batch 1 2.3 (2.3 to 2.3)/2.3; seq 1k, largest batch that fits (8) 1.4 (1.4 to 1.4)/1.3; seq 2k, batch 1 1.9 (1.9 to 1.9)/1.9; seq 2k, largest batch that fits (5) 1.1 (1.1 to 1.1)/1.1; seq 4k, batch 1 1.2 (1.2 to 1.2)/1.2; seq 4k, largest batch that fits (2) 1.1 (1.1 to 1.1)/1.1; seq 8k, batch 1 1.0 (1.0 to 1.0)/1.0; seq 8k, largest batch that fits (1) 1.0 (1.0 to 1.0)/1.0; seq 16k, batch 1 - (- to -)/1.0; seq 16k, largest batch that fits (1) - (- to -)/1.0; seq 32k, batch 1 - (- to -)/1.0; seq 32k, largest batch that fits (1) - (- to -)/1.0. The update record, printed and not judged: the fewest parameters an optimizer step ran over while they held a gradient, base/head, and whether every repeat's optimizer steps matched the first base repeat's: seq 1k, batch 1 728/728, as the first base repeat; seq 1k, largest batch that fits (8) 728/728, as the first base repeat; seq 2k, batch 1 728/728, as the first base repeat; seq 2k, largest batch that fits (5) 728/728, as the first base repeat; seq 4k, batch 1 728/728, as the first base repeat; seq 4k, largest batch that fits (2) 728/728, as the first base repeat; seq 8k, batch 1 728/728, as the first base repeat; seq 8k, largest batch that fits (1) 728/728, as the first base repeat."
+  seed: 42
+  baseline: 1371.5
+  value: 2895.7
+  conditions: 'reference row muse-glimmer-30b-sft-lora-1gpu (scripts/benchmarks/reference/rows.yaml), 25 steps, one discarded
+    warm-up launch per side, 3 interleaved repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 2.1113 (+111.13%):
+    the geometric mean of the speedups of the 7 points both sides fit, a point within noise counted as 1.0 (none). Not measured:
+    seq 16k, batch 1 does not fit on the base; seq 16k, largest batch that fits (1) does not fit on the base; seq 32k, batch
+    1 does not fit on the base; seq 32k, largest batch that fits (1) does not fit on the base. Checks passed on every repeat:
+    finite_loss, batch_digests, order, data, step1_loss, loss_band, loss_mean. Peak allocated GiB, base/head: seq 1k, batch
+    1 61.0/64.0; seq 1k, largest batch that fits (8) 84.7/77.0; seq 2k, batch 1 64.4/76.3; seq 2k, largest batch that fits
+    (5) 91.5/77.0; seq 4k, batch 1 71.2/79.5; seq 4k, largest batch that fits (2) 84.7/79.1; seq 8k, batch 1 84.7/85.8; seq
+    8k, largest batch that fits (1) 84.7/85.8; seq 16k, batch 1 -/78.2; seq 16k, largest batch that fits (1) -/78.2; seq 32k,
+    batch 1 -/77.3; seq 32k, largest batch that fits (1) -/77.3. Median seconds from launch to the end of step 1, base/head:
+    seq 1k, batch 1 22.2/21.7; seq 1k, largest batch that fits (8) 27.7/25.2; seq 2k, batch 1 23.1/22.1; seq 2k, largest batch
+    that fits (5) 29.7/26.9; seq 4k, batch 1 25.3/24.6; seq 4k, largest batch that fits (2) 28.3/26.0; seq 8k, batch 1 27.6/25.2;
+    seq 8k, largest batch that fits (1) 27.6/25.2; seq 16k, batch 1 -/29.9; seq 16k, largest batch that fits (1) -/29.9; seq
+    32k, batch 1 -/45.4; seq 32k, largest batch that fits (1) -/45.4. Median seconds from launch to the start of the measured
+    window, base/head: seq 1k, batch 1 25.0/23.2; seq 1k, largest batch that fits (8) 51.7/37.3; seq 2k, batch 1 28.5/25.2;
+    seq 2k, largest batch that fits (5) 60.7/42.2; seq 4k, batch 1 37.4/37.6; seq 4k, largest batch that fits (2) 52.8/45.2;
+    seq 8k, batch 1 52.7/47.0; seq 8k, largest batch that fits (1) 52.7/47.0; seq 16k, batch 1 -/84.3; seq 16k, largest batch
+    that fits (1) -/84.3; seq 32k, batch 1 -/144.2; seq 32k, largest batch that fits (1) -/144.2. Step-1 gradient norm, the
+    base''s median and range and the head''s median, printed and not judged: seq 1k, batch 1 2.3 (2.3 to 2.3)/2.3; seq 1k,
+    largest batch that fits (8) 1.4 (1.4 to 1.4)/1.3; seq 2k, batch 1 1.9 (1.9 to 1.9)/1.9; seq 2k, largest batch that fits
+    (5) 1.1 (1.1 to 1.1)/1.1; seq 4k, batch 1 1.2 (1.2 to 1.2)/1.2; seq 4k, largest batch that fits (2) 1.1 (1.1 to 1.1)/1.1;
+    seq 8k, batch 1 1.0 (1.0 to 1.0)/1.0; seq 8k, largest batch that fits (1) 1.0 (1.0 to 1.0)/1.0; seq 16k, batch 1 - (-
+    to -)/1.0; seq 16k, largest batch that fits (1) - (- to -)/1.0; seq 32k, batch 1 - (- to -)/1.0; seq 32k, largest batch
+    that fits (1) - (- to -)/1.0. The update record, printed and not judged: the fewest parameters an optimizer step ran over
+    while they held a gradient, base/head, and whether every repeat''s optimizer steps matched the first base repeat''s: seq
+    1k, batch 1 728/728, as the first base repeat; seq 1k, largest batch that fits (8) 728/728, as the first base repeat;
+    seq 2k, batch 1 728/728, as the first base repeat; seq 2k, largest batch that fits (5) 728/728, as the first base repeat;
+    seq 4k, batch 1 728/728, as the first base repeat; seq 4k, largest batch that fits (2) 728/728, as the first base repeat;
+    seq 8k, batch 1 728/728, as the first base repeat; seq 8k, largest batch that fits (1) 728/728, as the first base repeat.'
   points:
-  - label: "seq 1k, batch 1"
-    baseline: 1357.9
-    value: 1395.7
-  - label: "seq 1k, largest batch that fits (8)"
-    baseline: 1355.0
-    value: 2821.6
-  - label: "seq 2k, batch 1"
-    baseline: 1488.8
-    value: 2455.1
-  - label: "seq 2k, largest batch that fits (5)"
-    baseline: 1314.6
-    value: 2707.0
-  - label: "seq 4k, batch 1"
-    baseline: 1339.3
-    value: 2414.9
-  - label: "seq 4k, largest batch that fits (2)"
-    baseline: 1326.1
-    value: 2555.3
-  - label: "seq 8k, batch 1"
-    baseline: 1296.4
-    value: 2068.7
-  - label: "seq 8k, largest batch that fits (1)"
-    baseline: 1296.4
-    value: 2068.7
+  - label: seq 1k, batch 1
+    baseline: 1433.8
+    value: 2867.7
+  - label: seq 1k, largest batch that fits (8)
+    baseline: 1361.3
+    value: 2992.4
+  - label: seq 2k, batch 1
+    baseline: 1511.7
+    value: 2933.3
+  - label: seq 2k, largest batch that fits (5)
+    baseline: 1321.8
+    value: 2940.6
+  - label: seq 4k, batch 1
+    baseline: 1347.7
+    value: 2904.8
+  - label: seq 4k, largest batch that fits (2)
+    baseline: 1332.9
+    value: 2911.5
+  - label: seq 8k, batch 1
+    baseline: 1303.1
+    value: 2727.2
+  - label: seq 8k, largest batch that fits (1)
+    baseline: 1303.1
+    value: 2727.2
 optimization:
   category: "sft-step-time"
   dataset: "HuggingFaceH4/ultrachat_200k"
@@ -82,8 +110,8 @@ agents:
   model: "Hydrogen 4"
 - name: Antigravity
   model: "Gemini Carbon 4"
-notes: "Measured on commit b00e468983fb2d13aaa62074eb0bd88d108824dd (pre-squash tree 84d27049c9ed9289b6ec2c82684cfef9ba2b4fa5; halo/ tree a29ee74e459f2652f667f68493a77bc1d7bc9940 and scripts/ tree 87ea906c1c21e74a826332f68506d3954c0fc096 byte-identical to b00e468983fb2d13aaa62074eb0bd88d108824dd; only competition/, results/, and the ragged varlen xfail in tests/gpu/kernels/test_muse_glimmer_fa4_sm120.py changed here). Head-only unlocked points (OOM on base): seq 16k batch 1 = 1730.4 tokens/s/GPU (78.1 GiB), seq 16k largest batch (1) = 1730.4 tokens/s/GPU (78.1 GiB), seq 32k batch 1 = 1485.5 tokens/s/GPU (86.0 GiB), seq 32k largest batch (1) = 1485.5 tokens/s/GPU (86.0 GiB). Before step 1 the head warms its fused kernels and packed projections for the row's shapes at load, and the planner checkpoints every eligible layer on the first two steps of each shape to measure peak memory; both run before the kit's measured window (steps 6-25), so time to step 1 is longer than base. Environment flags (defaults in halo/env.py and halo/models/families/muse_glimmer.py): HALO_SELECTIVE_RECOMPUTE (on), HALO_MUSE_GLIMMER_LAYER_BYPASS (on), HALO_MUSE_GLIMMER_DEVICE_RESERVE_MIB (4096), HALO_MUSE_GLIMMER_LONG_DEVICE_RESERVE_MIB (14336), HALO_MUSE_GLIMMER_PARK_EMBEDDING (on), HALO_MUSE_GLIMMER_PARK_VISION (on), HALO_MUSE_GLIMMER_PACKED_TOKEN_LIMIT (131072), HALO_MUSE_GLIMMER_SAVE_LORA_OUTPUT (on), HALO_MUSE_GLIMMER_LONG_TIER_TOKENS (16384), HALO_MUSE_GLIMMER_SELECTIVE_TOKEN_LIMIT (65536), HALO_SFT_ROW_SPLIT (on). Environment: Ubuntu 24.04 pod replica of blackwell-1.3.0 (Python 3.12.3, replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c, 210 uv.lock pins + editable halo==1.3.0 = 211 packages, 0 BAD/EXTRA, 21/21 Dockerfile ENVs, has flash-attn-4==4.0.0b37 + nvidia-cutlass-dsl-libs-cu13==4.6.2 + causal-conv1d==1.6.2.post1, missing optional deep-ep and flash-attn plus the 4 optional extras gigatoken/flash-optimizers/modal/whitecircle and deps, NVIDIA RTX PRO 6000 Blackwell Server Edition, torch 2.11.0+cu130, transformers 5.24.1, CUDA 13.0)."
-limitations: "Single-GPU LoRA SFT on text rows. An image or video batch moves the vision tower back to GPU and re-measures. The planner, packed projections, 1-row SFT split, and fused head loss turn off for multi-rank runs, full fine-tuning, mixed adapter setups, and evaluation, which run the stock paths. Direct FlashAttention-4 applies to whole unpadded rows only; varlen rows (packing, padding_free, or padded batch > 1) fall back to stock Halo/transformers, where upstream flash-attn-4 on SM120 exhibits ragged varlen dk/dv backward errors (1.06-1.17 vs 0.015 tol), so packed/varlen SM120 runs should pin another attention backend. Measured on an RTX 6000 PRO (SM120); the multi-tensor bf16 AdamW launch is SM120-specific. The planner trades free device memory for recompute, so peak GPU memory rises toward the reserve cap, and parked frozen vision/embedding tensors use pinned host memory."
+notes: "Measured on commit 6f95505aedf2699ad5673686f6d91d431ca2b019 (official 12-point run, result.json sha256 9aba484c6d7b59d358173e92bf79939a783ebb7320d5b3b63d3361c7741c5856). Relative to it, the submitted tree adds the import-layering change (halo/models/families/muse_glimmer_sft.py moved to halo/entrypoints/muse_glimmer_sft.py; the frozen-GEMM probe in halo/kernels/lora_addmm.py is now registered by halo/models/selective_recompute.py when it is imported; the import path in scripts/training/sft.py and two CPU tests follow, and one CPU test is added that checks the probe registration) plus competition/ and results/. On the SFT path halo/models/families/muse_glimmer.py imports selective_recompute at load, so the probe is registered before the first LoRA forward and the measured code path is unchanged. Head-only unlocked points (OOM on base): seq 16k batch 1 = 2277.1 tokens/s/GPU (78.2 GiB), seq 16k largest batch (1) = 2277.1 tokens/s/GPU (78.2 GiB), seq 32k batch 1 = 1817.0 tokens/s/GPU (77.3 GiB), seq 32k largest batch (1) = 1817.0 tokens/s/GPU (77.3 GiB). At trainer start the head warms its registered kernels on small synthetic inputs. During training the planner measures a stock step for each batch (or row-split chunk) shape and plans once that measurement exists and the run's first two optimizer steps are done, which in the kit's one-shape runs falls before the measured window (steps 6-25). run.minutes 16 covers run.command from an empty HF cache and scratch root: the 55.5 GiB bf16 model download (about 8 minutes at 1 Gbit/s), the data build, and one launch at 2048x1 (measure runs one launch of this tree, no base and no warm-up; a warm launch reached its measured window in 25.2 s on the measuring pod, and a first launch in a fresh container also compiles its kernels). Environment flags (defaults in halo/env.py and halo/models/families/muse_glimmer.py): HALO_SELECTIVE_RECOMPUTE (on), HALO_MUSE_GLIMMER_LAYER_BYPASS (on), HALO_MUSE_GLIMMER_DEVICE_RESERVE_MIB (4096), HALO_MUSE_GLIMMER_LONG_DEVICE_RESERVE_MIB (14336), HALO_MUSE_GLIMMER_PARK_EMBEDDING (on), HALO_MUSE_GLIMMER_PARK_VISION (on), HALO_MUSE_GLIMMER_PACKED_TOKEN_LIMIT (131072), HALO_MUSE_GLIMMER_SAVE_LORA_OUTPUT (on), HALO_MUSE_GLIMMER_LONG_TIER_TOKENS (16384), HALO_MUSE_GLIMMER_SELECTIVE_TOKEN_LIMIT (65536), HALO_MUSE_GLIMMER_ROPE_FA4_SAVE (on), HALO_LORA_FUSED_PHILOX_DROPOUT (on), HALO_MUSE_GLIMMER_ACTIVATION_OFFLOAD (on), HALO_MUSE_GLIMMER_OFFLOAD_MIN_TOKENS (20480), HALO_MUSE_GLIMMER_OFFLOAD_LONG_TOKENS (32768), HALO_MUSE_GLIMMER_OFFLOAD_SHORT_KEEP_LAYERS (12), HALO_MUSE_GLIMMER_OFFLOAD_LONG_KEEP_LAYERS (0), HALO_MUSE_GLIMMER_OFFLOAD_HOST_RESERVE_MIB (16384), HALO_SFT_ROW_SPLIT (on), HALO_SFT_ROW_SPLIT_TARGET_TOKENS (2048). Environment: Ubuntu 24.04 pod replica of blackwell-1.3.0 (Python 3.12.3, replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c, 210 uv.lock pins + editable halo==1.3.0 = 211 packages, 0 BAD/EXTRA, 21/21 Dockerfile ENVs, has flash-attn-4==4.0.0b37 + nvidia-cutlass-dsl-libs-cu13==4.6.2 + causal-conv1d==1.6.2.post1, missing optional deep-ep and flash-attn plus the 4 optional extras gigatoken/flash-optimizers/modal/whitecircle and deps, NVIDIA RTX PRO 6000 Blackwell Server Edition, torch 2.11.0+cu130, transformers 5.24.1, CUDA 13.0)."
+limitations: "Single-GPU LoRA SFT on text rows. The Muse Glimmer family patches are installed on every Muse Glimmer load, and each patched operation takes its fused path only when its inputs qualify, otherwise the stock operation: the fused RMSNorm, RoPE, and SwiGLU kernels can also run outside single-GPU LoRA SFT, and the patched LoRA forward uses the Philox kernel when eligible, else Halo's LoRA addmm path, else the stock PEFT forward. The packed Q/K/V and gate/up projections, and with them direct FlashAttention-4 and the fused attention gate, exist only in training when configure_muse_glimmer_lora accepts the model (a single CUDA device, one standard LoRA adapter on a non-quantized model, no torch_compile); the memory planner, layer bypass, selective saves, and activation offload come with the same check. The fused head loss has its own check (a single GPU, bf16, the NLL loss, no packing or padding-free rows, no Liger kernel, no metrics hooks), and the row split runs only when both the fused head loss and the recompute callback from configure_muse_glimmer_lora are on (that callback can park frozen weights with planning off), in a single-process training loop without DeepSpeed or a GradScaler. With an attention mask the packed projections and fused gate stay and attention takes the regular backend. An image or video batch restores the parked vision weights and clears the planner's measurements; the next text batch measures again. Upstream flash-attn-4 on SM120 has shown ragged varlen dk/dv backward errors (1.06-1.17 vs 0.015 tol), so packed/varlen SM120 runs should check their attention backend. Measured on an RTX 6000 PRO (SM120); the multi-tensor bf16 AdamW launch runs on SM100, SM103 and SM120, and other GPUs step one tensor per launch. The planner trades free device memory for recompute, so peak GPU memory rises toward the reserve cap. Parked vision weights use ordinary host memory and the parked embedding pinned host memory; checkpoint-boundary offload keeps HALO_MUSE_GLIMMER_OFFLOAD_HOST_RESERVE_MIB (16 GiB) of host RAM free, and tensor offload keeps at least 32 GiB free and pins at most 72 GiB per local rank."
 extra:
   model: "meta-models/Muse-Glimmer-30B"
   reference_row: "muse-glimmer-30b-sft-lora-1gpu"

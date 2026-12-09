@@ -4,7 +4,7 @@ import logging
 import math
 import threading
 import weakref
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import lru_cache, partial, wraps
 from typing import NamedTuple
 
@@ -25,11 +25,15 @@ from transformers.utils.deprecation import deprecate_kwarg
 
 from halo.env import (
     env_flag,
+    lora_fused_philox_dropout,
+    muse_glimmer_activation_offload,
     muse_glimmer_device_reserve_bytes,
     muse_glimmer_long_device_reserve_bytes,
+    muse_glimmer_offload_settings,
     muse_glimmer_packed_token_limit,
     muse_glimmer_park_embedding,
     muse_glimmer_park_vision,
+    muse_glimmer_rope_fa4_save,
     muse_glimmer_save_lora_output,
     muse_glimmer_selective_token_limits,
     selective_recompute_enabled,
@@ -37,9 +41,10 @@ from halo.env import (
 from halo.kernels.centered_rmsnorm import (
     fused_centered_rmsnorm,
     fused_residual_centered_rmsnorm,
+    fused_sandwich_centered_rmsnorm,
 )
 from halo.kernels.fused_glu import fused_glu_enabled
-from halo.kernels.fused_rope import fused_weightless_rmsnorm_rope
+from halo.kernels.fused_rope import fused_rotary_pos_emb, fused_weightless_rmsnorm_rope
 from halo.kernels.fused_softcap_ce import fused_chunked_softcap_cross_entropy, supports_frozen_bf16_softcap_ce
 from halo.kernels.gated_sigmoid import fused_gated_sigmoid
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
@@ -50,7 +55,10 @@ from halo.kernels.lora_addmm import (
     packed_lora_linear,
     peft_lora_forward,
 )
+from halo.kernels.lora_philox import supports_philox_lora
 from halo.kernels.rounded_swiglu import rounded_swiglu, rounded_swiglu_packed
+from halo.models.activation_offload import BoundaryOffloader, TensorOffloader
+from halo.models.attention.fa4_entry_points import fa4_varlen_fwd, replay_fa4_fwd, supports_fa4_saved_fwd
 from halo.models.attention.selection import flash_attention_deterministic
 from halo.models.gradient_checkpointing import patch_layer_forward
 from halo.models.head_transform import MuseHeadTransform
@@ -58,10 +66,12 @@ from halo.models.kernel_warmups import register_kernel_warmup
 from halo.models.selective_recompute import (
     SKIP_CHECKPOINT,
     LayerMemoryCost,
+    SavedOpRule,
     SelectiveFrozenMMController,
     has_attention_dropout,
     install_layer_selective_recompute,
     is_frozen_mm_saved,
+    is_op_saved_by_active_policy,
     suspend_selective_checkpoint_dispatch,
 )
 from halo.models.upstream.upstream_guard import verify_upstream_parameters
@@ -72,6 +82,7 @@ _STOCK_FORWARD = MuseGlimmerForConditionalGeneration.forward
 _CENTERED_FORWARD = hf.MuseGlimmerTextCenteredRMSNorm.forward
 _DECODER_INIT = hf.MuseGlimmerTextDecoderLayer.__init__
 _DECODER_FORWARD = hf.MuseGlimmerTextDecoderLayer.forward
+_ROTARY_FORWARD = hf.apply_rotary_pos_emb
 _ROTARY_EMB_FORWARD = hf.MuseGlimmerTextRotaryEmbedding.forward
 _ATTENTION_FORWARD = hf.MuseGlimmerTextAttention.forward
 _QK_NORM_FORWARD = hf.MuseGlimmerRMSNorm.forward
@@ -80,6 +91,7 @@ _SILU_FORWARD = SiLUActivation.forward
 _LOW_PRECISION = (torch.bfloat16, torch.float16)
 _LINEAR_FORWARD = nn.Linear.forward
 _QKV_PROJECTIONS = ("q_proj", "k_proj", "v_proj")
+_QKV_GATE_PROJECTIONS = ("q_proj", "k_proj", "v_proj", "gate_proj")
 _GATE_UP_PROJECTIONS = ("gate_proj", "up_proj")
 _PROJECTION_MEMORY_MARGIN = 2560 * 1024**2
 _LAYER_BYPASS_TOKEN_LIMIT = 16 * 1024
@@ -123,6 +135,7 @@ class _ProjectionAdapter(NamedTuple):
 class _PackedGroup(NamedTuple):
     adapters: tuple[_ProjectionAdapter, ...]
     weight: torch.Tensor
+    frozen_tail_width: int = 0
 
 
 def _frozen_linear_weight(projection) -> nn.Parameter | None:
@@ -173,11 +186,34 @@ def _projection_adapters(owner, names) -> tuple[_ProjectionAdapter, ...] | None:
     return None
 
 
-def _view_packed_weight(adapters: tuple[_ProjectionAdapter, ...]) -> torch.Tensor | None:
-    first = adapters[0].weight
+def _projection_group_members(owner, names) -> tuple[tuple[_ProjectionAdapter, ...], nn.Parameter | None] | None:
+    if names == _QKV_GATE_PROJECTIONS:
+        adapters = _projection_adapters(owner, _QKV_PROJECTIONS)
+        if adapters is None:
+            return None
+        gate_mod = getattr(owner, "gate_proj", None)
+        if type(gate_mod) is not nn.Linear or (gate_weight := _frozen_linear_weight(gate_mod)) is None:
+            return None
+        first = adapters[0].weight
+        if (
+            gate_weight.device != first.device
+            or gate_weight.dtype != first.dtype
+            or gate_weight.size(1) != first.size(1)
+        ):
+            return None
+        return adapters, gate_weight
+    adapters = _projection_adapters(owner, names)
+    return (adapters, None) if adapters is not None else None
+
+
+def _view_packed_weight(
+    adapters: tuple[_ProjectionAdapter, ...], tail_weight: nn.Parameter | None = None
+) -> torch.Tensor | None:
+    weights = (*(a.weight for a in adapters), *((tail_weight,) if tail_weight is not None else ()))
+    first = weights[0]
     pointer = first.untyped_storage().data_ptr()
     offset = 0
-    for _, _, weight in adapters:
+    for weight in weights:
         if (
             weight.data_ptr() != pointer + offset * weight.element_size()
             or weight.untyped_storage().data_ptr() != pointer
@@ -189,14 +225,15 @@ def _view_packed_weight(adapters: tuple[_ProjectionAdapter, ...]) -> torch.Tenso
 
 
 def _pack_lora_projections(owner, names, *, scratch_bytes: int | None = None) -> torch.Tensor | None:
-    adapters = _projection_adapters(owner, names)
-    if adapters is None:
+    members = _projection_group_members(owner, names)
+    if members is None:
         return None
-    if (packed := _view_packed_weight(adapters)) is not None:
+    adapters, tail_weight = members
+    if (packed := _view_packed_weight(adapters, tail_weight)) is not None:
         owner._packed_projection_token_limit = muse_glimmer_packed_token_limit()
         owner._packed_save_lora_output = muse_glimmer_save_lora_output()
         return packed
-    weights = tuple(adapter.weight for adapter in adapters)
+    weights = (*(adapter.weight for adapter in adapters), *((tail_weight,) if tail_weight is not None else ()))
     if any(w.storage_offset() or w.untyped_storage().nbytes() != w.nbytes for w in weights):
         return None
     if len({w.data_ptr() for w in weights}) != len(weights):
@@ -216,10 +253,13 @@ def _pack_lora_projections(owner, names, *, scratch_bytes: int | None = None) ->
 
 
 def _resolve_packed_group(owner, names) -> _PackedGroup | None:
-    adapters = _projection_adapters(owner, names)
-    if adapters is None or (weight := _view_packed_weight(adapters)) is None:
+    members = _projection_group_members(owner, names)
+    if members is None:
         return None
-    return _PackedGroup(adapters, weight)
+    adapters, tail_weight = members
+    if (weight := _view_packed_weight(adapters, tail_weight)) is None:
+        return None
+    return _PackedGroup(adapters, weight, tail_weight.size(0) if tail_weight is not None else 0)
 
 
 def _packed_projection_outputs(
@@ -254,7 +294,7 @@ def _packed_projection_outputs(
 
 
 def _run_packed_projection_group(state, x, *, split_outputs, inplace_base, save_output=False):
-    adapters, weight = state
+    adapters, weight, frozen_tail_width = state
     result = packed_lora_linear(
         x,
         weight,
@@ -262,12 +302,18 @@ def _run_packed_projection_group(state, x, *, split_outputs, inplace_base, save_
         split_outputs=split_outputs,
         inplace_base=inplace_base,
         save_output=save_output,
+        frozen_tail_width=frozen_tail_width,
     )
     if result is not None:
         return result
     widths = tuple(adapter.weight.size(0) for adapter in adapters)
-    bases = F.linear(x, weight).split(widths, dim=-1)
-    outputs = tuple(add_lora_adapter(a.module, a.name, x, base) for a, base in zip(adapters, bases, strict=True))
+    split_widths = (*widths, frozen_tail_width) if frozen_tail_width > 0 else widths
+    bases = F.linear(x, weight).split(split_widths, dim=-1)
+    outputs = tuple(
+        add_lora_adapter(a.module, a.name, x, base) for a, base in zip(adapters, bases[: len(adapters)], strict=True)
+    )
+    if frozen_tail_width > 0:
+        outputs = (*outputs, bases[-1])
     return outputs if split_outputs else torch.cat(outputs, dim=-1)
 
 
@@ -275,6 +321,26 @@ def _centered_forward(self, x):
     return (
         _CENTERED_FORWARD(self, x) if has_module_call_hooks(self) else fused_centered_rmsnorm(x, self.weight, self.eps)
     )
+
+
+@wraps(_ROTARY_FORWARD)
+def _rotary_forward(q, k, cos, sin, unsqueeze_dim=1):
+    with suspend_selective_checkpoint_dispatch():
+        return fused_rotary_pos_emb(q, k, cos, sin, unsqueeze_dim, fallback=_ROTARY_FORWARD)
+
+
+def _is_standard_arange_positions(position_ids: torch.Tensor) -> bool:
+    memo = getattr(position_ids, "_halo_is_arange", None)
+    if memo is not None and memo[0] == position_ids._version:
+        return memo[1]
+    seq_len = position_ids.size(-1)
+    arange = torch.arange(seq_len, device=position_ids.device, dtype=position_ids.dtype)
+    if position_ids.size(0) == 1:
+        ok = bool(torch.equal(position_ids[0], arange))
+    else:
+        ok = bool(torch.equal(position_ids, arange.unsqueeze(0).expand_as(position_ids)))
+    position_ids._halo_is_arange = (position_ids._version, ok)
+    return ok
 
 
 @wraps(_ROTARY_EMB_FORWARD)
@@ -285,9 +351,10 @@ def _rotary_emb_forward(self, x, position_ids):
         and self.rope_type == "default"
         and not self.inv_freq.is_inference()
         and type(position_ids) is torch.Tensor
-        and position_ids.shape == (1, x.size(-2))
+        and position_ids.ndim == 2
+        and position_ids.shape == (x.size(0), x.size(-2))
         and position_ids.device == x.device
-        and torch.equal(position_ids[0], torch.arange(x.size(-2), device=x.device))
+        and _is_standard_arange_positions(position_ids)
     ):
         cache = getattr(self, "_halo_rope_cache", None)
         if cache is None:
@@ -295,15 +362,17 @@ def _rotary_emb_forward(self, x, position_ids):
             self._halo_rope_cache = cache
         key = (x.device, x.dtype, x.size(-2), self.inv_freq.data_ptr(), self.inv_freq._version, self.attention_scaling)
         cached = cache.get(key)
-        if cached is not None:
+        if cached is None:
+            with torch.no_grad():
+                cos, sin = _ROTARY_EMB_FORWARD(self, x[:1], position_ids[:1])
+            cached = (cos.detach(), sin.detach())
+            if len(cache) >= 16:
+                cache.clear()
+            cache[key] = cached
+        if x.size(0) == 1:
             return cached
-        with torch.no_grad():
-            cos, sin = _ROTARY_EMB_FORWARD(self, x, position_ids)
-        pair = (cos.detach(), sin.detach())
-        if len(cache) >= 16:
-            cache.clear()
-        cache[key] = pair
-        return pair
+        bsz = x.size(0)
+        return cached[0].expand(bsz, -1, -1), cached[1].expand(bsz, -1, -1)
     return _ROTARY_EMB_FORWARD(self, x, position_ids)
 
 
@@ -341,14 +410,25 @@ def _no_position_restarts(position_ids, batch_size: int) -> bool:
     return memo[1]
 
 
-def _fa4_whole_rows(hidden_shape, attention_mask, kwargs) -> bool:
-    """Whether the direct FA4 call sees whole unpadded rows: no mask, no varlen metadata (the stock path runs
-    those), and no position restart."""
-    return (
-        attention_mask is None
-        and all(kwargs.get(key) is None for key in _VARLEN_INPUTS)
-        and _no_position_restarts(kwargs.get("position_ids"), hidden_shape[0])
-    )
+def _fa4_sequence_metadata(hidden_shape, attention_mask, kwargs):
+    # Transformers unpads any explicit mask before considering supplied lengths or positions.
+    if attention_mask is not None:
+        return None
+    cu_q, cu_k = kwargs.get("cu_seq_lens_q"), kwargs.get("cu_seq_lens_k")
+    mq, mk = kwargs.get("max_length_q"), kwargs.get("max_length_k")
+    if all(x is None for x in (cu_q, cu_k, mq, mk)):
+        if _no_position_restarts(kwargs.get("position_ids"), hidden_shape[0]):
+            return None, None, hidden_shape[-1], hidden_shape[-1]
+    elif (
+        all(type(cu) is torch.Tensor and cu.ndim == 1 and cu.dtype == torch.int32 for cu in (cu_q, cu_k))
+        and cu_q.numel() == cu_k.numel() >= 2
+        and all(
+            type(m) is int or (type(m) is torch.Tensor and m.ndim == 0 and m.dtype in (torch.int32, torch.int64))
+            for m in (mq, mk)
+        )
+    ):
+        return cu_q, cu_k, mq, mk
+    return None
 
 
 def _supports_fa4_direct(attn) -> bool:
@@ -381,10 +461,18 @@ def _run_fa4_direct(self, q_proj, k_proj, v_proj, hidden_states, position_embedd
         or kwargs.keys() - _DIRECT_FA4_INPUTS
         or kwargs.get("output_attentions")
         or not _supports_fa4_direct(self)
-        or not _fa4_whole_rows(bs, attention_mask, kwargs)
+        or (metadata := _fa4_sequence_metadata(bs, attention_mask, kwargs)) is None
         or (fa4 := _load_fa4()) is None
     ):
         return None
+    cu_q, cu_k, mq, mk = metadata
+    is_varlen = cu_q is not None
+    if is_varlen:
+        if cu_q.device != q_proj.device or cu_k.device != q_proj.device:
+            return None
+        mq, mk = int(mq), int(mk)
+        if not (0 < mq <= bs.numel() and 0 < mk <= bs.numel()):
+            return None
     causal = kwargs.get("is_causal")
     causal = self.is_causal if causal is None else causal
     deterministic = kwargs.get("deterministic")
@@ -405,9 +493,30 @@ def _run_fa4_direct(self, q_proj, k_proj, v_proj, hidden_states, position_embedd
             )
     flash_kwargs = {"softmax_scale": self.scaling, "causal": causal, "deterministic": deterministic}
     window = self.sliding_window
-    if window is not None and bs[-1] > window:
-        flash_kwargs["window_size"] = (window - 1, window - 1)
-    output = fa4.flash_attn_func(q, k, v, **flash_kwargs)
+    window_left = window - 1 if (window is not None and bs[-1] > window) else -1
+    if window_left >= 0:
+        flash_kwargs["window_size"] = (window_left, window_left)
+    if is_varlen:
+        q, k, v = (t.view(-1, t.size(-2), self.head_dim) for t in (q, k, v))
+        flash_fn = fa4.flash_attn_varlen_func
+        flash_kwargs.update(cu_seqlens_q=cu_q, cu_seqlens_k=cu_k, max_seqlen_q=mq, max_seqlen_k=mk)
+    else:
+        flash_fn = fa4.flash_attn_func
+
+    replay = nullcontext()
+    if torch.is_grad_enabled():
+        op_args = (q, k, v, cu_q, cu_k, mq, mk, self.scaling, causal, deterministic)
+        layer_id = self.layer_idx
+        if is_op_saved_by_active_policy(
+            torch.ops.halo.fa4_varlen_fwd.default, *op_args, layer_id=layer_id, window_left=window_left
+        ) and supports_fa4_saved_fwd(q.device, q.dtype, heads=q.size(-2), kv_heads=k.size(-2), head_dim=self.head_dim):
+            with torch.no_grad():
+                cached_out, cached_lse, verified = fa4_varlen_fwd(*op_args, layer_id=layer_id, window_left=window_left)
+            if verified:
+                replay = replay_fa4_fwd(cached_out, cached_lse)
+                flash_kwargs["return_lse"] = True
+    with replay:
+        output = flash_fn(q, k, v, **flash_kwargs)
     if isinstance(output, tuple):
         output = output[0]
     return output.view(*bs, -1), None
@@ -442,8 +551,14 @@ def _decoder_forward(
         cache=cache,
         **kwargs,
     )
-    post_attn = self.post_attention_layernorm(attn_out)
-    residual, ff_in = fused_residual_centered_rmsnorm(post_attn, hidden_states, pre_ff.weight, pre_ff.eps)
+    post_attn_norm = self.post_attention_layernorm
+    if _supports_fused_norm(post_attn_norm):
+        residual, ff_in = fused_sandwich_centered_rmsnorm(
+            attn_out, hidden_states, post_attn_norm.weight, post_attn_norm.eps, pre_ff.weight, pre_ff.eps
+        )
+    else:
+        post_attn = post_attn_norm(attn_out)
+        residual, ff_in = fused_residual_centered_rmsnorm(post_attn, hidden_states, pre_ff.weight, pre_ff.eps)
     post_ff = self.post_feedforward_layernorm
     mlp_out = self.mlp(ff_in)
     if _supports_fused_norm(post_ff):
@@ -454,14 +569,24 @@ def _decoder_forward(
 @wraps(_ATTENTION_FORWARD)
 @deprecate_kwarg("past_key_values", "5.40.0", new_name="cache")
 def _attention_forward(self, hidden_states, position_embeddings=None, attention_mask=None, cache=None, **kwargs):
-    qkv = _packed_projection_outputs(self, _QKV_PROJECTIONS, hidden_states) if cache is None else None
+    gate = None
+    if cache is None:
+        qkv_gate = _packed_projection_outputs(self, _QKV_GATE_PROJECTIONS, hidden_states, save_output=True)
+        if qkv_gate is not None:
+            qkv, gate = qkv_gate[:3], qkv_gate[3]
+        else:
+            qkv = _packed_projection_outputs(self, _QKV_PROJECTIONS, hidden_states)
+    else:
+        qkv = None
     if qkv is None:
         return _ATTENTION_FORWARD(self, hidden_states, position_embeddings, attention_mask, cache, **kwargs)
 
     direct = _run_fa4_direct(self, *qkv, hidden_states, position_embeddings, attention_mask, kwargs)
     if direct is not None:
         output, weights = direct
-        return self.o_proj(fused_gated_sigmoid(output, self.gate_proj(hidden_states))), weights
+        if gate is None:
+            gate = self.gate_proj(hidden_states)
+        return self.o_proj(fused_gated_sigmoid(output, gate)), weights
 
     hidden_shape = (*hidden_states.shape[:-1], -1, self.head_dim)
     query, key, value = (state.view(hidden_shape).transpose(1, 2) for state in qkv)
@@ -482,7 +607,9 @@ def _attention_forward(self, hidden_states, position_embeddings=None, attention_
         **kwargs,
     )
     output = output.reshape(*hidden_states.shape[:-1], -1).contiguous()
-    return self.o_proj(fused_gated_sigmoid(output, self.gate_proj(hidden_states))), weights
+    if gate is None:
+        gate = self.gate_proj(hidden_states)
+    return self.o_proj(fused_gated_sigmoid(output, gate)), weights
 
 
 def _supports_fused_silu(act):
@@ -534,6 +661,8 @@ def apply_muse_glimmer_patches() -> None:
     patch_layer_forward(hf.MuseGlimmerTextMLP, _mlp_forward)
     hf.MuseGlimmerTextDecoderLayer.__init__ = _decoder_init
     patch_layer_forward(hf.MuseGlimmerTextDecoderLayer, _decoder_forward)
+    if hf.apply_rotary_pos_emb is _ROTARY_FORWARD:
+        hf.apply_rotary_pos_emb = _rotary_forward
     patch_layer_forward(hf.MuseGlimmerTextRotaryEmbedding, _rotary_emb_forward)
     patch_layer_forward(LoraLinear, peft_lora_forward)
     register_kernel_warmup(_warm_muse_glimmer_ops)
@@ -571,7 +700,9 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         layer_tiers,
         device,
         *,
+        unpacked_layer_tiers=None,
         long_layer_tiers=None,
+        very_long_layer_tiers=None,
         layer_costs=(),
         vision=None,
         embedding=None,
@@ -589,13 +720,27 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         self._long_controller = (
             self._controller if long_layer_tiers is None else SelectiveFrozenMMController(long_layer_tiers)
         )
+        self._very_long_controller = (
+            self._long_controller
+            if very_long_layer_tiers is None
+            else SelectiveFrozenMMController(very_long_layer_tiers)
+        )
+        self._unpacked_controller = (
+            self._controller if unpacked_layer_tiers is None else SelectiveFrozenMMController(unpacked_layer_tiers)
+        )
         self._long_tier_tokens, self._selective_token_limit = muse_glimmer_selective_token_limits()
         self._packed_token_limit = muse_glimmer_packed_token_limit()
+        self._offload_min_tokens = muse_glimmer_offload_settings().min_tokens
+        self._offloader = BoundaryOffloader(device)
+        self._tensor_offloader = TensorOffloader(device)
         self._baselines = {}
         self._stock_starts = {}
         self._logged_shapes = set()
         self._warmup_until = 2
         self._selected = (0, {})
+        self._offload_batch = (0, None)
+        self._tensor_offload_batch = (0, None)
+        self._param_storage_ptrs: frozenset[int] = frozenset()
         self._device_reserve = muse_glimmer_device_reserve_bytes()
         self._long_device_reserve = muse_glimmer_long_device_reserve_bytes()
         # Per baseline key: this step's plan cap and the high-water marks before it, then the bytes past the cap
@@ -617,6 +762,12 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         self._planned.clear()
         self._overshoot.clear()
         self._logged_shapes.clear()
+        self._offloader.close()
+        self._offloader = BoundaryOffloader(self._device)
+        self._tensor_offloader.close()
+        self._tensor_offloader = TensorOffloader(self._device)
+        self._param_storage_ptrs = frozenset()
+        self._offload_min_tokens = muse_glimmer_offload_settings().min_tokens
         self._device_reserve = muse_glimmer_device_reserve_bytes()
         self._long_device_reserve = muse_glimmer_long_device_reserve_bytes()
         # After accelerate's prepare, which can move the whole model back to the device.
@@ -624,6 +775,7 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         self._park_embedding()
 
     def on_step_end(self, args, state, control, **kwargs):
+        self._tensor_offloader.drain_inflight()
         if not (self._stock_starts or self._planned):
             return
         # Efficiency metrics reset the CUDA high-water marks at the next step's start.
@@ -637,7 +789,7 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
                 logger.warning(
                     "Muse Glimmer selective recompute shape=%s passed its %.2f GiB cap by %.2f GiB; later budgets for "
                     "it give that back.",
-                    tuple(key),
+                    tuple(key[0]),
                     cap / (1 << 30),
                     excess / (1 << 30),
                 )
@@ -649,6 +801,8 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
     def on_train_end(self, args, state, control, **kwargs):
         self._restore_vision()
         self._restore_embedding()
+        self._offloader.close()
+        self._tensor_offloader.close()
 
     def _park_vision(self) -> None:
         if self._vision is None or self._vision_hook is not None or not muse_glimmer_park_vision():
@@ -719,6 +873,101 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         planned_tokens, policies = self._selected
         return policies.get(self._layer_indices.get(layer)) if tokens == planned_tokens else None
 
+    def offload_hooks_for_tokens(self, tokens: int):
+        planned_tokens, batch = self._offload_batch
+        return batch.hooks() if batch is not None and tokens == planned_tokens else None
+
+    def tensor_offload_for_layer(self, layer, tokens: int):
+        planned_tokens, batch = self._tensor_offload_batch
+        if batch is None or tokens != planned_tokens:
+            return None
+        layer_idx = self._layer_indices.get(layer)
+        return (batch, layer_idx) if layer_idx is not None else None
+
+    def _prewarm_tensor_offload(self, tokens: int) -> None:
+        """Pre-allocate pinned host slots during the final warmup step so the first measured step pays zero cudaHostAlloc."""
+        if not muse_glimmer_activation_offload() or not self._layers or self._device.type != "cuda":
+            return
+        layer0 = self._layers[0]
+        mlp0 = getattr(layer0, "mlp", None)
+        inter_size = getattr(mlp0, "intermediate_size", 0)
+        if inter_size <= 0:
+            return
+        elem_size = layer0.input_layernorm.weight.element_size()
+        gate_up_bytes = tokens * 2 * inter_size * elem_size
+        swiglu_bytes = tokens * inter_size * elem_size
+        num_layers = len(self._layers)
+        if 2048 < tokens <= 4096:
+            count = max(0, num_layers - 2)
+            self._tensor_offloader.preallocate(count, gate_up_bytes)
+            self._tensor_offloader.preallocate(count, swiglu_bytes)
+        elif tokens >= 8192 and gate_up_bytes >= (256 << 20):
+            keep_gpu = 6 if tokens < 16384 else 2
+            self._tensor_offloader.preallocate(max(0, num_layers - keep_gpu), gate_up_bytes)
+
+    def _plan_tensor_offload(self, tokens: int, budget: int, can_bypass: bool):
+        """Plan async pinned-host offloading for large activations when GPU budget alone would force recompute."""
+        if tokens <= 2048 or not muse_glimmer_activation_offload() or not self._layers or self._device.type != "cuda":
+            return None, None, None, 0
+        host_avail = self._tensor_offloader.available_host_bytes()
+        if host_avail <= 0:
+            return None, None, None, 0
+        layer0 = self._layers[0]
+        mlp0 = getattr(layer0, "mlp", None)
+        inter_size = getattr(mlp0, "intermediate_size", 0)
+        if inter_size <= 0:
+            return None, None, None, 0
+        elem_size = layer0.input_layernorm.weight.element_size()
+        gate_up_bytes = tokens * 2 * inter_size * elem_size
+        swiglu_bytes = tokens * inter_size * elem_size
+        num_layers = len(self._layers)
+
+        if not self._param_storage_ptrs:
+            self._param_storage_ptrs = frozenset(
+                p.untyped_storage().data_ptr() for layer in self._layers for p in layer.parameters()
+            )
+        # Medium context (e.g. 4096): selectively offload gate_up + swiglu_out on early bypassed layers so all 52
+        # layers bypass recompute with 0ms PCIe stall (D2H < layer fwd compute).
+        if can_bypass and self._layer_costs and 2048 < tokens <= 4096:
+            total_full = sum(tokens * c.bytes_per_token + c.fixed_bytes for c in self._layer_costs if c is not None)
+            if total_full > budget:
+                per_layer_offload = gate_up_bytes + swiglu_bytes
+                staging = 3 * per_layer_offload
+                # Credit slightly below the 1.15x cost multiplier so GPU peak stays comfortably inside cap.
+                credit_per_layer = (110 * per_layer_offload) // 100
+                needed_layers = (total_full - (budget - staging) + credit_per_layer - 1) // credit_per_layer
+                max_by_host = host_avail // (per_layer_offload + (4 << 20))
+                n_offload = min(max(0, needed_layers), num_layers - 2, max_by_host)
+                if n_offload > 0 and budget > staging:
+                    min_bytes = max(64 << 20, swiglu_bytes - (8 << 20))
+                    batch = self._tensor_offloader.prepare(
+                        min_bytes=min_bytes,
+                        max_layers=n_offload,
+                        max_bytes_per_layer=per_layer_offload + (8 << 20),
+                        excluded_storage_ptrs=self._param_storage_ptrs,
+                    )
+                    if batch is not None:
+                        return batch, None, (n_offload, credit_per_layer), staging
+
+        # Long context (>= 8192): SAC mode offloading gate_up (624 MiB @ 8k, 1.25 GiB @ 16k, 2.5 GiB @ 32k) on
+        # early layers so all 52 layers save every heavy GEMM and FA4 with 0ms PCIe stall.
+        if tokens >= 8192 and gate_up_bytes >= (256 << 20):
+            keep_gpu = 6 if tokens < 16384 else 2
+            staging = (3 if tokens < 32768 else 2) * gate_up_bytes
+            max_by_host = host_avail // (gate_up_bytes + (4 << 20))
+            n_offload = min(max(0, num_layers - keep_gpu), max_by_host)
+            if n_offload > 0 and budget > staging:
+                min_bytes = gate_up_bytes - (16 << 20)
+                batch = self._tensor_offloader.prepare(
+                    min_bytes=min_bytes,
+                    max_layers=n_offload,
+                    max_bytes_per_layer=gate_up_bytes + (16 << 20),
+                    excluded_storage_ptrs=self._param_storage_ptrs,
+                )
+                if batch is not None:
+                    return batch, (n_offload, min_bytes), None, staging
+        return None, None, None, 0
+
     @contextmanager
     def for_batch(self, inputs, step: int):
         media = any(inputs.get(name) is not None for name in _MEDIA_INPUTS)
@@ -736,8 +985,6 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
             or not isinstance(ids, torch.Tensor)
             or ids.ndim != 2
             or not 0 < (tokens := ids.numel()) <= self._selective_token_limit
-            # The plan prices packed projections, which refuse microbatches from this size on.
-            or tokens >= self._packed_token_limit
             or media
         ):
             yield
@@ -748,34 +995,70 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
             inputs.get(key) is None for key in ("cache", "past_key_values")
         )
         _rope_cache_local.standard = cache_free
+        previous_batch = self._offload_batch
+        offload = None
         try:
+            if self._layers:
+                layer = self._layers[0]
+                offload = self._offloader.prepare(
+                    tokens, layer.hidden_size, layer.input_layernorm.weight.dtype, len(self._layers)
+                )
+            self._offload_batch = (tokens, offload)
+            if offload is not None:
+                install_layer_selective_recompute(
+                    self._layers,
+                    self.policy_for_layer,
+                    offload_hooks_for_tokens=self.offload_hooks_for_tokens,
+                    tensor_offload_for_layer=self.tensor_offload_for_layer,
+                )
             allocated = torch.cuda.memory_allocated(self._device)
-            baseline_key = ids.shape
+            baseline_key = (ids.shape, offload.slot_count if offload is not None else 0)
             baseline = self._baselines.get(baseline_key)
-            # Wait for a stock step of this shape and for the optimizer's first two steps.
+            # Wait for a stock step of this shape/offload residency and for the optimizer's first two steps.
             if baseline is None or step < self._warmup_until:
                 self._stock_starts[baseline_key] = min(self._stock_starts.get(baseline_key, allocated), allocated)
+                if step == self._warmup_until - 1 and tokens > 2048:
+                    self._prewarm_tensor_offload(tokens)
                 yield
                 return
 
             budget, cap = self._available_budget(allocated, baseline, tokens)
             budget -= self._overshoot.get(baseline_key, 0)
-            controller = self._controller if tokens < self._long_tier_tokens else self._long_controller
+            can_replay = 4096 <= tokens < min(24 * 1024, self._packed_token_limit)
+            if tokens >= self._packed_token_limit:
+                controller = self._unpacked_controller
+            elif tokens < 4096 or (tokens < self._long_tier_tokens and self._long_controller is self._controller):
+                controller = self._controller
+            elif tokens < 2 * self._long_tier_tokens:
+                controller = self._long_controller
+            else:
+                controller = self._very_long_controller
             can_bypass = (
                 bool(self._layer_costs)
-                and tokens < min(_LAYER_BYPASS_TOKEN_LIMIT, self._long_tier_tokens)
+                and tokens < min(_LAYER_BYPASS_TOKEN_LIMIT, self._long_tier_tokens, self._packed_token_limit)
+                and offload is None
+                and (not self._offload_min_tokens or tokens < self._offload_min_tokens)
                 and not (inputs.keys() - _LAYER_BYPASS_INPUTS)
                 and not inputs.get("output_attentions")
                 and not is_in_torch_dispatch_mode()
             )
             direct_fa4 = (
-                can_bypass
+                (can_replay or can_bypass)
                 and cache_free
                 and _is_all_ones_mask(inputs.get("attention_mask"), ids.shape)
-                and _fa4_whole_rows(ids.shape, None, inputs)
+                and _fa4_sequence_metadata(ids.shape, None, inputs) is not None
             )
+            t_batch, sac_off_spec, bypass_off_spec, off_staging = self._plan_tensor_offload(
+                tokens, budget, can_bypass and direct_fa4
+            )
+            plan_budget = budget - off_staging
             policies = controller.layer_policies_for_budget(
-                tokens, budget, layer_costs=self._layer_costs if direct_fa4 else ()
+                tokens,
+                plan_budget,
+                allow_saved_ops=can_replay and direct_fa4,
+                layer_costs=self._layer_costs if can_bypass and direct_fa4 else (),
+                sac_offload_spec=sac_off_spec,
+                bypass_offload_spec=bypass_off_spec,
             )
             if not policies:
                 yield
@@ -784,27 +1067,44 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
                 self._logged_shapes.add(ids.shape)
                 bypassed = sum(1 for policy in policies.values() if policy is SKIP_CHECKPOINT)
                 sac = len(policies) - bypassed
+                off_desc = (
+                    f", tensor_offload={t_batch.max_layers}L>={t_batch.min_bytes >> 20}MiB"
+                    if t_batch is not None
+                    else ""
+                )
                 logger.info(
-                    "Muse Glimmer selective recompute shape=%s budget=%.2f GiB: %d bypassed, %d SAC, %d plain.",
+                    "Muse Glimmer selective recompute shape=%s budget=%.2f GiB: %d bypassed, %d SAC, %d plain%s.",
                     tuple(ids.shape),
-                    budget / (1 << 30),
+                    plan_budget / (1 << 30),
                     bypassed,
                     sac,
                     len(self._layers) - len(policies),
+                    off_desc,
                 )
-            install_layer_selective_recompute(self._layers, self.policy_for_layer)
+            if offload is None:
+                install_layer_selective_recompute(
+                    self._layers,
+                    self.policy_for_layer,
+                    offload_hooks_for_tokens=self.offload_hooks_for_tokens,
+                    tensor_offload_for_layer=self.tensor_offload_for_layer,
+                )
             planned = self._planned.setdefault(
                 baseline_key,
                 [cap, torch.cuda.max_memory_allocated(self._device), torch.cuda.max_memory_reserved(self._device)],
             )
             planned[0] = max(planned[0], cap)
             previous, self._selected = self._selected, (tokens, policies)
+            previous_t_batch, self._tensor_offload_batch = self._tensor_offload_batch, (tokens, t_batch)
             try:
                 yield
             finally:
                 self._selected = previous
+                self._tensor_offload_batch = previous_t_batch
         finally:
             _rope_cache_local.standard = prev_rope
+            self._offload_batch = previous_batch
+            if offload is not None:
+                offload.close()
 
     def _available_budget(self, allocated, baseline, tokens):
         """The bytes a plan may save, and the device cap it plans under: the device less a fixed reserve, a larger one
@@ -856,9 +1156,14 @@ def _parked_embedding_forward(module, input_ids):
     """The stock forward with the rows gathered on the host: an exact copy, then the same weight-less norm on the
     ids' device."""
     table = module.weight
-    flat = input_ids.reshape(-1)
-    rows = torch.empty((flat.numel(), table.size(1)), dtype=table.dtype, pin_memory=table.is_pinned())
-    torch.index_select(table, 0, flat.cpu(), out=rows)
+    cpu_memo = getattr(input_ids, "_halo_cpu_ids", None)
+    flat_cpu = (
+        cpu_memo[1].reshape(-1)
+        if (cpu_memo is not None and cpu_memo[0] == input_ids._version)
+        else input_ids.reshape(-1).cpu()
+    )
+    rows = torch.empty((flat_cpu.numel(), table.size(1)), dtype=table.dtype, pin_memory=table.is_pinned())
+    torch.index_select(table, 0, flat_cpu, out=rows)
     hidden = rows.to(input_ids.device, non_blocking=True).view(*input_ids.shape, table.size(1))
     return module.embed_norm(hidden)
 
@@ -907,13 +1212,22 @@ def _full_layer_memory_cost(layer, qkv, gate_up) -> LayerMemoryCost | None:
             if isinstance(drop, nn.Dropout):
                 known_dropouts.add(drop)
                 if drop.p > 0:
-                    # Active LoRA dropout saves its bool mask and dropped input for lora_A backward.
-                    dropout_bytes += a.in_features * (element_size + 1)
-            elif not isinstance(drop, nn.Identity):
+                    # Fused Philox dropout regenerates masks on the fly in registers (0 bytes saved).
+                    dev = torch.device("cuda") if a.weight.device.type == "meta" else a.weight.device
+                    use_philox = (
+                        lora_fused_philox_dropout()
+                        and not drop.inplace
+                        and supports_philox_lora(256, a.in_features, (a.out_features,), a.weight.dtype, dev)
+                    )
+                    dropout_bytes += 0 if use_philox else a.in_features * (element_size + 1)
+                elif packed:
+                    packed_a_bytes += a.weight.nbytes
+            elif isinstance(drop, nn.Identity):
+                if packed:
+                    packed_a_bytes += a.weight.nbytes
+            else:
                 return None
             rank_output_bytes += a.out_features * element_size
-            if packed:
-                packed_a_bytes += a.weight.nbytes
 
     if any(isinstance(m, nn.Dropout) and m.p > 0 and m not in known_dropouts for m in layer.modules()):
         return None
@@ -921,20 +1235,66 @@ def _full_layer_memory_cost(layer, qkv, gate_up) -> LayerMemoryCost | None:
     heads, kv_heads = attn.config.num_attention_heads, attn.config.num_key_value_heads
     q, k = heads * attn.head_dim, kv_heads * attn.head_dim
     rotary = 2 * attn.head_dim if attn.config.layer_rope_theta[attn.layer_idx] else 0
-    # The V view pins the packed QKV allocation. FA4 also holds normalized Q/K, its output, and LSE.
-    attention = qkv.size(0) + q + k + 3 * q + rotary
+    # When gate_proj is packed into QKV+Gate, gate is a strided view inside the packed allocation rather than a
+    # separate tensor (qkv.size(0) already includes the gate width).
+    gate_packed = qkv.size(0) == q + 2 * k + q
+    attention = qkv.size(0) + q + k + (2 if gate_packed else 3) * q + rotary
     # Count the input boundary, two LoRA inputs, O/down outputs, and the pre-MLP residual.
     hidden = 6 * layer.hidden_size
     mlp_activations = gate_up.size(0) + mlp.intermediate_size
-    row_stats = (2 * heads + kv_heads) * torch.float32.itemsize
+    row_stats = (2 * heads + kv_heads + 4) * torch.float32.itemsize
     activations = (attention + hidden + mlp_activations) * element_size + row_stats + rank_output_bytes + dropout_bytes
     return LayerMemoryCost((115 * activations + 99) // 100, (115 * packed_a_bytes + 99) // 100)
+
+
+def _fa4_nope_rule(layer, qkv) -> SavedOpRule | None:
+    attn = layer.self_attn
+    if (
+        qkv is None
+        or qkv.dtype not in _LOW_PRECISION
+        or attn.sliding_window is not None
+        or attn.config.layer_rope_theta[attn.layer_idx]
+        or attn.attention_dropout != 0.0
+        or not _supports_fa4_direct(attn)
+    ):
+        return None
+    heads, kv_heads = attn.config.num_attention_heads, attn.config.num_key_value_heads
+    if not supports_fa4_saved_fwd(qkv.device, qkv.dtype, heads=heads, kv_heads=kv_heads, head_dim=attn.head_dim):
+        return None
+    bytes_per_token = heads * (attn.head_dim * qkv.element_size() + torch.float32.itemsize)
+    return SavedOpRule(torch.ops.halo.fa4_varlen_fwd.default, attn.layer_idx, bytes_per_token)
+
+
+def _fa4_rope_rule(layer, qkv) -> SavedOpRule | None:
+    if not muse_glimmer_rope_fa4_save():
+        return None
+    attn = layer.self_attn
+    if (
+        qkv is None
+        or qkv.dtype not in _LOW_PRECISION
+        or (attn.sliding_window is None and not attn.config.layer_rope_theta[attn.layer_idx])
+        or attn.attention_dropout != 0.0
+        or not _supports_fa4_direct(attn)
+    ):
+        return None
+    heads, kv_heads = attn.config.num_attention_heads, attn.config.num_key_value_heads
+    if not supports_fa4_saved_fwd(qkv.device, qkv.dtype, heads=heads, kv_heads=kv_heads, head_dim=attn.head_dim):
+        return None
+    bytes_per_token = heads * (attn.head_dim * qkv.element_size() + torch.float32.itemsize)
+    return SavedOpRule(torch.ops.halo.fa4_varlen_fwd.default, attn.layer_idx, bytes_per_token)
+
+
+def _is_gate_packed_in_qkv(attn, qkv) -> bool:
+    if qkv is None:
+        return False
+    gate_weight = _frozen_linear_weight(attn.gate_proj)
+    return gate_weight is not None and qkv.untyped_storage().data_ptr() == gate_weight.untyped_storage().data_ptr()
 
 
 def _projection_tiers(layer, qkv, gate_up):
     attn, mlp = layer.self_attn, layer.mlp
     level1 = [_frozen_linear_weight(mlp.down_proj)]
-    level2 = [_frozen_linear_weight(attn.gate_proj)]
+    level2 = [] if _is_gate_packed_in_qkv(attn, qkv) else [_frozen_linear_weight(attn.gate_proj)]
     if qkv is None:
         level1.extend((_frozen_linear_weight(attn.k_proj), _frozen_linear_weight(attn.v_proj)))
         level2.append(_frozen_linear_weight(attn.q_proj))
@@ -948,11 +1308,15 @@ def _projection_tiers(layer, qkv, gate_up):
     return tuple(tuple(w for w in tier if w is not None) for tier in (level1, level2, level3))
 
 
-def _long_projection_tiers(layer, qkv, gate_up):
+def _long_projection_tiers(layer, qkv, gate_up, *, fa4_first: bool = False):
     attn, mlp = layer.self_attn, layer.mlp
     down_tier = [_frozen_linear_weight(mlp.down_proj)]
+    fa4_rule = _fa4_nope_rule(layer, qkv)
+    fa4_tier = [fa4_rule] if fa4_rule is not None else []
+    fa4_rope = _fa4_rope_rule(layer, qkv)
+    fa4_rope_tier = [fa4_rope] if fa4_rope is not None else []
     qkv_tier = [qkv] if qkv is not None else [_frozen_linear_weight(attn.k_proj), _frozen_linear_weight(attn.v_proj)]
-    level2 = [_frozen_linear_weight(attn.gate_proj)]
+    level2 = [] if _is_gate_packed_in_qkv(attn, qkv) else [_frozen_linear_weight(attn.gate_proj)]
     if qkv is None:
         level2.append(_frozen_linear_weight(attn.q_proj))
     if gate_up is None:
@@ -960,7 +1324,11 @@ def _long_projection_tiers(layer, qkv, gate_up):
     else:
         level2.append(gate_up)
     level3 = [_frozen_linear_weight(attn.o_proj)]
-    tiers = (down_tier, qkv_tier, level2, level3)
+    tiers = (
+        (fa4_tier, down_tier, qkv_tier, level2, fa4_rope_tier, level3)
+        if fa4_first
+        else (down_tier, fa4_tier, qkv_tier, level2, fa4_rope_tier, level3)
+    )
     return tuple(tuple(item for item in tier if item is not None) for tier in tiers)
 
 
@@ -972,14 +1340,14 @@ def _warm_packed_muse_glimmer_ops(groups, device):
                 continue
             weight = state.weight
             x = weight.new_zeros((1, 4, weight.size(1)), requires_grad=True)
-            qkv = names == _QKV_PROJECTIONS
+            qkv = names in (_QKV_PROJECTIONS, _QKV_GATE_PROJECTIONS)
             for inplace in (False, True):
                 out = _run_packed_projection_group(state, x, split_outputs=qkv, inplace_base=inplace)
                 if not qkv:
                     loss = rounded_swiglu_packed(out).sum()
                     torch.autograd.grad(loss, x)
                 elif weight.dtype in _LOW_PRECISION and _supports_fa4_direct(owner):
-                    q, k, v = out
+                    q, k, v = out[:3]
                     shape = (*x.shape[:-1], -1, owner.head_dim)
                     q4, k4 = q.view(shape), k.view(shape)
                     cos = weight.new_ones((1, 4, owner.head_dim))
@@ -991,6 +1359,10 @@ def _warm_packed_muse_glimmer_ops(groups, device):
                         q4, k4, cos, sin, owner.qk_norm.eps, owner.qk_scale_factor, unsqueeze_dim=2
                     )
                     outputs = (qn, kn, qr, kr, v)
+                    if len(out) == 4:
+                        gate = out[3]
+                        gated = fused_gated_sigmoid(qn.reshape_as(gate), gate)
+                        outputs = (*outputs, gated)
                     grads = tuple(torch.ones_like(t, memory_format=torch.contiguous_format) for t in outputs)
                     torch.autograd.grad(outputs, x, grads)
                 else:
@@ -1020,30 +1392,39 @@ def configure_muse_glimmer_lora(model, *, gradient_checkpointing: bool) -> _Muse
         free + torch.cuda.memory_reserved(device) - torch.cuda.memory_allocated(device) - _PROJECTION_MEMORY_MARGIN
     )
     selective = gradient_checkpointing and selective_recompute_enabled()
-    layer_tiers, long_layer_tiers = [], []
+    layer_tiers, long_layer_tiers, very_long_layer_tiers, unpacked_layer_tiers = [], [], [], []
     layer_costs = []
     packed_groups = 0
     warm_groups = {}
     for layer in layers:
         attn, mlp = layer.self_attn, layer.mlp
         qkv = gate_up = None
+        qkv_names = _QKV_GATE_PROJECTIONS
         if type(attn) is hf.MuseGlimmerTextAttention and getattr(attn.forward, "__func__", None) is _attention_forward:
-            qkv = _pack_lora_projections(attn, _QKV_PROJECTIONS, scratch_bytes=scratch)
+            qkv = _pack_lora_projections(attn, _QKV_GATE_PROJECTIONS, scratch_bytes=scratch)
+            if qkv is None:
+                qkv_names = _QKV_PROJECTIONS
+                qkv = _pack_lora_projections(attn, _QKV_PROJECTIONS, scratch_bytes=scratch)
         if type(mlp) is hf.MuseGlimmerTextMLP and getattr(mlp.forward, "__func__", None) is _mlp_forward:
             gate_up = _pack_lora_projections(mlp, _GATE_UP_PROJECTIONS, scratch_bytes=scratch)
         packed_groups += int(qkv is not None) + int(gate_up is not None)
         if qkv is not None:
-            key = (_QKV_PROJECTIONS, qkv.dtype, qkv.shape, attn.head_dim, attn.config.num_attention_heads)
-            warm_groups.setdefault(key, (attn, _QKV_PROJECTIONS))
+            key = (qkv_names, qkv.dtype, qkv.shape, attn.head_dim, attn.config.num_attention_heads)
+            warm_groups.setdefault(key, (attn, qkv_names))
         if gate_up is not None:
             warm_groups.setdefault((_GATE_UP_PROJECTIONS, gate_up.dtype, gate_up.shape), (mlp, _GATE_UP_PROJECTIONS))
         if selective:
-            tiers, long_tiers = ((), (), ()), ((), (), (), ())
+            tiers = unpacked = ((), (), ())
+            long_tiers = very_long_tiers = ((), (), (), (), (), ())
             if type(attn) is hf.MuseGlimmerTextAttention and type(mlp) is hf.MuseGlimmerTextMLP:
                 tiers = _projection_tiers(layer, qkv, gate_up)
-                long_tiers = _long_projection_tiers(layer, qkv, gate_up)
+                long_tiers = _long_projection_tiers(layer, qkv, gate_up, fa4_first=False)
+                very_long_tiers = _long_projection_tiers(layer, qkv, gate_up, fa4_first=True)
+                unpacked = _projection_tiers(layer, None, None) if qkv is not None or gate_up is not None else tiers
             layer_tiers.append(tiers)
             long_layer_tiers.append(long_tiers)
+            very_long_layer_tiers.append(very_long_tiers)
+            unpacked_layer_tiers.append(unpacked)
             layer_costs.append(_full_layer_memory_cost(layer, qkv, gate_up) if fused_glu_enabled() else None)
     if packed_groups:
         _warm_packed_muse_glimmer_ops(warm_groups.values(), device)
@@ -1054,7 +1435,9 @@ def configure_muse_glimmer_lora(model, *, gradient_checkpointing: bool) -> _Muse
         device,
         _parkable_vision(model, base),
         embedding=_parkable_embedding(model, base),
+        unpacked_layer_tiers=unpacked_layer_tiers if packed_groups else None,
         long_layer_tiers=long_layer_tiers,
+        very_long_layer_tiers=very_long_layer_tiers,
         layer_costs=tuple(layer_costs),
     )
 
@@ -1062,7 +1445,7 @@ def configure_muse_glimmer_lora(model, *, gradient_checkpointing: bool) -> _Muse
 def _recompute_callback(
     layers, layer_tiers, device, vision, embedding=None, **planner_kwargs
 ) -> _MuseGlimmerSelectiveRecompute | None:
-    """The selective planner; with no tier to plan (checkpointing off, reentrant, or nothing eligible) a
+    """The selective planner; with no tier to plan (checkpointing off, reentrant or offloaded, or nothing eligible) a
     callback that only parks the frozen media weights on text-only steps and the input embedding; ``None`` when
     neither applies."""
     if any(weights for tiers in layer_tiers for weights in tiers):
@@ -1109,6 +1492,7 @@ def _frozen_ce(base, hidden, targets, weight, num_items_in_batch=None, *, unit_g
         chunk_size=1280,
         reduction="mean" if num_items_in_batch is None else "sum",
         num_items_in_batch=num_items_in_batch,
+        return_entropy=True,
         unit_grad_out=unit_grad_out,
     )
 
@@ -1184,6 +1568,21 @@ def _warm_frozen_muse_glimmer_loss(model):
             torch.autograd.grad(loss, hidden)
 
 
+def _warm_muse_glimmer_rope(layer, device, dtype):
+    config = layer.config
+    dim = config.head_dim
+    for unsqueeze_dim in (1, 2):
+        q = torch.zeros((1, 4, config.num_attention_heads, dim), device=device, dtype=dtype)
+        k = torch.zeros((1, 4, config.num_key_value_heads, dim), device=device, dtype=dtype)
+        if unsqueeze_dim == 1:
+            q, k = q.transpose(1, 2), k.transpose(1, 2)
+        cos = torch.ones((1, 4, dim), device=device, dtype=dtype)
+        sin = torch.zeros_like(cos)
+        values = (q.requires_grad_(), k.requires_grad_())
+        rotated = fused_rotary_pos_emb(*values, cos, sin, unsqueeze_dim=unsqueeze_dim)
+        torch.autograd.grad(rotated, values, (q.detach(), k.detach()))
+
+
 def _warm_muse_glimmer_ops(model):
     layer = next((m for m in model.modules() if type(m) is hf.MuseGlimmerTextDecoderLayer), None)
     if layer is None:
@@ -1191,6 +1590,8 @@ def _warm_muse_glimmer_ops(model):
     pre_ff = layer.pre_feedforward_layernorm
     weight = pre_ff.weight.detach()
     if type(weight) is torch.Tensor and weight.is_cuda:
+        if hf.apply_rotary_pos_emb is _rotary_forward:
+            _warm_muse_glimmer_rope(layer, weight.device, weight.dtype)
         x = weight.new_zeros((1, weight.numel()), requires_grad=True)
         for trainable in (False, True):
             w = torch.zeros_like(weight, requires_grad=trainable)
@@ -1198,6 +1599,13 @@ def _warm_muse_glimmer_ops(model):
             inputs = (x, w) if trainable else (x,)
             torch.autograd.grad(y, inputs, (x.detach(), x.detach()), retain_graph=True)
             torch.autograd.grad(y[1], inputs, x.detach())
+        post_attn = layer.post_attention_layernorm
+        if type(post_attn) is hf.MuseGlimmerTextCenteredRMSNorm:
+            w1 = torch.zeros_like(weight)
+            w2 = torch.zeros_like(weight)
+            ys = fused_sandwich_centered_rmsnorm(x, x.detach(), w1, post_attn.eps, w2, pre_ff.eps)
+            torch.autograd.grad(ys, (x,), (x.detach(), x.detach()), retain_graph=True)
+            torch.autograd.grad(ys[1], (x,), x.detach())
     seen_norms: set[tuple[torch.dtype, int, float]] = set()
     for norm in layer.modules():
         if type(norm) is not hf.MuseGlimmerTextCenteredRMSNorm:
@@ -1224,10 +1632,13 @@ def _warm_muse_glimmer_ops(model):
         fused_centered_rmsnorm(x, w, post_ff.eps, residual=x)
     attn = layer.self_attn
     if type(weight) is torch.Tensor and weight.is_cuda and type(attn) is hf.MuseGlimmerTextAttention:
-        heads = attn.config.num_attention_heads
-        g_in = torch.zeros((1, 4, heads * attn.head_dim), device=weight.device, dtype=weight.dtype, requires_grad=True)
+        q_dim = attn.head_dim
+        heads, kv_heads = attn.config.num_attention_heads, attn.config.num_key_value_heads
+        g_in = torch.zeros((1, 4, heads * q_dim), device=weight.device, dtype=weight.dtype, requires_grad=True)
         g_gate = torch.zeros_like(g_in, requires_grad=True)
         torch.autograd.grad(fused_gated_sigmoid(g_in, g_gate), (g_in, g_gate), g_in.detach())
+        if attn.config._attn_implementation == "flash_attention_4" and weight.dtype in _LOW_PRECISION:
+            supports_fa4_saved_fwd(weight.device, weight.dtype, heads=heads, kv_heads=kv_heads, head_dim=q_dim)
     w = layer.mlp.gate_proj.weight.detach()
     if type(w) is torch.Tensor and w.is_cuda:
         act_dtype = w.dtype if w.dtype in _LOW_PRECISION else torch.bfloat16
