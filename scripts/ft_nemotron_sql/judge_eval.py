@@ -1,17 +1,25 @@
 """One-command judge entry point: score a base model or a LoRA adapter on the locked sealed SQLite split.
 
-Detects bare vs adapter, generates and SHA-checks `sealed.jsonl` when missing, runs 3 seeds with the decoding
-the submitted receipts used, writes the receipt outside the checkout and prints a JSON summary.
+Detects bare vs adapter, generates and SHA-checks `sealed.jsonl` at the default path when missing, scores any other
+--tasks file as given (the locked split by its SHA-256, anything else after the fresh-file audit), runs 3 seeds with
+the decoding the submitted receipts used, writes a new receipt per run (under `out/ft_nemotron_sql_judge/` in the
+checkout by default; its name carries the arm, the model and the task file's SHA-256, and no run replaces another
+run's files) and prints a JSON summary.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
+import re
 import sys
 import tempfile
+from datetime import UTC, datetime
 from pathlib import Path
 
+from scripts.ft_nemotron_sql.compare_receipts import EXPECTED_SEALED_SHA256
 from scripts.ft_nemotron_sql.eval_nemotron_sql import (
     DEFAULT_BASE_MODEL,
     DEFAULT_MAX_NEW_TOKENS,
@@ -28,7 +36,66 @@ JUDGE_SEEDS = (101, 102, 103)
 SEALED_TEMPERATURE = 0.2
 SEALED_TOP_P = 0.95
 SEALED_BATCH_SIZE = 40
-MANIFEST_FIELD_BY_ARM = {"bare": "result.baseline", "trained": "result.value", "prompted_bare": "result.points"}
+MANIFEST_FIELD_BY_ARM = {
+    "bare": "result.baseline",
+    "trained": "result.value",
+    "prompted_bare": "result.points",
+}
+# In the checkout this file belongs to, whatever the working folder; `/out/` is git-ignored.
+DEFAULT_OUT_DIR = Path(__file__).resolve().parents[2] / "out" / "ft_nemotron_sql_judge"
+
+
+def utc_stamp() -> str:
+    return datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def select_tasks(tasks: Path) -> Path:
+    """Return the task file to score.
+
+    Only the default path is generated (and SHA-checked). Any other file must exist: a byte copy of the locked
+    split is recognised by its SHA-256, and anything else is scored as a fresh file after the fresh-file audit.
+    """
+    if tasks == DEFAULT_TASKS_PATH:
+        return resolve_tasks_path(tasks, auto_generate=True)
+    if not tasks.is_file():
+        raise FileNotFoundError(f"--tasks {tasks} does not exist; only the default {DEFAULT_TASKS_PATH} is generated")
+    with tasks.open("rb") as fh:
+        if hashlib.file_digest(fh, "sha256").hexdigest() == EXPECTED_SEALED_SHA256:
+            return tasks
+    audit_fresh_tasks_file(tasks)
+    return tasks
+
+
+def publish(staged_receipt: Path, staged_rollouts: Path, out_dir: Path, stem: str) -> tuple[Path, Path]:
+    """Move a run's staged files to `<stem>[-n].json` / `<stem>[-n]_rollouts.jsonl` without replacing any file.
+
+    Each name is claimed with a hard link, which fails when the target exists, so concurrent runs cannot take the
+    same name; a taken name moves on to the next suffix. Files the run did not write are skipped. If any link fails,
+    the names this attempt already claimed are released first, so no receipt is published without its rollouts.
+    """
+    n = 1
+    while True:
+        name = stem if n == 1 else f"{stem}-{n}"
+        targets = (
+            (staged_receipt, out_dir / f"{name}.json"),
+            (staged_rollouts, out_dir / f"{name}_rollouts.jsonl"),
+        )
+        claimed: list[Path] = []
+        try:
+            for staged, final in targets:
+                if staged.exists():
+                    os.link(staged, final)
+                    claimed.append(final)
+        except OSError as exc:
+            for final in claimed:
+                final.unlink()
+            if isinstance(exc, FileExistsError):
+                n += 1
+                continue
+            raise
+        for staged, _final in targets:
+            staged.unlink(missing_ok=True)
+        return targets[0][1], targets[1][1]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -45,7 +112,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", type=str, default=",".join(str(s) for s in JUDGE_SEEDS))
     parser.add_argument("--tasks", type=Path, default=DEFAULT_TASKS_PATH)
     parser.add_argument(
-        "--out-dir", type=Path, default=Path(tempfile.gettempdir()) / "ft_nemotron_sql_judge", help="Receipt folder."
+        "--out-dir",
+        type=Path,
+        default=DEFAULT_OUT_DIR,
+        help=f"Receipt folder (default {DEFAULT_OUT_DIR}). Each run writes new files.",
     )
     parser.add_argument("--dry-run-mode", choices=("gold", "buggy"), default=None)
     parser.add_argument("--limit", type=int, default=None)
@@ -54,26 +124,34 @@ def main(argv: list[str] | None = None) -> int:
     source = model_source_from_args(args, allow_hub=args.dry_run_mode is None)
     arm = args.arm or ("trained" if source.adapter else "bare")
     seeds = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
-    out_receipt = args.out_dir / f"sealed_{arm}.json"
-    is_locked_sealed = args.tasks.name == DEFAULT_TASKS_PATH.name
-    tasks_path = resolve_tasks_path(args.tasks, auto_generate=is_locked_sealed)
-    if not is_locked_sealed:
-        audit_fresh_tasks_file(tasks_path)
-    receipt = evaluate_split(
-        tasks_path=tasks_path,
-        source=source,
-        revision=args.revision,
-        arm=arm,
-        seeds=seeds,
-        max_new_tokens=DEFAULT_MAX_NEW_TOKENS,
-        temperature=SEALED_TEMPERATURE,
-        top_p=SEALED_TOP_P,
-        batch_size=SEALED_BATCH_SIZE,
-        out_receipt=out_receipt,
-        out_rollouts=args.out_dir / f"sealed_{arm}_rollouts.jsonl",
-        dry_run_mode=args.dry_run_mode,
-        limit=args.limit,
-    )
+    tasks_path = select_tasks(args.tasks)
+    model = source.adapter or source.base_model or "model"
+    model_slug = re.sub(r"[^A-Za-z0-9._-]+", "_", "_".join(Path(model).parts[-2:])).strip("_")[-80:] or "model"
+    stamp = utc_stamp()
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    # A private staging folder per run; removed with anything left in it if the evaluation fails.
+    with tempfile.TemporaryDirectory(prefix=".staging-", dir=args.out_dir) as staging:
+        staged_receipt, staged_rollouts = (
+            Path(staging) / "receipt.json",
+            Path(staging) / "rollouts.jsonl",
+        )
+        receipt = evaluate_split(
+            tasks_path=tasks_path,
+            source=source,
+            revision=args.revision,
+            arm=arm,
+            seeds=seeds,
+            max_new_tokens=DEFAULT_MAX_NEW_TOKENS,
+            temperature=SEALED_TEMPERATURE,
+            top_p=SEALED_TOP_P,
+            batch_size=SEALED_BATCH_SIZE,
+            out_receipt=staged_receipt,
+            out_rollouts=staged_rollouts,
+            dry_run_mode=args.dry_run_mode,
+            limit=args.limit,
+        )
+        stem = f"{arm}__{model_slug}__tasks-{receipt['tasks_sha256']}__{stamp}"
+        out_receipt, _out_rollouts = publish(staged_receipt, staged_rollouts, args.out_dir, stem)
     metrics = receipt["metrics"]
     summary = {
         "arm": arm,

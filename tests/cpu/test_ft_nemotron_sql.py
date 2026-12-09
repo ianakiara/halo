@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from scripts.ft_nemotron_sql import judge_eval
 from scripts.ft_nemotron_sql.build_opd_and_wc_datasets import build_self_distill_and_sft
 from scripts.ft_nemotron_sql.compare_receipts import (
     DROP_RULE,
@@ -554,6 +556,174 @@ def test_judge_eval_dry_run_detects_arm_and_scores(tmp_path: Path, generated_spl
     receipt = json.loads(Path(trained_summary["receipt"]).read_text(encoding="utf-8"))
     decoding = (receipt["max_new_tokens"], receipt["temperature"], receipt["top_p"], receipt["batch_size"])
     assert decoding == (4096, 0.2, 0.95, 40)
+
+
+FROZEN_STAMP = "20261209T000000Z"
+
+
+def _judge_summary(capsys: pytest.CaptureFixture[str], argv: list[str]) -> dict[str, Any]:
+    assert judge_eval.main(argv) == 0
+    return _summary_json(capsys.readouterr().out)
+
+
+def _pair_bytes(receipt: Path) -> tuple[bytes, bytes]:
+    return receipt.read_bytes(), receipt.with_name(f"{receipt.stem}_rollouts.jsonl").read_bytes()
+
+
+def _staged_pair(staging: Path, tag: str) -> tuple[Path, Path]:
+    staging.mkdir()
+    receipt, rollouts = staging / "receipt.json", staging / "rollouts.jsonl"
+    receipt.write_text(f"{tag} receipt", encoding="utf-8")
+    rollouts.write_text(f"{tag} rollouts", encoding="utf-8")
+    return receipt, rollouts
+
+
+def test_judge_eval_receipts_publish_in_checkout_without_replacing(
+    tmp_path: Path, generated_splits: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Default folder is the checkout's git-ignored out/; same-second runs get new names that carry the full tasks SHA."""
+    assert judge_eval.DEFAULT_OUT_DIR == REPO_ROOT / "out" / "ft_nemotron_sql_judge"
+    assert "/out/" in (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    out_dir = tmp_path / "out"
+    monkeypatch.setattr(judge_eval, "DEFAULT_OUT_DIR", out_dir)
+    monkeypatch.setattr(judge_eval, "utc_stamp", lambda: FROZEN_STAMP)  # both runs in the same second
+    common = ["--tasks", str(generated_splits / "sealed.jsonl"), "--seeds", "101", "--dry-run-mode", "gold"]
+    first = Path(_judge_summary(capsys, [*common, "--limit", "4"])["receipt"])
+    first_pair = _pair_bytes(first)
+    second = Path(_judge_summary(capsys, [*common, "--limit", "3"])["receipt"])  # a second run with other output
+
+    stem = f"bare__nvidia_NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__tasks-{EXPECTED_SEALED_SHA256}__{FROZEN_STAMP}"
+    assert (first, second) == (out_dir / f"{stem}.json", out_dir / f"{stem}-2.json")
+    assert _pair_bytes(first) == first_pair
+    second_pair = _pair_bytes(second)
+    assert second_pair[0] != first_pair[0] and second_pair[1] != first_pair[1]
+    for receipt, n_items in ((first, 4), (second, 3)):
+        data = json.loads(receipt.read_text(encoding="utf-8"))
+        assert (data["tasks_sha256"], data["num_items"]) == (EXPECTED_SEALED_SHA256, n_items)
+        rollouts = receipt.with_name(f"{receipt.stem}_rollouts.jsonl").read_text(encoding="utf-8").splitlines()
+        assert len(rollouts) == n_items  # one seed: one rollout per item
+    assert len(list(out_dir.iterdir())) == 4
+
+
+def test_judge_eval_publish_moves_on_when_another_run_claims_the_name_first(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    receipt, rollouts = _staged_pair(tmp_path / "staging", "mine")
+    real_link = os.link
+
+    def racing_link(src: Path, dst: Path) -> None:
+        if Path(dst).name == "s.json":  # another run takes the name after publish chose it
+            Path(dst).write_text("other receipt", encoding="utf-8")
+        real_link(src, dst)
+
+    monkeypatch.setattr(judge_eval.os, "link", racing_link)
+    assert judge_eval.publish(receipt, rollouts, out_dir, "s") == (
+        out_dir / "s-2.json",
+        out_dir / "s-2_rollouts.jsonl",
+    )
+    assert (out_dir / "s.json").read_text(encoding="utf-8") == "other receipt"
+    assert not (out_dir / "s_rollouts.jsonl").exists()
+    assert (out_dir / "s-2.json").read_text(encoding="utf-8") == "mine receipt"
+    assert (out_dir / "s-2_rollouts.jsonl").read_text(encoding="utf-8") == "mine rollouts"
+    assert not receipt.exists() and not rollouts.exists()
+
+
+def test_judge_eval_publish_releases_a_half_claimed_pair(tmp_path: Path) -> None:
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    receipt, rollouts = _staged_pair(tmp_path / "staging", "mine")
+    (out_dir / "s_rollouts.jsonl").write_text("other rollouts", encoding="utf-8")  # only the rollouts name is taken
+    assert judge_eval.publish(receipt, rollouts, out_dir, "s") == (
+        out_dir / "s-2.json",
+        out_dir / "s-2_rollouts.jsonl",
+    )
+    assert not (out_dir / "s.json").exists()  # the receipt link made for "s" was released
+    assert (out_dir / "s_rollouts.jsonl").read_text(encoding="utf-8") == "other rollouts"
+    assert (out_dir / "s-2.json").read_text(encoding="utf-8") == "mine receipt"
+
+
+def test_judge_eval_publish_rolls_back_when_a_link_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    receipt, rollouts = _staged_pair(tmp_path / "staging", "mine")
+    real_link = os.link
+
+    def full_disk_link(src: Path, dst: Path) -> None:
+        if str(dst).endswith("_rollouts.jsonl"):
+            raise OSError(errno.ENOSPC, "No space left on device")
+        real_link(src, dst)
+
+    monkeypatch.setattr(judge_eval.os, "link", full_disk_link)
+    with pytest.raises(OSError, match="No space left"):
+        judge_eval.publish(receipt, rollouts, out_dir, "s")
+    assert list(out_dir.iterdir()) == []  # no receipt is published without its rollouts
+    assert receipt.exists() and rollouts.exists()  # left for the run's staging folder to remove
+
+
+def test_judge_eval_failed_run_leaves_no_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def failing_evaluate_split(*, out_receipt: Path, out_rollouts: Path, **_kw: Any) -> dict[str, Any]:
+        out_rollouts.write_text("partial\n", encoding="utf-8")
+        out_receipt.write_text("{}", encoding="utf-8")
+        raise RuntimeError("model crashed")
+
+    monkeypatch.setattr(judge_eval, "evaluate_split", failing_evaluate_split)
+    monkeypatch.setattr(judge_eval, "resolve_tasks_path", lambda path, auto_generate: path)
+    out_dir = tmp_path / "out"
+    with pytest.raises(RuntimeError, match="model crashed"):
+        judge_eval.main(["--dry-run-mode", "gold", "--out-dir", str(out_dir)])
+    assert list(out_dir.iterdir()) == []
+
+
+def test_judge_eval_selects_tasks_by_default_path_and_digest(
+    tmp_path: Path,
+    generated_splits: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Only the default path is generated; the locked split is known by its SHA-256; other files are audited as fresh."""
+    locked_copy = tmp_path / "copy" / "locked-copy.jsonl"  # known by its bytes, not its name
+    locked_copy.parent.mkdir()
+    shutil.copyfile(generated_splits / "sealed.jsonl", locked_copy)
+    assert judge_eval.select_tasks(locked_copy) == locked_copy
+
+    fresh = Path(write_splits(tmp_path / "fresh", fresh_seed=424_242)["path"])
+    renamed = tmp_path / "renamed" / "sealed.jsonl"  # a fresh file under the locked split's name
+    renamed.parent.mkdir()
+    shutil.copyfile(fresh, renamed)
+    summary = _judge_summary(
+        capsys,
+        [
+            "--tasks",
+            str(renamed),
+            "--limit",
+            "4",
+            "--seeds",
+            "101",
+            "--dry-run-mode",
+            "gold",
+            "--out-dir",
+            str(tmp_path / "o"),
+        ],
+    )
+    assert summary["tasks_sha256"] == hashlib.sha256(fresh.read_bytes()).hexdigest()
+    assert summary["strict_pass_rate"] == 1.0
+
+    edited = tmp_path / "edited" / "sealed.jsonl"  # neither the locked bytes nor a fresh file
+    edited.parent.mkdir()
+    edited.write_bytes(locked_copy.read_bytes() + b"\n")
+    with pytest.raises(ValueError):
+        judge_eval.select_tasks(edited)
+
+    missing = tmp_path / "missing" / "sealed.jsonl"
+    with pytest.raises(FileNotFoundError, match="only the default"):
+        judge_eval.select_tasks(missing)
+    assert not missing.parent.exists()  # nothing generated next to a non-default path
+
+    monkeypatch.chdir(tmp_path)
+    generated = judge_eval.select_tasks(DEFAULT_TASKS_PATH)
+    assert hashlib.sha256(generated.read_bytes()).hexdigest() == EXPECTED_SEALED_SHA256
 
 
 def test_external_items_filter_inject_and_prompt() -> None:
