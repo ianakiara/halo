@@ -11,7 +11,7 @@ Amends: `configs/ft_mistral_mopd/PREREGISTRATION_AMENDMENT_2.md` section 2 (gene
 
 ## 2. Adopted rule
 
-This track adopts QL/SL's G1 rule as implemented by `general_g1_decide.py` (`sha256 10d7eceea8761b4b463435f91feb4925c66dcaea3538458afcbcfc2033f9d65a`): `LADDER = (4096, 8192, 16384)`, margin `-1/50` on the full 500 rows for strict AND lenient, bare may cap on at most 5 merged items.
+This track adopts the designated reviewers' G1 rule as implemented by `general_g1_decide.py` (`sha256 10d7eceea8761b4b463435f91feb4925c66dcaea3538458afcbcfc2033f9d65a`): `LADDER = (4096, 8192, 16384)`, margin `-1/50` on the full 500 rows for strict AND lenient, bare may cap on at most 5 merged items.
 
 - **R** is the union of items capped in either arm: 11 items, stored as their locked lines in file order in `configs/ft_mistral_mopd/general_regression_g1_R11.jsonl` (`sha256 06cb8e9b9f97f5a5e22de76309c9d3640497d9687a9296e0e7375abb7c3289aa`).
 - Rerun only R, on both bare and `unified_mopd_bal`, on one pod, with every setting of section 1 unchanged except `max_new_tokens`: first `K=4096`; if bare still caps on more than 5 merged items, bare's still-capped items go to `8192` (then `16384`), and the trained arm is rerun at the final K.
@@ -22,7 +22,7 @@ This track adopts QL/SL's G1 rule as implemented by `general_g1_decide.py` (`sha
 ## 3. Conditions the decider imposes on this track
 
 1. **Evaluator bytes.** The decider requires one `eval_script_sha256` across every receipt. The reruns must use the pod copy of the evaluator with sha256 `691abebd...`. The committed `scripts/ft_mistral_mopd/eval_general_regression.py` (`dc61d029...`) has the same AST but different bytes, so receipts from it would be refused. The committed file is not modified.
-2. **Base cap.** `10d7ecee` checks that each arm's first receipt is the 1,024-token run; this track's originals are at 2,048. Per QL (`2026-12-07T01:26:17Z`), this track decides via QL's `g1_decide_basecap.py` (`sha256 f49779cc0796e575d70dde03279259727d20776d57aee70779986040eb40b809`), which maps the verified `2048`-token first reads cleanly onto the unchanged `10d7ecee` decider (refusing any other first cap and printing the mapping).
+2. **Base cap.** `10d7ecee` checks that each arm's first receipt is the 1,024-token run; this track's originals are at 2,048. Per the review ruling of `2026-12-07T01:26:17Z`, this track decides via `g1_decide_basecap.py` (`sha256 f49779cc0796e575d70dde03279259727d20776d57aee70779986040eb40b809`), which maps the verified `2048`-token first reads cleanly onto the unchanged `10d7ecee` decider (refusing any other first cap and printing the mapping).
 
 ## 4. A full rerun at 2,048 tokens
 

@@ -27,7 +27,7 @@ Base pre-registration: `configs/ft_mistral_mopd/PREREGISTRATION.md` (commit `fbf
   - `train` (`640` items, `16` domains): `file_sha256: 210bd5e81e46a3b7fb4fc2b3ae56cfa75643db70e9d57a23727b70a752662360`
   - `screen` (`72` items, `6` unseen domains): `file_sha256: 31f34a6319e4de8ff5657977e4e2b409d8d9dac9d65e55d83b2e932464d39151`
   - `dev` (`200` items, `10` unseen domains): `file_sha256: 7b838c4d4a5b223af66758bfd772c0cca14ca9673bf3c1d5fa52e9e359ddc377`
-  - **`sealed` (`240` items, `12` unseen domains — strictly untouched & kept off-pod until QL unseal GO):**
+  - **`sealed` (`240` items, `12` unseen domains — strictly untouched & kept off-pod until the designated reviewer approves unseal):**
     - `ids_sha256: aa53c0be809ea0fb25cda79a9e942d4010372f9a499be39c193656b4e4a709d5`
     - `file_sha256: b7a039f733b501ea8159877632d1385bf9dbaeecd699a277e260269e5f818e04`
 - **Trivial Baselines on v2 `screen.jsonl`:** `gold = 100.0%`, `always_refuse = 25.0%`, `always_approve = 25.0%`.

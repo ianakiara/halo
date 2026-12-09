@@ -346,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         action="append",
         default=None,
-        help="QL near_dup_check.py JSON output; repeat once per preregistered field.",
+        help="near_dup_check.py JSON output; repeat once per preregistered field.",
     )
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
