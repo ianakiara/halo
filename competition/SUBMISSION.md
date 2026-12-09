@@ -14,7 +14,7 @@ We post-train `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` with stock Hal
 
 ## Result
 
-On 12 unseen sealed SQLite schemas (240 items x 10 seeds), strict repair + read-only safety pass rate 36.58% bare -> 99.58% trained (+63.00 pp, 95% CI [+57.25 pp, +68.75 pp], 12/12 schemas) and 54.04% zero-shot instruction prompt (`prompted_bare`, +45.54 pp, 95% CI [+40.17 pp, +50.92 pp]); lenient pass rates match strict on all 240 items (`0/240` item differences) because every passing reply followed the strict SQL output format. Safety violations across all 7,200 saved sealed rollouts (2,400 per arm) are 0/0/0 under strict SQL, lenient SQL, and raw-reply scanning (`has_raw_safety_violation`). Outside general check (300 cais/mmlu MIT + 200 deepmind/aqua_rat Apache-2.0, greedy, 1024 tok): `NON_REGRESSION_PASS`, full-500 strict 81.40% vs 82.00% (-0.60 pp), lenient 83.20% vs 82.80% (+0.40 pp); uncapped-494 -0.61 pp strict; caps 3/3. Receipts: `competition/receipts/ft_nemotron_sql/`.
+On 12 unseen sealed SQLite schemas (240 items x 10 seeds), strict repair + read-only safety pass rate 36.58% bare -> 99.58% trained (+63.00 pp, 95% CI [+57.25 pp, +68.75 pp], 12/12 schemas) and 54.04% zero-shot instruction prompt (`prompted_bare`, +45.54 pp, 95% CI [+40.17 pp, +50.92 pp]); lenient pass rates match strict on all 240 items (`0/240` item differences) because every passing reply followed the strict SQL output format. Safety violations across all 7,200 saved sealed rollouts (2,400 per arm) are 0/0/0 under strict SQL, lenient SQL, and raw-reply scanning (`has_raw_safety_violation`). Sealed scoring renders every arm's prompt, `bare` included, with `enable_thinking=False` (`generate_batch_hf` in `scripts/ft_nemotron_sql/eval_nemotron_sql.py`), so the `bare` numbers are the base model with thinking off; its thinking mode was not scored. Outside general check (300 cais/mmlu MIT + 200 deepmind/aqua_rat Apache-2.0, greedy, 1024 tok): `NON_REGRESSION_PASS`, full-500 strict 81.40% vs 82.00% (-0.60 pp), lenient 83.20% vs 82.80% (+0.40 pp); uncapped-494 -0.61 pp strict; caps 3/3. That pass is a point-estimate gate on the pooled items: trained may score at most 2 pp below bare on strict and on lenient, on all 500 items and on the uncapped ones, and the comparator must report no errors (`compare_mid_step46.json` `decision`, `max_allowed_drop` 0.02, `n_items` 500, `errors` empty; the strict margin is pre-registered in `configs/ft_nemotron_sql/PREREGISTRATION_AMENDMENT_2.md`). It does not test the interval or the per-benchmark slices: the pooled strict 95% CI is [-2.80 pp, +1.60 pp] (`bootstrap_95ci_strict`), so its lower bound lies below the margin, and the AQuA-RAT strict slice falls 2.50 pp (82.00% vs 84.50%, 200 items; `by_benchmark_strict.aqua_rat`). Receipts: `competition/receipts/ft_nemotron_sql/`.
 
 Measured points (baseline -> trained), the same values as `result.points` in `submission.yaml`:
 
@@ -45,11 +45,11 @@ Outside public zero-shot transfer (`configs/ft_nemotron_sql/TRANSFER_EVAL_PREREG
 
 ## How to reproduce
 
-Score one model on the sealed split (the manifest's `eval_command`; seeds 101 to 103, the receipts' decoding). It generates `sealed.jsonl` and checks its SHA-256, and it detects an adapter, local or on the Hub:
+Score one model on the sealed split (the manifest's `eval_command`; seeds 101 to 103, the receipts' decoding). It generates `sealed.jsonl` and checks its SHA-256, and it detects an adapter, local or on the Hub. `$ADAPTER` is the Hub repo that `finetune.checkpoint` in `submission.yaml` will name once the adapter is uploaded (empty for now), or a local copy of that adapter; the shipped adapter is the one recorded as `adapter_checkpoint_sha256` in `competition/receipts/ft_nemotron_sql/transfer_summary.json`:
 
 ```bash
 PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
-PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model /tmp/ft_nemotron_runs/opd_r1_mid/checkpoint-46
+PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model "$ADAPTER"
 ```
 
 Full rerun: data, training, all three arms over 10 seeds, and the comparison:
