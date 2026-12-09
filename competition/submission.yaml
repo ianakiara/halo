@@ -7,7 +7,7 @@ description: "Post-trains mistralai/Ministral-3-14B-Instruct-2512-BF16 on a sing
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 
 run:
-  command: "PYTHONPATH=. python -m scripts.ft_mistral_mopd.corpus_mopd --out-dir data/ft_mistral_mopd && PYTHONPATH=. python -m scripts.ft_mistral_mopd.build_mopd_datasets --train-tasks data/ft_mistral_mopd/train.jsonl --out-dir data/ft_mistral_mopd/mopd && PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml"
+  command: "bash scripts/ft_mistral_mopd/reproduce.sh"
   config: "configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml"
   gpus: 1
   hardware: "RTX 6000 PRO"
@@ -58,7 +58,7 @@ finetune:
   dataset_code: "scripts/ft_mistral_mopd/build_mopd_datasets.py"
   generated_with:
     - "clean-room procedural SQLite/filesystem/HTTP sandbox generator (scripts/ft_mistral_mopd/corpus_mopd.py, Apache-2.0, zero external LLM teachers)"
-  eval_command: "PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval --model \"${MODEL:-mistralai/Ministral-3-14B-Instruct-2512-BF16}\" --seeds 101,102,103,104,105,106,107,108,109,110 --out-receipt /tmp/ft_mistral_eval/judge_eval.json"
+  eval_command: "PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval --model \"${MODEL:-mistralai/Ministral-3-14B-Instruct-2512-BF16}\" --seeds 101,102,103 --out-dir judge_eval_out"
   eval_data: ""
   post: ""
 

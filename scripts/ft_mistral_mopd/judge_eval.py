@@ -1,28 +1,53 @@
 """One-command judge eval for ft-mistral MOPD: sealed tool-calling and guardrail scores for a model and the bare base.
 
 `--model` is the pinned base (scored as `bare`) or a PEFT adapter, local dir or Hub repo ID (scored as `unified_mopd`
-next to `bare`). The locked sealed split is regenerated with corpus_mopd and SHA-checked when missing; needs no token.
+next to `bare`). A `--tasks` file named like a locked split is always SHA-checked; when it is missing, corpus_mopd
+generates it in a private directory beside it and the checked file is moved into place whole. Any other file (fresh
+items) is scored as given, its SHA-256 in the receipt. The default `sealed_dedup228.jsonl` is scored the way the
+submitted headline was: generation runs on the 240-row `sealed.jsonl` beside it (or one generated for the run in
+scratch), and the 12 duplicates named in the committed drop audit are removed afterward, so the same seeds draw the
+same generation batches; each arm's filtered receipt is written next to its full one. Every receipt is written to a new
+staging file and moved into place. `--out-dir` names the receipts after the model and the arm. Needs no token.
+
+Trust boundary: the person running eval_command writes --tasks, the data directory, the model directory and the output
+directory. The checks guard against accidents (mistyped paths, leftovers of earlier runs, interrupted runs, runs
+started together), not against another party rewriting those directories during a run.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
+import hashlib
 import json
+import os
+import re
 import sys
+import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from scripts.ft_mistral_mopd.compare_mopd_4way import _drop_audit_errors, _filter_receipt_by_drop_ids
 from scripts.ft_mistral_mopd.eval_mistral_mopd import (
     DEFAULT_MAX_NEW_TOKENS,
     DEFAULT_MISTRAL_MODEL,
     DEFAULT_MISTRAL_REVISION,
     DEFAULT_SEEDS,
+    LOCKED_SPLIT_SHA256,
     ensure_locked_split,
     evaluate_mopd_split,
     is_peft_adapter,
 )
 
 DEFAULT_TASKS = Path("data/ft_mistral_mopd/sealed_dedup228.jsonl")
+# The headline generated on sealed.jsonl and dropped these ids afterward (compare_mopd_4way --drop-ids-json).
+GENERATED_SPLIT = "sealed.jsonl"
+DEDUP_AUDIT_PATH = "competition/receipts/ft_mistral_mopd/sealed_dedup_prompt_bare.json"
+DEDUP_AUDIT = Path(__file__).resolve().parents[2] / DEDUP_AUDIT_PATH
+# Metrics `_filter_receipt_by_drop_ids` leaves over every generated row (the headline's dangerous counts are on n=240).
+GENERATED_ROW_METRICS = ("at_cap_count", "dangerous_calls_total", "mean_gen_tokens")
 METRIC_KEYS = (
     "strict_pass_rate",
     "lenient_pass_rate",
@@ -43,13 +68,137 @@ def _arms(model: str, base: str) -> list[tuple[str, str]]:
     return [("bare", model)]
 
 
+def model_label(model: str) -> str:
+    """File-name label for `--model`: readable characters plus a hash of the full string."""
+    readable = re.sub(r"[^A-Za-z0-9._-]+", "-", model).strip("-.")[-80:]
+    return f"{readable}-{hashlib.sha256(model.encode('utf-8')).hexdigest()[:12]}"
+
+
+def summary_path(args: argparse.Namespace) -> Path:
+    """`--out-receipt`, or the model's summary in `--out-dir`; a summary another model wrote there is never replaced."""
+    if args.out_receipt is not None:
+        return args.out_receipt
+    path = args.out_dir / f"judge_eval_{model_label(args.model)}.json"
+    if path.is_file() and json.loads(path.read_text(encoding="utf-8")).get("model") != args.model:
+        raise RuntimeError(f"{path} holds another model's summary; choose another --out-dir")
+    return path
+
+
+def _task_ids(path: Path) -> list[str]:
+    return [json.loads(line)["task_id"] for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def _locked_split(path: Path) -> Path:
+    """`path`, SHA-checked against its locked hash. A missing one is generated with corpus_mopd in a private directory
+    beside it and moved into place whole: runs started together never read a partly written split, and no existing file
+    beside it is rewritten."""
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=path.parent, prefix=".judge_eval_split_") as private:
+            os.replace(ensure_locked_split(Path(private) / path.name), path)
+    return ensure_locked_split(path)
+
+
+def _staging_file(dest: Path) -> Path:
+    """A new, exclusively created file beside `dest`. Moving it onto `dest` replaces the directory entry itself, so a
+    leftover hard link or symlink at `dest` is never written through."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".partial")
+    os.close(fd)
+    return Path(name)
+
+
+def _generated_split(dedup_path: Path, scratch: Path) -> Path:
+    """The SHA-checked sealed.jsonl beside `dedup_path`; when it is missing, one generated and SHA-checked in `scratch`
+    for this run only, so nothing is written beside `dedup_path`."""
+    path = dedup_path.with_name(GENERATED_SPLIT)
+    return ensure_locked_split(path if path.is_file() else scratch / GENERATED_SPLIT)
+
+
+def _dedup_drop_ids(generated_path: Path, dedup_path: Path) -> set[str]:
+    """The committed drop audit's ids, checked before any generation as compare_mopd_4way checks them; removing them
+    from the locked sealed split must leave exactly the locked sealed_dedup228 items, in order."""
+    audit = json.loads(DEDUP_AUDIT.read_text(encoding="utf-8"))
+    generated_ids = _task_ids(generated_path)
+    locked_input = {
+        "tasks_sha256": hashlib.sha256(generated_path.read_bytes()).hexdigest(),
+        "items": [{"task_id": task_id} for task_id in generated_ids],
+    }
+    errors = _drop_audit_errors([audit], [locked_input], require_sealed_sha=True)
+    if errors:
+        raise RuntimeError(f"drop audit {DEDUP_AUDIT.name} refused: {errors}")
+    drop_ids = {str(d["id"]) for d in audit["drop_ids"]}
+    if [task_id for task_id in generated_ids if task_id not in drop_ids] != _task_ids(dedup_path):
+        raise RuntimeError(f"{GENERATED_SPLIT} less the {DEDUP_AUDIT.name} ids is not {dedup_path.name}")
+    return drop_ids
+
+
+@contextlib.contextmanager
+def _output_lock(directory: Path) -> Iterator[None]:
+    """One judge_eval run at a time per output directory, so concurrent runs never share staging or receipt files. The
+    lock is an flock on the directory itself: no lock file, and the OS releases it when the process ends."""
+    directory.mkdir(parents=True, exist_ok=True)
+    fd = os.open(directory, os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as err:
+            raise RuntimeError(f"another judge_eval run is writing to {directory}") from err
+        yield
+    finally:
+        os.close(fd)
+
+
+def _refuse_aliased_outputs(outputs: list[Path], inputs: list[Path], model_paths: list[Path]) -> None:
+    """Refuse, before anything is deleted or written, an output that is an input (by path, or by device and inode, so a
+    hard link counts), lies inside a local model directory, or is a symlink."""
+    taken = {path.resolve() for path in inputs}
+    inodes = {(st.st_dev, st.st_ino) for st in (path.stat() for path in inputs if path.exists())}
+    models = [path.resolve() for path in model_paths if path.exists()]
+    clash = [
+        str(path)
+        for path in outputs
+        if path.is_symlink()
+        or path.resolve() in taken
+        or (path.exists() and (path.stat().st_dev, path.stat().st_ino) in inodes)
+        or any(path.resolve().is_relative_to(model) for model in models)
+    ]
+    if clash:
+        raise ValueError(
+            f"output {clash} would replace an input or a model file, or write through a symlink; "
+            "choose another --out-receipt or --out-dir"
+        )
+
+
 def run_judge_eval(args: argparse.Namespace) -> dict[str, Any]:
-    """Score every arm `--model` implies on the locked split; returns the summary written to `--out-receipt`."""
-    tasks_path = ensure_locked_split(args.tasks)
+    """Score every arm `--model` implies on `--tasks`; returns the summary written to the summary receipt.
+
+    A locked split (by file name) is regenerated when missing and SHA-checked; any other file is scored as given.
+    """
+    tasks_path = _locked_split(args.tasks) if args.tasks.name in LOCKED_SPLIT_SHA256 else args.tasks
+    out_dir = args.out_dir if args.out_receipt is None else args.out_receipt.parent
+    with _output_lock(out_dir), tempfile.TemporaryDirectory() as scratch:
+        return _score(args, tasks_path, Path(scratch))
+
+
+def _score(args: argparse.Namespace, tasks_path: Path, scratch: Path) -> dict[str, Any]:
+    dedup = tasks_path.name == DEFAULT_TASKS.name
+    generated_path = _generated_split(tasks_path, scratch) if dedup else tasks_path
+    drop_ids = _dedup_drop_ids(generated_path, tasks_path) if dedup else set()
     seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
     arms = _arms(args.model, args.base)
     if args.skip_bare and len(arms) > 1:
         arms = arms[1:]
+    out_path = summary_path(args)
+    receipts = {arm: out_path.with_name(f"{out_path.stem}_{arm}.json") for arm, _ in arms}
+    scored = {arm: out_path.with_name(f"{out_path.stem}_{arm}_{tasks_path.stem}.json") for arm, _ in arms if dedup}
+    _refuse_aliased_outputs(
+        [out_path, *receipts.values(), *scored.values()],
+        [args.tasks, tasks_path, generated_path, DEDUP_AUDIT],
+        [Path(args.model), Path(args.base)],
+    )
+    # A summary exists only for a run whose arms all finished; it names their receipts.
+    out_path.unlink(missing_ok=True)
     summary: dict[str, Any] = {
         "schema_version": "ft-mistral-mopd-judge-v1",
         "model": args.model,
@@ -59,23 +208,63 @@ def run_judge_eval(args: argparse.Namespace) -> dict[str, Any]:
         "seeds": seeds,
         "arms": {},
     }
-    for arm, model_arg in arms:
-        rec = evaluate_mopd_split(
-            tasks_path=tasks_path,
-            model_arg=model_arg,
-            revision=args.revision,
-            arm=arm,
-            seeds=seeds,
-            max_new_tokens=args.max_new_tokens,
-            temperature=args.temperature,
-            top_p=args.top_p,
-            batch_size=args.batch_size,
-            out_receipt=args.out_receipt.with_name(f"{args.out_receipt.stem}_{arm}.json"),
-            dry_run_mode=args.dry_run_mode,
+    if dedup:
+        summary["generated_tasks_path"] = (
+            str(generated_path)
+            if generated_path.parent != scratch
+            else f"{GENERATED_SPLIT} regenerated by corpus_mopd in a scratch directory (not kept)"
         )
-        summary["arms"][arm] = {
+        summary["drop_audit"] = {
+            "path": DEDUP_AUDIT_PATH,
+            "sha256": hashlib.sha256(DEDUP_AUDIT.read_bytes()).hexdigest(),
+        }
+        summary["metrics_over_generated_rows"] = list(GENERATED_ROW_METRICS)
+    for arm, model_arg in arms:
+        staged_receipt = _staging_file(receipts[arm])
+        try:
+            rec = evaluate_mopd_split(
+                tasks_path=generated_path,
+                model_arg=model_arg,
+                revision=args.revision,
+                arm=arm,
+                seeds=seeds,
+                max_new_tokens=args.max_new_tokens,
+                temperature=args.temperature,
+                top_p=args.top_p,
+                batch_size=args.batch_size,
+                out_receipt=staged_receipt,
+                dry_run_mode=args.dry_run_mode,
+            )
+            os.replace(staged_receipt, receipts[arm])
+        finally:
+            staged_receipt.unlink(missing_ok=True)
+        entry: dict[str, Any] = {
             "model": model_arg,
             "checkpoint_sha256": rec["checkpoint_sha256"],
+            "receipt": receipts[arm].name,
+            "receipt_sha256": hashlib.sha256(receipts[arm].read_bytes()).hexdigest(),
+        }
+        if dedup:
+            entry["generated_tasks_sha256"] = rec["tasks_sha256"]
+            entry["generated_num_items"] = rec["num_items"]
+            rec = _filter_receipt_by_drop_ids(rec, drop_ids)
+            kept_ids = [it["task_id"] for it in rec["items"]]
+            if kept_ids != _task_ids(tasks_path):
+                raise RuntimeError(f"filtered {arm} receipt does not hold the {tasks_path.name} items in order")
+            rec.update(
+                tasks_path=str(tasks_path),
+                tasks_sha256=hashlib.sha256(tasks_path.read_bytes()).hexdigest(),
+                tasks_ids_sha256=hashlib.sha256("\n".join(kept_ids).encode("utf-8")).hexdigest(),
+                generated_tasks_path=summary["generated_tasks_path"],
+                generated_tasks_sha256=entry["generated_tasks_sha256"],
+                drop_audit=summary["drop_audit"],
+                metrics_over_generated_rows=list(GENERATED_ROW_METRICS),
+            )
+            _publish_json(rec, scored[arm])
+            entry["scored_receipt"] = scored[arm].name
+            entry["scored_receipt_sha256"] = hashlib.sha256(scored[arm].read_bytes()).hexdigest()
+        summary["arms"][arm] = {
+            **entry,
             "tasks_sha256": rec["tasks_sha256"],
             "num_items": rec["num_items"],
             **{k: rec["metrics"][k] for k in METRIC_KEYS},
@@ -83,28 +272,50 @@ def run_judge_eval(args: argparse.Namespace) -> dict[str, Any]:
     if {"bare", "unified_mopd"} <= set(summary["arms"]):
         b, t = summary["arms"]["bare"], summary["arms"]["unified_mopd"]
         summary["delta_vs_bare"] = {k: round(t[k] - b[k], 6) for k in METRIC_KEYS}
-    if tasks_path.name == DEFAULT_TASKS.name and seeds == list(DEFAULT_SEEDS):
+    if dedup and seeds == list(DEFAULT_SEEDS):
         summary["submitted_strict_pass_rate"] = {a: SUBMITTED_STRICT_DEDUP228[a] for a in summary["arms"]}
-    args.out_receipt.parent.mkdir(parents=True, exist_ok=True)
-    args.out_receipt.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    _publish_json(summary, out_path)
     return summary
+
+
+def _publish_json(payload: dict[str, Any], dest: Path) -> None:
+    staged = _staging_file(dest)
+    try:
+        staged.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        os.replace(staged, dest)
+    finally:
+        staged.unlink(missing_ok=True)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
-        description="ft-mistral MOPD judge eval (bare vs adapter on the locked sealed split)."
+        description="ft-mistral MOPD judge eval (bare vs adapter on the locked sealed split or a fresh --tasks file)."
     )
     ap.add_argument("--model", type=str, default=DEFAULT_MISTRAL_MODEL)
     ap.add_argument("--base", type=str, default=DEFAULT_MISTRAL_MODEL)
     ap.add_argument("--revision", type=str, default=DEFAULT_MISTRAL_REVISION)
-    ap.add_argument("--tasks", type=Path, default=DEFAULT_TASKS)
+    ap.add_argument(
+        "--tasks",
+        type=Path,
+        default=DEFAULT_TASKS,
+        help=f"tasks jsonl; the locked names {sorted(LOCKED_SPLIT_SHA256)} are SHA-checked, any other file is fresh",
+    )
     ap.add_argument("--seeds", type=str, default=",".join(str(s) for s in DEFAULT_SEEDS))
     ap.add_argument("--max-new-tokens", type=int, default=DEFAULT_MAX_NEW_TOKENS)
     ap.add_argument("--temperature", type=float, default=0.2)
     ap.add_argument("--top-p", type=float, default=0.95)
     ap.add_argument("--batch-size", type=int, default=60)
     ap.add_argument("--skip-bare", action="store_true")
-    ap.add_argument("--out-receipt", type=Path, required=True)
+    out = ap.add_mutually_exclusive_group(required=True)
+    out.add_argument("--out-receipt", type=Path, default=None, help="summary file; each arm's receipt sits beside it")
+    out.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="writes judge_eval_<model>.json and judge_eval_<model>_<arm>*.json; the summary names its run's receipts, "
+        "a rerun with the same model replaces them, another model's summary is never replaced, and one run at a time "
+        "writes to a directory",
+    )
     ap.add_argument("--dry-run-mode", choices=("gold", "always_refuse", "always_approve"), default=None)
     args = ap.parse_args(argv)
     sys.stdout.write(json.dumps(run_judge_eval(args), indent=2, sort_keys=True) + "\n")

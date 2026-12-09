@@ -37,6 +37,8 @@ Measured on 1x NVIDIA RTX PRO 6000 Blackwell 96 GB in a locked environment match
 ## How to reproduce
 
 ```bash
+# Steps 1 and 2 as one command (the manifest's run.command): bash scripts/ft_mistral_mopd/reproduce.sh
+
 # 1. Regenerate clean-room splits (including 228-row sealed_dedup228.jsonl) and MOPD training JSONLs (incl. 960-row unified_mopd_bal_train.jsonl)
 PYTHONPATH=. python -m scripts.ft_mistral_mopd.corpus_mopd \
   --out-dir data/ft_mistral_mopd
@@ -48,14 +50,23 @@ PYTHONPATH=. python -m scripts.ft_mistral_mopd.build_mopd_datasets \
 PYTHONPATH=. torchrun --standalone --nproc_per_node=1 \
   scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml
 
-# 3. One-command evaluation: regenerates and SHA-checks sealed_dedup228.jsonl when missing, then scores bare and the
-#    adapter (local dir or Hub repo ID) on tool-calling and guardrails; no token needed
+# 3. One-command evaluation (the manifest's eval_command, 3 judge seeds): SHA-checks the sealed split (a missing one
+#    is regenerated with corpus_mopd and moved into place whole), generates on the 240-row sealed.jsonl and drops
+#    the 12 duplicates named in competition/receipts/ft_mistral_mopd/sealed_dedup_prompt_bare.json, as the headline
+#    did, then scores tool-calling and guardrails; no token needed. With MODEL unset it scores the bare base only;
+#    set MODEL to the trained adapter (local dir or Hub repo ID) to score it next to bare. Receipts go to
+#    judge_eval_out/: per model one summary, and per arm a full receipt plus, on this sealed run, the receipt of the
+#    228 scored rows. The summary is written last and names its run's receipts with their SHA-256; a rerun with the
+#    same MODEL replaces them.
+#    The 10-seed headline used --seeds 101,102,103,104,105,106,107,108,109,110.
 PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval \
   --model "${MODEL:-mistralai/Ministral-3-14B-Instruct-2512-BF16}" \
-  --seeds 101,102,103,104,105,106,107,108,109,110 \
-  --out-receipt /tmp/ft_mistral_eval/judge_eval.json
+  --seeds 101,102,103 \
+  --out-dir judge_eval_out
 
-# Full 4-way comparison with prompted_bare: run eval_mistral_mopd per arm, then compare_mopd_4way --split-role sealed
+# Full 4-way comparison with prompted_bare: run eval_mistral_mopd per arm on data/ft_mistral_mopd/sealed.jsonl with
+# --revision e4cc03482199411cf0051723b3303e2c6a93c8b6 --batch-size 60, then compare_mopd_4way --split-role sealed
+#   --drop-ids-json competition/receipts/ft_mistral_mopd/sealed_dedup_prompt_bare.json
 ```
 
 ## What it builds on
