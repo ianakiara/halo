@@ -63,10 +63,17 @@ METRIC_KEYS = (
 SUBMITTED_STRICT_DEDUP228 = {"bare": 0.442544, "unified_mopd": 1.0}
 
 
-def _arms(model: str, base: str) -> list[tuple[str, str]]:
-    if is_peft_adapter(model):
-        return [("bare", base), ("unified_mopd", model)]
-    return [("bare", model)]
+def _arms(model: str, base: str, adapter_revision: str | None) -> list[tuple[str, str, str | None]]:
+    """`(arm, model, adapter_revision)` per arm; the revision pins the adapter arm only. Raises when
+    `adapter_revision` is set and `model` holds no adapter at it, rather than scoring the repo as a base model."""
+    if is_peft_adapter(model, adapter_revision):
+        return [("bare", base, None), ("unified_mopd", model, adapter_revision)]
+    if adapter_revision:
+        raise ValueError(
+            f"--adapter-revision {adapter_revision} names an adapter commit, but {model} holds no adapter_config.json "
+            "there; pass the adapter repo's commit SHA, or drop the flag for a base model"
+        )
+    return [("bare", model, None)]
 
 
 def model_label(model: str) -> str:
@@ -258,13 +265,13 @@ def _score(args: argparse.Namespace, tasks_path: Path, scratch: Path) -> dict[st
     generated_path = _generated_split(tasks_path, scratch) if dedup else tasks_path
     drop_ids = _dedup_drop_ids(generated_path, tasks_path) if dedup else set()
     seeds = [int(x) for x in args.seeds.split(",") if x.strip()]
-    arms = _arms(args.model, args.base)
+    arms = _arms(args.model, args.base, args.adapter_revision)
     if args.skip_bare and len(arms) > 1:
         arms = arms[1:]
     out_path = summary_path(args)
     # Receipt names extend the summary's full file name, so two summaries never share a receipt.
-    receipts = {arm: out_path.with_name(f"{out_path.name}.{arm}.json") for arm, _ in arms}
-    scored = {arm: out_path.with_name(f"{out_path.name}.{arm}.{tasks_path.stem}.json") for arm, _ in arms if dedup}
+    receipts = {arm: out_path.with_name(f"{out_path.name}.{arm}.json") for arm, _, _ in arms}
+    scored = {arm: out_path.with_name(f"{out_path.name}.{arm}.{tasks_path.stem}.json") for arm, _, _ in arms if dedup}
     _refuse_aliased_outputs(
         [out_path, *receipts.values(), *scored.values()],
         [args.tasks, tasks_path, generated_path, DEDUP_AUDIT],
@@ -278,6 +285,7 @@ def _score(args: argparse.Namespace, tasks_path: Path, scratch: Path) -> dict[st
         "model": args.model,
         "base_model": args.base,
         "base_revision": args.revision,
+        "adapter_revision": args.adapter_revision,
         "tasks_path": str(tasks_path),
         "seeds": seeds,
         "arms": {},
@@ -293,7 +301,7 @@ def _score(args: argparse.Namespace, tasks_path: Path, scratch: Path) -> dict[st
             "sha256": hashlib.sha256(DEDUP_AUDIT.read_bytes()).hexdigest(),
         }
         summary["metrics_over_generated_rows"] = list(GENERATED_ROW_METRICS)
-    for arm, model_arg in arms:
+    for arm, model_arg, adapter_revision in arms:
         staged_receipt = _staging_file(receipts[arm])
         try:
             rec = evaluate_mopd_split(
@@ -308,6 +316,7 @@ def _score(args: argparse.Namespace, tasks_path: Path, scratch: Path) -> dict[st
                 batch_size=args.batch_size,
                 out_receipt=staged_receipt,
                 dry_run_mode=args.dry_run_mode,
+                adapter_revision=adapter_revision,
             )
             os.replace(staged_receipt, receipts[arm])
         finally:
@@ -315,6 +324,8 @@ def _score(args: argparse.Namespace, tasks_path: Path, scratch: Path) -> dict[st
         entry: dict[str, Any] = {
             "model": model_arg,
             "checkpoint_sha256": rec["checkpoint_sha256"],
+            "adapter_commit": rec["adapter_commit"],
+            "adapter_config_sha256": rec["adapter_config_sha256"],
             "receipt": receipts[arm].name,
             "receipt_sha256": hashlib.sha256(receipts[arm].read_bytes()).hexdigest(),
         }
@@ -368,6 +379,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", type=str, default=DEFAULT_MISTRAL_MODEL)
     ap.add_argument("--base", type=str, default=DEFAULT_MISTRAL_MODEL)
     ap.add_argument("--revision", type=str, default=DEFAULT_MISTRAL_REVISION)
+    ap.add_argument(
+        "--adapter-revision",
+        type=str,
+        default=None,
+        help="commit SHA pinning a Hub adapter given as --model; the receipt records the commit it loaded",
+    )
     ap.add_argument(
         "--tasks",
         type=Path,

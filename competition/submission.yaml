@@ -58,7 +58,7 @@ finetune:
   dataset_code: "scripts/ft_mistral_mopd/build_mopd_datasets.py"
   generated_with:
     - "clean-room procedural SQLite/filesystem/HTTP sandbox generator (scripts/ft_mistral_mopd/corpus_mopd.py, Apache-2.0, zero external LLM teachers)"
-  eval_command: "PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval --model \"${MODEL:-mistralai/Ministral-3-14B-Instruct-2512-BF16}\" --seeds 101,102,103 --out-dir judge_eval_out"
+  eval_command: "PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval --model \"${MODEL:-mistralai/Ministral-3-14B-Instruct-2512-BF16}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"} --seeds 101,102,103 --out-dir judge_eval_out"
   eval_data: ""
   post: ""
 

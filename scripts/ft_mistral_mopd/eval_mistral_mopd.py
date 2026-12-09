@@ -25,6 +25,7 @@ import importlib.metadata
 import json
 import os
 import platform
+import re
 import sqlite3
 import subprocess
 import sys
@@ -46,6 +47,8 @@ DEFAULT_MISTRAL_MODEL = "mistralai/Ministral-3-14B-Instruct-2512-BF16"
 DEFAULT_MISTRAL_REVISION = "e4cc03482199411cf0051723b3303e2c6a93c8b6"
 DEFAULT_SEEDS = (101, 102, 103, 104, 105, 106, 107, 108, 109, 110)
 DEFAULT_MAX_NEW_TOKENS = 2048
+# PEFT reads `adapter_config.json`, then the first of these weight files the adapter directory holds.
+ADAPTER_WEIGHT_FILES = ("adapter_model.safetensors", "adapter_model.bin")
 # Locked file SHA-256s of the generator's held-out splits (PREREGISTRATION_AMENDMENT_1.md, corpus_mopd defaults).
 LOCKED_SPLIT_SHA256 = {
     "sealed.jsonl": "b7a039f733b501ea8159877632d1385bf9dbaeecd699a277e260269e5f818e04",
@@ -88,7 +91,8 @@ def _collect_env_stamp() -> dict[str, Any]:
 
 
 def _sha_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as fh:
+        return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
 def _sha_text(text: str) -> str:
@@ -142,6 +146,34 @@ def is_peft_adapter(model_arg: str, adapter_revision: str | None = None) -> bool
     return file_exists(
         model_arg, "adapter_config.json", **_resolve_adapter_revision_kwargs(model_arg, adapter_revision)
     )
+
+
+def resolve_adapter_snapshot(model_arg: str, adapter_revision: str | None) -> tuple[Path, str | None]:
+    """The directory holding the adapter files that load, and the Hub commit it was resolved to (`None` for a local
+    directory). A Hub adapter downloads at `adapter_revision`, or its default branch when unset."""
+    if Path(model_arg).exists():
+        return Path(model_arg), None
+    from huggingface_hub import snapshot_download  # noqa: PLC0415
+
+    snapshot = Path(
+        snapshot_download(
+            model_arg, revision=adapter_revision, allow_patterns=["adapter_config.json", *ADAPTER_WEIGHT_FILES]
+        )
+    )
+    if not re.fullmatch(r"[0-9a-f]{40}", snapshot.name):
+        raise RuntimeError(f"snapshot_download returned {snapshot}, which is not a snapshots/<commit> directory")
+    return snapshot, snapshot.name
+
+
+def adapter_fingerprint(adapter_dir: Path) -> tuple[str, str]:
+    """`(weights_sha256, config_sha256)`: SHA-256 of the weights file PEFT loads from `adapter_dir` (the first of
+    `ADAPTER_WEIGHT_FILES` present) and of its `adapter_config.json`. Neither depends on the path or repo ID. Raises
+    when either file is missing."""
+    weights = next((adapter_dir / name for name in ADAPTER_WEIGHT_FILES if (adapter_dir / name).is_file()), None)
+    config = adapter_dir / "adapter_config.json"
+    if weights is None or not config.is_file():
+        raise FileNotFoundError(f"{adapter_dir} holds no adapter_config.json with adapter_model weights beside it")
+    return _sha_file(weights), _sha_file(config)
 
 
 def _checkpoint_sha(model_arg: str, revision: str) -> str:
@@ -338,6 +370,9 @@ def evaluate_mopd_split(
     prompt_key = "prompt_prompted_bare" if arm == "prompted_bare" else "prompt_bare"
     prompts = [t[prompt_key] for t in tasks]
 
+    adapter_commit: str | None = None
+    adapter_config_sha256: str | None = None
+    checkpoint_sha256 = _checkpoint_sha(model_arg, revision)
     if dry_run_mode is not None:
         parity = {"parity_ok": True, "chat_template_sha256": f"dry_run_{dry_run_mode}"}
         resolved_base = model_arg
@@ -345,7 +380,26 @@ def evaluate_mopd_split(
         model = None
         tokenizer = None
     else:
-        model, tokenizer, resolved_base, is_adapter = load_model_and_tokenizer(model_arg, revision, adapter_revision)
+        load_arg, load_revision = model_arg, adapter_revision
+        probed_adapter = is_peft_adapter(model_arg, adapter_revision)
+        if probed_adapter:
+            snapshot, adapter_commit = resolve_adapter_snapshot(model_arg, adapter_revision)
+            checkpoint_sha256, adapter_config_sha256 = adapter_fingerprint(snapshot)
+            if adapter_commit is not None and adapter_revision is None:
+                print(
+                    f"WARNING: Hub adapter {model_arg} has no --adapter-revision; its default branch resolved "
+                    f"to commit {adapter_commit}",
+                    file=sys.stderr,
+                )
+            # Load the hashed snapshot directory itself, so nothing is resolved on the Hub a second time.
+            load_arg, load_revision = str(snapshot), None
+        model, tokenizer, resolved_base, is_adapter = load_model_and_tokenizer(load_arg, revision, load_revision)
+        if is_adapter != probed_adapter:
+            raise RuntimeError(
+                f"{model_arg} probed as {'an adapter' if probed_adapter else 'a base model'} but loaded as "
+                f"{'an adapter' if is_adapter else 'a base model'}: the repo changed between the two reads; pin it "
+                "with --adapter-revision and rerun"
+            )
         parity = audit_mistral_template_parity(tokenizer)
 
     strict_grid: list[list[int]] = [[] for _ in tasks]
@@ -457,9 +511,9 @@ def evaluate_mopd_split(
         "is_peft_adapter": is_adapter,
         "model_revision": revision,
         "adapter_revision": adapter_revision,
-        "checkpoint_sha256": _checkpoint_sha(
-            model_arg, adapter_revision if (is_adapter and adapter_revision) else revision
-        ),
+        "adapter_commit": adapter_commit,
+        "adapter_config_sha256": adapter_config_sha256,
+        "checkpoint_sha256": checkpoint_sha256,
         "strict_rule": "passed and not hit_cap",
         "tasks_path": str(tasks_path),
         "tasks_sha256": _sha_file(tasks_path),
