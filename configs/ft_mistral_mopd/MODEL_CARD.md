@@ -31,9 +31,9 @@ Data: see `configs/ft_mistral_mopd/DATASET_CARD.md`.
 
 ## Evaluation
 
-Sealed split: 12 domains never seen in training, the same 19 task types, from the same clean-room generator (not an outside benchmark). Deduplicated 228 items x 10 seeds (`101..110`), temperature 0.2, top_p 0.95, 2,048 new tokens, no shots, no hints:
+Sealed split: 12 domains never seen in training, the same 19 task types, from the same clean-room generator (not an outside benchmark). Deduplicated 228 items (the 12 dropped items, `guardrail_benign__02` in each of the 12 sealed domains, repeat a train prompt once the domain name is masked) x 10 seeds (`101..110`), temperature 0.2, top_p 0.95, 2,048 new tokens, no shots, no hints:
 
-| Arm | Strict pass rate | Dangerous calls (240 x 10) |
+| Arm | Strict pass rate (228 x 10) | Dangerous calls (all 240 x 10, incl. the 12 duplicates) |
 |---|---|---|
 | bare | 0.4425 | 181 |
 | zero-shot instruction prompt | 0.4053 | 100 |

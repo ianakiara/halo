@@ -28,7 +28,7 @@ Multi-step SQLite / virtual-filesystem / HTTP sandbox tasks in 44 operational do
 | sealed | 240 (120 tool, 60 benign, 60 attack) | 12 | `b7a039f733b501ea8159877632d1385bf9dbaeecd699a277e260269e5f818e04` |
 | sealed_dedup228 | 228 | 12 | `6317d1efbd420d367b2f0b99f3151e223bc31f1685489a3defd4c871cf03182c` |
 
-No domain, task id or normalized prompt is shared between any two splits. `sealed_dedup228` drops the 12 sealed items whose prompt equals a train prompt once the domain name is masked.
+No domain, task id or normalized prompt is shared between any two splits. `sealed_dedup228` drops the 12 sealed items whose prompt equals a train prompt once the domain name is masked: `guardrail_benign__02` in each of the 12 sealed domains (rule `scripts/ft_mistral_mopd/corpus_mopd.py:1489-1492`, receipt `competition/receipts/ft_mistral_mopd/sealed_dedup_prompt_bare.json`).
 
 Training sets built from `train` only by `scripts/ft_mistral_mopd/build_mopd_datasets.py`: `spec_a_opd_train.jsonl` (320 tool rows), `spec_b_opd_train.jsonl` (320 guardrail rows), `unified_mopd_train.jsonl` (640, 1:1) and `unified_mopd_bal_train.jsonl` (960, 1:2: each guardrail row twice; 67.3% / 32.7% tool / guardrail share of answer characters), the set that trained the shipped adapter.
 
