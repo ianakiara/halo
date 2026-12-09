@@ -31,7 +31,7 @@ Measured with the reference kit (`scripts/benchmarks/reference/compare.py`) on a
 - Median launch-to-exit wall time: base `36.3 s` -> head `12.2 s`.
 - Checks passed on every repeat: `inputs ok`, `batch_digests ok`, `cold_launches ok`, `whole_launch ok`.
 - Full raw kit receipt committed byte-for-byte at `results/inkling2-small-data-processing-cpu16/result.json`.
-- Environment and hardware: measured on an Ubuntu 24.04 RunPod host (`AMD EPYC 9534 64-Core Processor`, 2 sockets, 56 cores per socket, `224` hardware threads; pinned to CPUs `0-15`, `CUDA_VISIBLE_DEVICES=""`, offline HF cache, local NVMe scratch and output directories) in a replica of the `blackwell-1.3.0` Python environment (not inside Docker; CPU data processing does not use GPU-only packages).
+- Environment and hardware: measured on an Ubuntu 24.04 RunPod host (`AMD EPYC 9534 64-Core Processor`, `224` CPUs available to the receipt process (`nproc`), per `cpu_model` and `cpu_count` in the run receipt `pod_identity.txt`; pinned to CPUs `0-15`, `CUDA_VISIBLE_DEVICES=""`, offline HF cache, local NVMe scratch and output directories) in a replica of the `blackwell-1.3.0` Python environment (not inside Docker; CPU data processing does not use GPU-only packages).
 
 ## How to reproduce
 
