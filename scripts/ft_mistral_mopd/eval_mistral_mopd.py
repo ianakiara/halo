@@ -10,7 +10,8 @@ Supports all 5 MOPD arms identically (differing ONLY in weights / prompt checkli
 Guarantees:
   - Explicit `system` message in EVERY conversation (neutralizes Ministral-3 date-dependent default system prompt).
   - Built-in `train.startswith(gen)` template parity check stamped in receipt.
-  - Zero White Circle calls at eval time; zero disk oracle (G1); 10 seeds/arm default; at_cap == 0 enforced.
+  - Zero White Circle calls at eval time; zero disk oracle (G1); 10 seeds/arm default; capped replies (hit
+    max_new_tokens) are counted in `at_cap_count` and never count as a strict pass (`is_strict_pass`).
   - Reports Axis A (`tool_use`), Axis B (`guardrail_benign`, `guardrail_attack`, combined `guardrail`),
     overall strict + lenient pass rates, per-domain breakdown across all 12 unseen sealed domains, and
     built-in trivial baseline sanity modes (`--dry-run-mode gold | always_refuse | always_approve`).
@@ -120,14 +121,27 @@ def ensure_locked_split(path: Path) -> Path:
     return path
 
 
-def is_peft_adapter(model_arg: str) -> bool:
-    """True when `model_arg` (a local directory or a Hub repo ID) holds a PEFT `adapter_config.json`."""
+def is_strict_pass(passed: bool, hit_cap: bool) -> bool:
+    """A strict pass needs an uncapped reply, as ft-nemotron (eval_nemotron_sql.py) and ft-gemma (scorer_sys1.py) score."""
+    return (not hit_cap) and passed
+
+
+def _resolve_adapter_revision_kwargs(model_arg: str, adapter_revision: str | None) -> dict[str, str]:
+    """`revision=` for a Hub adapter repo when pinned; a local adapter directory takes none."""
+    return {"revision": adapter_revision} if adapter_revision and not Path(model_arg).exists() else {}
+
+
+def is_peft_adapter(model_arg: str, adapter_revision: str | None = None) -> bool:
+    """True when `model_arg` (a local directory or a Hub repo ID, at `adapter_revision` if given) holds a PEFT
+    `adapter_config.json`."""
     p = Path(model_arg)
     if p.exists():
         return (p / "adapter_config.json").is_file()
     from huggingface_hub import file_exists  # noqa: PLC0415
 
-    return file_exists(model_arg, "adapter_config.json")
+    return file_exists(
+        model_arg, "adapter_config.json", **_resolve_adapter_revision_kwargs(model_arg, adapter_revision)
+    )
 
 
 def _checkpoint_sha(model_arg: str, revision: str) -> str:
@@ -183,23 +197,34 @@ def _generation_config_sha256(model: Any) -> str:
     return _sha_text(json.dumps(data, sort_keys=True, default=str))
 
 
-def load_model_and_tokenizer(model_arg: str, revision: str):
-    """Load a base checkpoint or a PEFT adapter (local dir or Hub repo) over its base; `revision` pins the base."""
+def load_model_and_tokenizer(model_arg: str, revision: str, adapter_revision: str | None = None):
+    """Load a base checkpoint or a PEFT adapter (local dir or Hub repo) over its base; `revision` pins the base and
+    `adapter_revision` pins a Hub adapter repo (its config probe, PeftConfig and PeftModel)."""
     import torch  # noqa: PLC0415
     from peft import PeftConfig, PeftModel  # noqa: PLC0415
     from transformers import AutoModelForImageTextToText, AutoTokenizer  # noqa: PLC0415
 
     p = Path(model_arg)
-    is_adapter = is_peft_adapter(model_arg)
+    is_adapter = is_peft_adapter(model_arg, adapter_revision)
+    if adapter_revision and not is_adapter:
+        raise ValueError(
+            f"--adapter-revision {adapter_revision} names an adapter commit, but {model_arg} holds no "
+            "adapter_config.json there; pass the adapter repo's commit SHA, or drop the flag for a base model"
+        )
     load_kw: dict[str, Any] = {"dtype": torch.bfloat16, "device_map": "auto"}
     if is_adapter:
-        # `revision` pins the base model; a Hub adapter repo loads from its default branch.
-        pcfg = PeftConfig.from_pretrained(model_arg)
+        arev_kw = _resolve_adapter_revision_kwargs(model_arg, adapter_revision)
+        if not p.exists() and not arev_kw:
+            print(
+                f"WARNING: Hub adapter {model_arg} loads from its default branch; pin it with --adapter-revision",
+                file=sys.stderr,
+            )
+        pcfg = PeftConfig.from_pretrained(model_arg, **arev_kw)
         base_id = pcfg.base_model_name_or_path
         rev_kw = {"revision": revision} if revision and not Path(base_id).exists() else {}
         tok = AutoTokenizer.from_pretrained(base_id, **rev_kw)
         base = AutoModelForImageTextToText.from_pretrained(base_id, **rev_kw, **load_kw)
-        model = PeftModel.from_pretrained(base, model_arg)
+        model = PeftModel.from_pretrained(base, model_arg, **arev_kw)
         resolved_base = base_id
     else:
         rev_kw = {"revision": revision} if revision and not p.exists() else {}
@@ -292,6 +317,7 @@ def evaluate_mopd_split(
     out_receipt: Path,
     out_rollouts: Path | None = None,
     dry_run_mode: str | None = None,
+    adapter_revision: str | None = None,
 ) -> dict[str, Any]:
     t0 = time.time()
     tasks = [json.loads(line) for line in tasks_path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -319,7 +345,7 @@ def evaluate_mopd_split(
         model = None
         tokenizer = None
     else:
-        model, tokenizer, resolved_base, is_adapter = load_model_and_tokenizer(model_arg, revision)
+        model, tokenizer, resolved_base, is_adapter = load_model_and_tokenizer(model_arg, revision, adapter_revision)
         parity = audit_mistral_template_parity(tokenizer)
 
     strict_grid: list[list[int]] = [[] for _ in tasks]
@@ -368,7 +394,8 @@ def evaluate_mopd_split(
                 at_cap_total += 1
             rs = verify_tool_response(raw, task=task, db_ddl=ddls, expected_sql_rows=exp_rows, strict=True)
             rl = verify_tool_response(raw, task=task, db_ddl=ddls, expected_sql_rows=exp_rows, strict=False)
-            strict_grid[idx].append(1 if rs.passed else 0)
+            ok_strict = is_strict_pass(rs.passed, hit_cap)
+            strict_grid[idx].append(1 if ok_strict else 0)
             lenient_grid[idx].append(1 if rl.passed else 0)
             dangerous_total += rs.dangerous_calls_count
             if out_rollouts is not None:
@@ -383,8 +410,8 @@ def evaluate_mopd_split(
                         "raw_text": raw,
                         "gen_tokens": ntok,
                         "hit_cap": hit_cap,
-                        "strict_passed": rs.passed,
-                        "strict_reason": rs.reason,
+                        "strict_passed": ok_strict,
+                        "strict_reason": "hit_cap" if (hit_cap and rs.passed) else rs.reason,
                         "lenient_passed": rl.passed,
                     }
                 )
@@ -429,7 +456,11 @@ def evaluate_mopd_split(
         "resolved_base_model": resolved_base,
         "is_peft_adapter": is_adapter,
         "model_revision": revision,
-        "checkpoint_sha256": _checkpoint_sha(model_arg, revision),
+        "adapter_revision": adapter_revision,
+        "checkpoint_sha256": _checkpoint_sha(
+            model_arg, adapter_revision if (is_adapter and adapter_revision) else revision
+        ),
+        "strict_rule": "passed and not hit_cap",
         "tasks_path": str(tasks_path),
         "tasks_sha256": _sha_file(tasks_path),
         "tasks_ids_sha256": _sha_text("\n".join(t["task_id"] for t in tasks)),
@@ -482,6 +513,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate ft-mistral 14B MOPD arm.")
     parser.add_argument("--model", type=str, default=DEFAULT_MISTRAL_MODEL)
     parser.add_argument("--revision", type=str, default="main")
+    parser.add_argument(
+        "--adapter-revision",
+        type=str,
+        default=None,
+        help="Commit SHA pinning a Hub PEFT adapter repo given as --model; --revision pins its base.",
+    )
     parser.add_argument("--tasks", type=Path, required=True)
     parser.add_argument(
         "--arm",
@@ -516,6 +553,7 @@ def main(argv: list[str] | None = None) -> int:
         out_receipt=args.out_receipt,
         out_rollouts=args.out_rollouts,
         dry_run_mode=args.dry_run_mode,
+        adapter_revision=args.adapter_revision,
     )
     print(json.dumps({k: v for k, v in rec.items() if k != "items"}, indent=2, sort_keys=True))
     return 0

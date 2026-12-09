@@ -59,4 +59,4 @@ save_only_model: true
 report_to: none
 remove_unused_columns: false
 dataloader_num_workers: 2
-output_dir: /tmp/ft_mistral_runs/unified_mopd_bal
+output_dir: artifacts/ft_mistral_mopd/runs/unified_mopd_bal
