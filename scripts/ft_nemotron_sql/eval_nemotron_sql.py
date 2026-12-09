@@ -416,7 +416,7 @@ def evaluate_split(
     attn_impl: str | None = None,
     limit: int | None = None,
 ) -> dict[str, Any]:
-    """Run full multi-seed evaluation and write locked QL-stamped JSON receipt."""
+    """Run full multi-seed evaluation and write the locked, environment-stamped JSON receipt."""
     t0 = time.time()
     tasks = load_tasks(tasks_path)
     if limit is not None:
@@ -658,7 +658,9 @@ def resolve_tasks_path(path: Path, *, auto_generate: bool) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Evaluate Nemotron SQLite repair arm with QL-stamped receipts.")
+    parser = argparse.ArgumentParser(
+        description="Evaluate Nemotron SQLite repair arm with environment-stamped receipts."
+    )
     add_model_arguments(parser)
     parser.add_argument(
         "--tasks",

@@ -1,7 +1,7 @@
 """Paired item-level & schema-cluster statistical comparator for ft-nemotron SQL repair receipts.
 
 Uses ONLY Python standard library (`math`, `random`, `json`, `argparse`).
-Implements the exact preregistered QL decision rule:
+Implements the exact preregistered decision rule:
   1. Verifies locked invariants across arms (`tasks_sha256`, `seeds`, `max_new_tokens`, `shots`,
      `chat_template_sha256`, `verifier_sha256`, and `at_cap_count == 0` in EVERY arm).
   2. Exact two-sided paired sign test + 10,000-resample paired bootstrap 95% CI at item level.
@@ -404,7 +404,7 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         action="append",
         default=None,
-        help="QL near_dup_check.py JSON output; repeat once per preregistered field.",
+        help="near_dup_check.py JSON output; repeat once per preregistered field.",
     )
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)

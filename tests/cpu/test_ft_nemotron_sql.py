@@ -219,7 +219,7 @@ def test_domain_disjointness_and_fresh_seed(tmp_path: Path) -> None:
 
 
 def test_dry_run_eval_and_10seed_comparator(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """End-to-end 10-seed dry-run eval + QL receipt stamps + item & schema-cluster comparator."""
+    """End-to-end 10-seed dry-run eval + receipt stamps + item & schema-cluster comparator."""
     monkeypatch.setenv("IMAGE_DIGEST", "replica:ubuntu24.04-cuda12.8.1+venv_sha256:" + "a" * 64)
     tasks = generate_split_tasks("sealed", SEALED_DOMAINS, tasks_per_domain=10, base_seed=555_000)
     tasks_path = tmp_path / "mini_sealed.jsonl"

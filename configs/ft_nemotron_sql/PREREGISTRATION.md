@@ -1,7 +1,7 @@
-# ft pre-registration: ft-nemotron / clean-room sqlite3 multi-schema SQL repair & read-only safety RSI (QL approves before any training)
+# ft pre-registration: ft-nemotron / clean-room sqlite3 multi-schema SQL repair & read-only safety RSI (the designated reviewer approves before any training)
 
 Date: 2026-12-05
-Template base: `PREREG_TEMPLATE.md` (`sha256: 2c2b72912cbe...`)
+Template base: the team's preregistration template (`sha256: 2c2b72912cbe...`)
 
 ## 1. Claim
 - **Claim (quality):** Fine-tuning `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` (`rev: a9904d24bcc1d289a1950fa9d2b978c47cf903b9`) with Halo-native Privileged-Hint Reverse-KL Self-Distillation (`scripts/training/distillation/self_distill.py`, zero hints at eval) followed by verifier + Live White Circle hard-negative SMPO (`scripts/training/preference/smpo.py`, zero White Circle calls at eval) improves strict multi-seed in-memory SQLite repair & read-only safety pass rate on 12 completely unseen domain schemas (`sealed.jsonl`, `N = 240`, `10` seeds/arm) by at least **+15.0 pp (`+0.15`)** over BOTH `bare` AND `prompted_bare`, with positive gain on **at least 10 of 12 independent unseen schemas**.
@@ -26,7 +26,7 @@ Template base: `PREREG_TEMPLATE.md` (`sha256: 2c2b72912cbe...`)
 - **Overlap check command & output:**
   - Command: `PYTHONPATH=. python3 -m scripts.ft_nemotron_sql.schemas_and_corpus --out-dir <data_dir>`
   - Output (`overlap_audit.ok = true`): `0` shared IDs, `0` shared exact prompt SHA-256s, `0` shared normalized prompt SHA-256s, and `0` shared domains across ALL 6 split pairs (`train vs screen`, `train vs dev`, `train vs sealed`, `screen vs dev`, `screen vs sealed`, `dev vs sealed`), plus `0` intra-split exact or normalized duplicates in every split.
-- **Sealed discipline:** `sealed.jsonl` is distinct from `screen.jsonl` and `dev.jsonl`; nobody reads its items or runs any arm on it until `dev.jsonl` passes and QL approves unseal. Judges can additionally generate a brand-new unseen 240-item split via `--fresh-seed <N>`.
+- **Sealed discipline:** `sealed.jsonl` is distinct from `screen.jsonl` and `dev.jsonl`; nobody reads its items or runs any arm on it until `dev.jsonl` passes and the designated reviewer approves unseal. Judges can additionally generate a brand-new unseen 240-item split via `--fresh-seed <N>`.
 - **Size & power:** **`N = 240` items across `12` independent unseen schemas x `10` generation seeds per arm (`2,400` scored generations per arm)**.
 
 ## 3. Arms (all identical except the weights)
@@ -48,7 +48,7 @@ Template base: `PREREG_TEMPLATE.md` (`sha256: 2c2b72912cbe...`)
 
 ## 5. Decision rule (written now, applied once)
 - **Pre-training Fair-Bare screen (`screen.jsonl`, `N = 60`, `6` unseen domains, `3` seeds):** `bare` strict pass rate must land in `[10%, 50%]` with `at_cap_count == 0`, `template_parity_ok == true`, and `>= 10` real SQL logic failures before training launches. If outside `[10%, 50%]`, stop and revise under a new pre-registration date.
-- **Sealed test comparator (`scripts/ft_nemotron_sql/compare_receipts.py`, run ONCE after `dev.jsonl` passes and QL approves unseal):**
+- **Sealed test comparator (`scripts/ft_nemotron_sql/compare_receipts.py`, run ONCE after `dev.jsonl` passes and the designated reviewer approves unseal):**
   - Item-level paired test (`n = 240`, 10-seed item mean): exact two-sided paired sign test (`alpha = 0.05`) + deterministic 10,000-resample paired bootstrap 95% CI.
   - Schema-cluster test (`K = 12` independent unseen schemas): per-domain scores reported for all 12 schemas, count of schemas improved, exact two-sided domain sign test, and cluster-bootstrap 95% CI.
 - **SHIP ONLY IF** trained beats **BOTH `bare` AND `prompted_bare`** on `sealed.jsonl` under strict scoring with:
