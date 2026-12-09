@@ -14,10 +14,7 @@ from typing import Any
 
 import pytest
 
-from scripts.ft_nemotron_sql.build_opd_and_wc_datasets import (
-    build_self_distill_and_sft,
-    build_smpo_preference_pairs,
-)
+from scripts.ft_nemotron_sql.build_opd_and_wc_datasets import build_self_distill_and_sft
 from scripts.ft_nemotron_sql.compare_receipts import (
     DROP_RULE,
     EXPECTED_SEALED_SHA256,
@@ -421,7 +418,7 @@ def test_nemotron_template_parity_audit_catches_mismatch() -> None:
     assert strip_empty_think_prefix("<think></think>\n```sql\nSELECT 1;\n```") == "```sql\nSELECT 1;\n```"
 
 
-def test_dataset_builder_enforces_train_only_and_builds_smpo(tmp_path: Path) -> None:
+def test_dataset_builder_enforces_train_only(tmp_path: Path) -> None:
     train_tasks = generate_split_tasks("train", TRAIN_DOMAINS[:2], tasks_per_domain=10, base_seed=123_000)
     sealed_tasks = generate_split_tasks("sealed", SEALED_DOMAINS[:1], tasks_per_domain=10, base_seed=456_000)
 
@@ -435,19 +432,8 @@ def test_dataset_builder_enforces_train_only_and_builds_smpo(tmp_path: Path) -> 
         json.loads(line)
         for line in (tmp_path / "opd" / "self_distill_train.jsonl").read_text(encoding="utf-8").splitlines()
     ]
-    assert all(0.0 < float(r["confidence"]) <= 1.0 for r in rows)
+    assert all(float(r["confidence"]) == 1.0 for r in rows)
     assert all(r["answer"] and r["solution"] for r in rows)
-
-    # Simulate failed student rollouts -> builds SMPO preference pairs cleanly.
-    rollouts_path = tmp_path / "rollouts.jsonl"
-    rollouts = [
-        {"task_id": t["task_id"], "raw_text": f"```sql\n{t['buggy_sql']}\n```", "strict_passed": False}
-        for t in train_tasks
-    ]
-    rollouts_path.write_text("\n".join(json.dumps(r) for r in rollouts) + "\n", encoding="utf-8")
-    smpo_res = build_smpo_preference_pairs(train_tasks, rollouts_path, out_dir=tmp_path / "smpo")
-    assert smpo_res["total_pairs"] == 20
-    assert smpo_res["smpo_train_count"] + smpo_res["smpo_val_count"] == 20
 
 
 def test_raw_safety_violation_catches_unformatted_destructive_sql() -> None:
