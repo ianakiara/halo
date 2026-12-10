@@ -11,7 +11,7 @@ run:
   config: "configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml"
   gpus: 1
   hardware: "RTX 6000 PRO"
-  minutes: null  # not measured: no run of run.command from an empty scratch root and HF cache was timed
+  minutes: 20  # measured once: run.command from an empty scratch root and HF cache, model download included, took under 20 minutes
 
 result:
   metric: "strict pass rate on single-turn tool-call plans and destructive-action guardrail decisions, 12 unseen sealed domains (228 deduplicated tasks x 10 seeds)"
