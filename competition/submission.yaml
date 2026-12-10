@@ -15,7 +15,7 @@ run:
   command: python scripts/benchmarks/reference/compare.py measure mistral-small-4-data-processing-cpu16
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
-  hardware: RTX 6000 PRO
+  hardware: ""
   minutes: 6
 result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
