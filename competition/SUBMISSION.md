@@ -53,7 +53,7 @@ python scripts/benchmarks/reference/compare.py run inkling2-small-data-processin
 
 ## Limits
 
-- CPU text data processing only (`data-processing` category); GPU training step time is unchanged.
+- CPU text data processing only (`data-processing` category).
 - Measured on 16 pinned CPUs with local NVMe scratch/output; other core counts, unpinned runs, and network filesystems were not benchmarked on this receipt.
 - The C99 path needs a host C compiler (`$CC`, else `gcc` or `clang`; `native_bpe/engine.py:109-119`) for per-launch temporary compilation. Without one, a run that passes the fast-path gate logs a warning, encodes in process with the Hugging Face `tokenizers` Rust library and, when packing is on, packs with TRL's packer, as described above.
 
