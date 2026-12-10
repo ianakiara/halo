@@ -213,7 +213,7 @@ def test_eval_command_passes_the_adapter_revision_as_one_argument(
     stub.chmod(0o755)
 
     def launched(extra: dict[str, str]) -> list[str]:
-        env = {k: v for k, v in os.environ.items() if k not in {"MODEL", "ADAPTER_REVISION"}}
+        env = {k: v for k, v in os.environ.items() if k not in {"MODEL", "SEEDS", "ADAPTER_REVISION"}}
         env.update(PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", ARGV_LOG=str(tmp_path / "argv.log"), **extra)
         no_rc = ["-f"] if shell == "zsh" else []
         subprocess.run([shell, *no_rc, "-c", eval_command], cwd=tmp_path, env=env, check=True)

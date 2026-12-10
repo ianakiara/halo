@@ -898,6 +898,50 @@ REPRODUCE_SH = (
 )
 
 
+@pytest.mark.parametrize("shell", [shell for shell in ("bash", "sh", "zsh") if shutil.which(shell)])
+def test_eval_command_takes_the_seeds_and_the_model_from_the_environment(tmp_path: Path, shell: str) -> None:
+    """The judges run eval_command "as written, changing the model and the seed" (organizers' FAQ), so SEEDS and MODEL
+    are its two variables. Unset, the command passes the same arguments as before; set, each value reaches judge_eval
+    as one argument. The judges write both variables: this guards against a wrong default, not against attackers."""
+    yaml = pytest.importorskip("yaml")
+
+    eval_command = yaml.safe_load((REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8"))[
+        "finetune"
+    ]["eval_command"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    stub = bin_dir / "python"
+    stub.write_text('#!/bin/sh\nfor a in "$@"; do echo "$a"; done > "$ARGV_LOG"\n', encoding="utf-8")
+    stub.chmod(0o755)
+
+    def launched(**extra: str) -> list[str]:
+        env = {k: v for k, v in os.environ.items() if k not in {"MODEL", "SEEDS", "ADAPTER_REVISION"}}
+        env.update(PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", ARGV_LOG=str(tmp_path / "argv.log"), **extra)
+        no_rc = ["-f"] if shell == "zsh" else []
+        subprocess.run([shell, *no_rc, "-c", eval_command], cwd=tmp_path, env=env, check=True)
+        return (tmp_path / "argv.log").read_text(encoding="utf-8").splitlines()
+
+    module = ["-m", "scripts.ft_nemotron_sql.judge_eval"]
+    default_seeds = ",".join(str(s) for s in judge_eval.JUDGE_SEEDS)  # what judge_eval used when no --seeds was passed
+    assert default_seeds == "101,102,103"
+    assert launched() == [*module, "--model", DEFAULT_BASE_MODEL, "--seeds", default_seeds]
+    assert launched(SEEDS="17") == [*module, "--model", DEFAULT_BASE_MODEL, "--seeds", "17"]
+    assert launched(MODEL="/models/adapter copy") == [
+        *module,
+        "--model",
+        "/models/adapter copy",
+        "--seeds",
+        default_seeds,
+    ]
+    assert launched(SEEDS="17,29,43", MODEL="org/adapter") == [
+        *module,
+        "--model",
+        "org/adapter",
+        "--seeds",
+        "17,29,43",
+    ]
+
+
 def test_run_command_is_one_reproduce_script_with_the_former_steps() -> None:
     yaml = pytest.importorskip("yaml")
     run = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"]

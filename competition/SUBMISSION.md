@@ -50,9 +50,11 @@ Outside public zero-shot transfer (`configs/ft_nemotron_sql/TRANSFER_EVAL_PREREG
 Score one model on the sealed split (the manifest's `eval_command`; seeds 101 to 103, the receipts' decoding). It generates `sealed.jsonl` and checks its SHA-256, and it detects an adapter, local or on the Hub. `$ADAPTER` is the Hub repo that `finetune.checkpoint` in `submission.yaml` will name once the adapter is uploaded (empty for now), or a local copy of that adapter; the shipped adapter is the one recorded as `adapter_checkpoint_sha256` in `competition/receipts/ft_nemotron_sql/transfer_summary.json`:
 
 ```bash
-PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
-PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model "$ADAPTER" ${ADAPTER_REVISION:+--adapter-revision="$ADAPTER_REVISION"}
+PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 --seeds "${SEEDS:-101,102,103}"
+PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model "$ADAPTER" --seeds "${SEEDS:-101,102,103}" ${ADAPTER_REVISION:+--adapter-revision="$ADAPTER_REVISION"}
 ```
+
+The judges set two variables in `eval_command`. `MODEL` defaults to the base model, and `SEEDS` is a comma-separated list that defaults to `101,102,103`.
 
 Full rerun: data, training, all three arms over 10 seeds, and the comparison:
 
