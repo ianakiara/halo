@@ -875,7 +875,8 @@ def test_submission_manifest_is_replayable_and_holds_no_private_paths() -> None:
     assert hits == []
 
 
-# run.command is one script that keeps the former chained commands byte for byte.
+# run.command runs one script that keeps the former chained commands byte for byte; the training step adds a
+# new --output_dir per run (OUT_DIR, default the config's output_dir plus a UTC timestamp).
 FORMER_RUN_COMMAND = "PYTHONPATH=. python -m scripts.ft_nemotron_sql.schemas_and_corpus --out-dir data/ft_nemotron_sql && PYTHONPATH=. python -m scripts.ft_nemotron_sql.build_opd_and_wc_datasets --train-tasks data/ft_nemotron_sql/train.jsonl --out-dir data/ft_nemotron_sql/opd && PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"
 REPRODUCE_SH = (
     "#!/usr/bin/env bash\n"
@@ -883,13 +884,17 @@ REPRODUCE_SH = (
     "# It runs the former chained run.command's commands, unchanged and in order, and stops at the first failing\n"
     "# command (as `&&` did). PYTHONPATH=. refers to the repository root, so it runs from there.\n"
     "# Usage: bash scripts/ft_nemotron_sql/reproduce.sh\n"
+    "# Each run trains into a new directory (OUT_DIR, default the config's output_dir plus a UTC timestamp), so a second\n"
+    "# run does not stop at the trainer's non-empty output_dir check.\n"
     "set -euo pipefail\n"
+    'out_dir="${OUT_DIR:-/tmp/ft_nemotron_runs/opd_r1_mid-$(date -u +%Y%m%dT%H%M%SZ)}"\n'
     'here="$(dirname -- "${BASH_SOURCE[0]}")"\n'
     'CDPATH= cd -- "$here/../.."\n'
     "\n"
     "PYTHONPATH=. python -m scripts.ft_nemotron_sql.schemas_and_corpus --out-dir data/ft_nemotron_sql\n"
     "PYTHONPATH=. python -m scripts.ft_nemotron_sql.build_opd_and_wc_datasets --train-tasks data/ft_nemotron_sql/train.jsonl --out-dir data/ft_nemotron_sql/opd\n"
-    "PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml\n"
+    'PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml --output_dir="$out_dir"\n'
+    'echo "trained adapter: $out_dir"\n'
 )
 
 
@@ -897,11 +902,14 @@ def test_run_command_is_one_reproduce_script_with_the_former_steps() -> None:
     yaml = pytest.importorskip("yaml")
     run = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"]
     run_command, config = run["command"], run["config"]
-    assert run_command == "bash scripts/ft_nemotron_sql/reproduce.sh"
+    assert run_command == RUN_COMMAND
     assert config in FORMER_RUN_COMMAND.split(" && ")[-1]
     text = (REPO_ROOT / "scripts/ft_nemotron_sql/reproduce.sh").read_text(encoding="utf-8")
     assert text == REPRODUCE_SH
-    assert [ln for ln in text.split("\n") if ln.startswith("PYTHONPATH=. ")] == FORMER_RUN_COMMAND.split(" && ")
+    steps = [ln for ln in text.split("\n") if ln.startswith("PYTHONPATH=. ")]
+    assert steps[-1].endswith(' --output_dir="$out_dir"')
+    steps[-1] = steps[-1].removesuffix(' --output_dir="$out_dir"')
+    assert steps == FORMER_RUN_COMMAND.split(" && ")
 
 
 def test_reproduce_script_runs_the_steps_in_order_and_stops_at_the_first_failure(tmp_path: Path) -> None:
@@ -922,9 +930,16 @@ def test_reproduce_script_runs_the_steps_in_order_and_stops_at_the_first_failure
     assert bash
     bash = os.path.abspath(bash)
     log = tmp_path / "calls.log"
-    env = {"PATH": os.pathsep.join((str(bin_dir), "/usr/bin", "/bin")), "STUB_LOG": str(log), "LC_ALL": "C"}
+    out_dir = tmp_path / "run"
+    env = {
+        "PATH": os.pathsep.join((str(bin_dir), "/usr/bin", "/bin")),
+        "STUB_LOG": str(log),
+        "LC_ALL": "C",
+        "OUT_DIR": str(out_dir),
+    }
     script = REPO_ROOT / "scripts/ft_nemotron_sql/reproduce.sh"
     steps = [s.removeprefix("PYTHONPATH=. ") for s in FORMER_RUN_COMMAND.split(" && ")]
+    steps[-1] += f" --output_dir={out_dir}"
     calls = [f"{s} | . | {REPO_ROOT}" for s in steps]
     ok = subprocess.run([bash, str(script)], cwd=tmp_path, env={**env, "STUB_FAIL_ON": ""}, check=False, timeout=60)
     assert ok.returncode == 0
@@ -935,6 +950,42 @@ def test_reproduce_script_runs_the_steps_in_order_and_stops_at_the_first_failure
         bad = subprocess.run([bash, str(script)], cwd=tmp_path, env=fail_env, check=False, timeout=60)
         assert bad.returncode == 7
         assert log.read_text(encoding="utf-8").splitlines() == calls[: i + 1]
+
+
+# run.command is the fine-tuning run and runs from the submission branch only: without the script (the base commit,
+# or not the checkout root) it exits 1 and says so.
+REFUSAL_LINE = "run.command must run from the submission branch: scripts/ft_nemotron_sql/reproduce.sh not found (run from the checkout root)"
+RUN_COMMAND = f"if [ -f scripts/ft_nemotron_sql/reproduce.sh ]; then bash scripts/ft_nemotron_sql/reproduce.sh; else echo '{REFUSAL_LINE}' >&2; exit 1; fi"
+
+
+def test_run_command_runs_the_script_and_refuses_without_it(tmp_path: Path) -> None:
+    yaml = pytest.importorskip("yaml")
+    run_command = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"][
+        "command"
+    ]
+    assert run_command == RUN_COMMAND
+    bash = shutil.which("bash")
+    assert bash
+    bash = os.path.abspath(bash)
+
+    def run(root: Path, rc: int = 0) -> tuple[int, bytes, bytes]:
+        env = {"PATH": os.pathsep.join(("/usr/bin", "/bin")), "STUB_RC": str(rc)}
+        proc = subprocess.run(
+            [bash, "-c", run_command], cwd=root, env=env, capture_output=True, check=False, timeout=60
+        )
+        return proc.returncode, proc.stdout, proc.stderr
+
+    head = tmp_path / "head"  # the submission branch: the script runs and its exit status reaches the rerun
+    (head / "scripts/ft_nemotron_sql").mkdir(parents=True)
+    (head / "scripts/ft_nemotron_sql/reproduce.sh").write_text('echo ran\nexit "$STUB_RC"\n', encoding="utf-8")
+    assert run(head) == (0, b"ran\n", b"")
+    assert run(head, rc=7) == (7, b"ran\n", b"")
+    refused = (1, b"", REFUSAL_LINE.encode() + b"\n")
+    base = tmp_path / "base"  # the base commit: a manifest, no script
+    (base / "competition").mkdir(parents=True)
+    (base / "competition/submission.yaml").write_text("template\n", encoding="utf-8")
+    assert run(base) == refused
+    assert run(head / "scripts/ft_nemotron_sql") == refused  # not from the checkout root
 
 
 def test_fresh_seed_varies_entities_values_phrasing_and_preserves_locked_splits(tmp_path: Path) -> None:

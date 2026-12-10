@@ -57,7 +57,10 @@ PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model "$ADAPTER" ${A
 Full rerun: data, training, all three arms over 10 seeds, and the comparison:
 
 ```bash
-# run.command = bash scripts/ft_nemotron_sql/reproduce.sh, which runs the next three commands
+# run.command = bash scripts/ft_nemotron_sql/reproduce.sh, which runs the next three commands; it trains into a new
+# directory per run (OUT_DIR, default the config's output_dir plus a UTC timestamp) and prints it; after it, use
+# that directory in place of /tmp/ft_nemotron_runs/opd_r1_mid below. run.command runs from the submission branch only;
+# without reproduce.sh (the base commit, or not the checkout root) it exits 1 and says so.
 PYTHONPATH=. python -m scripts.ft_nemotron_sql.schemas_and_corpus --out-dir data/ft_nemotron_sql
 PYTHONPATH=. python -m scripts.ft_nemotron_sql.build_opd_and_wc_datasets --train-tasks data/ft_nemotron_sql/train.jsonl --out-dir data/ft_nemotron_sql/opd
 PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml
