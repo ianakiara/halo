@@ -355,14 +355,56 @@ def test_balanced_1to2_dataset_matches_shipped_recipe(locked_splits: Path, tmp_p
 
     manifest = yaml.safe_load((REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8"))
     assert manifest["run"]["config"] == manifest["finetune"]["recipe"] == BAL_CONFIG
-    # run.command is ONE command (the template's rule): a script whose steps are finetune.command's, byte for byte.
-    assert manifest["run"]["command"] == "bash scripts/ft_mistral_mopd/reproduce.sh"
+    # run.command is ONE command (the template's rule): it runs a script whose steps are finetune.command's, byte
+    # for byte, the training step adding a new --output_dir per run.
+    assert manifest["run"]["command"] == RUN_COMMAND
     script = (REPO_ROOT / "scripts" / "ft_mistral_mopd" / "reproduce.sh").read_text(encoding="utf-8").splitlines()
-    assert [line for line in script if line.startswith("set ")] == ["set -euo pipefail"]
-    steps = [line for line in script if line and not line.startswith(("#", "set "))]
-    assert " && ".join(steps) == manifest["finetune"]["command"]
+    # Every executable line, in order: errexit first, the per-run output directory, finetune.command's steps one per
+    # line (the training step adding --output_dir), then the line that prints the directory.
+    steps = manifest["finetune"]["command"].split(" && ")
+    assert [line for line in script if line and not line.startswith("#")] == [
+        "set -euo pipefail",
+        'out_dir="${OUT_DIR:-artifacts/ft_mistral_mopd/runs/unified_mopd_bal-$(date -u +%Y%m%dT%H%M%SZ)}"',
+        *steps[:-1],
+        steps[-1] + ' --output_dir="$out_dir"',
+        'echo "trained adapter: $out_dir"',
+    ]
+    assert len(steps) == 3
     finetune_command = manifest["finetune"]["command"]
     assert finetune_command.endswith(BAL_CONFIG) and "build_mopd_datasets" in finetune_command
+
+
+# run.command is the fine-tuning run and runs from the submission branch only: without the script (the base commit,
+# or not the checkout root) it exits 1 and says so.
+REFUSAL_LINE = "run.command must run from the submission branch: scripts/ft_mistral_mopd/reproduce.sh not found (run from the checkout root)"
+RUN_COMMAND = f"if [ -f scripts/ft_mistral_mopd/reproduce.sh ]; then bash scripts/ft_mistral_mopd/reproduce.sh; else echo '{REFUSAL_LINE}' >&2; exit 1; fi"
+
+
+def test_run_command_runs_the_script_and_refuses_without_it(tmp_path: Path) -> None:
+    run_command = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"][
+        "command"
+    ]
+    assert run_command == RUN_COMMAND
+    bash = "bash"
+
+    def run(root: Path, rc: int = 0) -> tuple[int, bytes, bytes]:
+        env = {"PATH": os.pathsep.join(("/usr/bin", "/bin")), "STUB_RC": str(rc)}
+        proc = subprocess.run(
+            [bash, "-c", run_command], cwd=root, env=env, capture_output=True, check=False, timeout=60
+        )
+        return proc.returncode, proc.stdout, proc.stderr
+
+    head = tmp_path / "head"  # the submission branch: the script runs and its exit status reaches the rerun
+    (head / "scripts/ft_mistral_mopd").mkdir(parents=True)
+    (head / "scripts/ft_mistral_mopd/reproduce.sh").write_text('echo ran\nexit "$STUB_RC"\n', encoding="utf-8")
+    assert run(head) == (0, b"ran\n", b"")
+    assert run(head, rc=7) == (7, b"ran\n", b"")
+    refused = (1, b"", REFUSAL_LINE.encode() + b"\n")
+    base = tmp_path / "base"  # the base commit: a manifest, no script
+    (base / "competition").mkdir(parents=True)
+    (base / "competition/submission.yaml").write_text("template\n", encoding="utf-8")
+    assert run(base) == refused
+    assert run(head / "scripts/ft_mistral_mopd") == refused  # not from the checkout root
 
 
 def test_locked_split_regeneration_and_judge_dry_run(locked_splits: Path, tmp_path: Path) -> None:

@@ -7,7 +7,7 @@ description: "Post-trains mistralai/Ministral-3-14B-Instruct-2512-BF16 on a sing
 base_commit: "f872dce7b4711790923f7981f4140d48be60b4d3"
 
 run:
-  command: "bash scripts/ft_mistral_mopd/reproduce.sh"
+  command: "if [ -f scripts/ft_mistral_mopd/reproduce.sh ]; then bash scripts/ft_mistral_mopd/reproduce.sh; else echo 'run.command must run from the submission branch: scripts/ft_mistral_mopd/reproduce.sh not found (run from the checkout root)' >&2; exit 1; fi"
   config: "configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml"
   gpus: 1
   hardware: "RTX 6000 PRO"

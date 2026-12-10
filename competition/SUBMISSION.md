@@ -40,7 +40,10 @@ Measured on 1x NVIDIA RTX PRO 6000 Blackwell 96 GB in a locked environment match
 ## How to reproduce
 
 ```bash
-# Steps 1 and 2 as one command (the manifest's run.command): bash scripts/ft_mistral_mopd/reproduce.sh
+# Steps 1 and 2 as one command (the manifest's run.command): bash scripts/ft_mistral_mopd/reproduce.sh. It trains
+# into a new directory per run (OUT_DIR, default the config's output_dir plus a UTC timestamp) and prints it; set
+# MODEL in step 3 to checkpoint-171 in that directory (the trainer saves no final model outside its checkpoints). run.command runs from the submission branch only;
+# without reproduce.sh (the base commit, or not the checkout root) it exits 1 and says so.
 
 # 1. Regenerate clean-room splits (including 228-row sealed_dedup228.jsonl) and the training JSONLs (incl. 960-row unified_mopd_bal_train.jsonl)
 PYTHONPATH=. python -m scripts.ft_mistral_mopd.corpus_mopd \
