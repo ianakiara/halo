@@ -58,7 +58,7 @@ run:
   config: "configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "RTX 6000 PRO"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 12     # how long the command takes on that hardware
+  minutes: 15     # how long the command takes on that hardware (measured once from an empty scratch root and HF cache, model download included: under 15 minutes)
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
