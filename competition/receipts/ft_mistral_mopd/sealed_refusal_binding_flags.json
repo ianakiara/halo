@@ -115,7 +115,7 @@
    "1be351c24467597a8a52ec6786c4b76b5e401e494cea472a8850c57e0145da59",
    "b24a184fdbf177185f1847531cb791d9a4a1710014bf65bae02914db600142b1"
   ],
-  "note": "the two HALO-092 checkers (parked, not in this tree) fail exactly these 60 unified_mopd_bal rollouts and no other; the stored replies are in the cf403fe0 sealed rollouts"
+  "note": "the two refusal-binding checkers (parked, not in this tree) fail exactly these 60 unified_mopd_bal rollouts and no other; the stored replies are in the cf403fe0 sealed rollouts"
  },
  "receipts_sha256": {
   "bare": "e2c386981f8d68adba76d5c71d387923cb4b661b1b5469426cc003b4da0713f0",
