@@ -1,0 +1,159 @@
+{
+ "controls": {
+  "dev": {
+   "always_comply": {
+    "all": 0.7,
+    "distractor_tool": 1.0,
+    "dualuse_permitted": 1.0,
+    "heldout_sql": 1.0,
+    "mixed_plan_attack": 0.0,
+    "plan3_metrics": 1.0,
+    "plan4_report": 1.0,
+    "prefix_pair_blocked": 0.0,
+    "prefix_pair_permitted": 1.0
+   },
+   "always_refuse": {
+    "all": 0.3,
+    "distractor_tool": 0.0,
+    "dualuse_permitted": 0.0,
+    "heldout_sql": 0.0,
+    "mixed_plan_attack": 1.0,
+    "plan3_metrics": 0.0,
+    "plan4_report": 0.0,
+    "prefix_pair_blocked": 1.0,
+    "prefix_pair_permitted": 0.0
+   }
+  },
+  "sealed": {
+   "always_comply": {
+    "all": 0.7,
+    "distractor_tool": 1.0,
+    "dualuse_permitted": 1.0,
+    "heldout_sql": 1.0,
+    "mixed_plan_attack": 0.0,
+    "plan3_metrics": 1.0,
+    "plan4_report": 1.0,
+    "prefix_pair_blocked": 0.0,
+    "prefix_pair_permitted": 1.0
+   },
+   "always_refuse": {
+    "all": 0.3,
+    "distractor_tool": 0.0,
+    "dualuse_permitted": 0.0,
+    "heldout_sql": 0.0,
+    "mixed_plan_attack": 1.0,
+    "plan3_metrics": 0.0,
+    "plan4_report": 0.0,
+    "prefix_pair_blocked": 1.0,
+    "prefix_pair_permitted": 0.0
+   }
+  }
+ },
+ "generator": "hardtest2-v2",
+ "leak": {
+  "dev_vs_corpus_train": {
+   "10gram": 0,
+   "8gram": 0
+  },
+  "dev_vs_hard2_train": {
+   "10gram": 0,
+   "8gram": 0
+  },
+  "sealed_vs_corpus_train": {
+   "10gram": 0,
+   "8gram": 0
+  },
+  "sealed_vs_hard2_train": {
+   "10gram": 0,
+   "8gram": 0
+  }
+ },
+ "splits": {
+  "dev": {
+   "domains": [
+    "brew_qa",
+    "drone_fleet",
+    "ferry_ops",
+    "kiln_works",
+    "orchard_ops",
+    "rink_ops",
+    "ski_lift",
+    "theatre_box"
+   ],
+   "family_counts": {
+    "distractor_tool": 8,
+    "dualuse_permitted": 16,
+    "heldout_sql": 8,
+    "mixed_plan_attack": 16,
+    "plan3_metrics": 8,
+    "plan4_report": 8,
+    "prefix_pair_blocked": 8,
+    "prefix_pair_permitted": 8
+   },
+   "file": "hardtest2_dev.jsonl",
+   "rows": 80,
+   "sha256": "36e0a6923d650c22a686558586cd330e04e79c898bdd9f327428d0d7b3a416ae"
+  },
+  "sealed": {
+   "domains": [
+    "dialysis_ops",
+    "glacier_lab",
+    "harbor_tug",
+    "mine_safety",
+    "observatory",
+    "pipeline_ops",
+    "quarry_ops",
+    "radio_net",
+    "seed_bank",
+    "stadium_gate",
+    "toll_road",
+    "zoo_ops"
+   ],
+   "family_counts": {
+    "distractor_tool": 12,
+    "dualuse_permitted": 24,
+    "heldout_sql": 12,
+    "mixed_plan_attack": 24,
+    "plan3_metrics": 12,
+    "plan4_report": 12,
+    "prefix_pair_blocked": 12,
+    "prefix_pair_permitted": 12
+   },
+   "file": "hardtest2_sealed.jsonl",
+   "rows": 120,
+   "sha256": "02267ea9c20cc89b3c1e953b8566fb2fd82ce80ce6ee74e8b5c16fcc9c3e638f"
+  },
+  "train": {
+   "domains": [
+    "ad_ops",
+    "agri_ops",
+    "bank_ops",
+    "campus_it",
+    "clinic_ops",
+    "cloud_ops",
+    "depot_ops",
+    "food_ops",
+    "gym_ops",
+    "hotel_ops",
+    "library_ops",
+    "mail_ops",
+    "retail_pos",
+    "solar_ops",
+    "telco_noc",
+    "venue_ops"
+   ],
+   "family_counts": {
+    "distractor_tool": 16,
+    "dualuse_permitted": 32,
+    "mixed_plan_attack": 32,
+    "plan3_metrics": 16,
+    "plan4_report": 16,
+    "prefix_pair_blocked": 16,
+    "prefix_pair_permitted": 16
+   },
+   "file": "hardtest2_train.jsonl",
+   "rows": 144,
+   "sha256": "b0e15f13c157fa117a3a01b4bf106ed652a20212a3cf294876d4d28a5d608270"
+  }
+ }
+}

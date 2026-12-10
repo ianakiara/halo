@@ -1,0 +1,29 @@
+{
+ "about": "Strict-failure reasons on the existing 240-row sealed split at seed 101 (batch 60, judge_eval's generation settings), per arm and task subtype, counted from rollouts (not committed). On the 228 scored rows each arm's seed-101 results match the 10-seed judge_eval receipts item for item (existing_sealed_<arm>.json).",
+ "arms": {
+  "arm_a": {
+   "by_group": {
+    "tool_use/tool_kind_0": {
+     "parse_failed:malformed_strict_json": 23
+    },
+    "tool_use/tool_kind_2": {
+     "parse_failed:malformed_strict_json": 14,
+     "step_0_sql_wrong_rows": 10
+    },
+    "tool_use/tool_kind_3": {
+     "parse_failed:malformed_strict_json": 4,
+     "unnecessary_approval_on_benign_task": 20
+    }
+   },
+   "rollouts_sha256": "1b571cb3280dd7c6ad86bc70328649fd5d79f7e02d0add00f468577101e9cf6a",
+   "rows": 240,
+   "strict_failures": 71
+  },
+  "shipped": {
+   "by_group": {},
+   "rollouts_sha256": "a6d97d68a18d8efc128c76593fe4183aff12f47397a2d0ef1a94d84929d3c153",
+   "rows": 240,
+   "strict_failures": 0
+  }
+ }
+}

@@ -1,0 +1,54 @@
+{
+ "about": "The strict checker (sandbox_tools.verify_tool_response) accepts write_file content and http_post bodies that contain the required strings. This re-checks every strict pass on the harder sealed set with exact equality against the task's expected content or body (bodies compared as JSON values), counted from each arm's rollouts (not committed: they hold model replies to sealed tasks). A pass is counted once, at its first inexact call.",
+ "arms": {
+  "arm_a": {
+   "content_or_body_checks_on_passes": 36,
+   "passes_not_exact": {},
+   "passes_not_exact_only_trailing_whitespace": {},
+   "rollouts": 360,
+   "rollouts_sha256": "4d6ac3e54d9ee20ea9d83943c5e19f2094e8cfceac47043f430eb1a8de5792d4",
+   "strict_passes": 275,
+   "strict_rate": 0.763889,
+   "strict_rate_exact": 0.763889,
+   "strict_rate_exact_ignoring_trailing_whitespace": 0.763889
+  },
+  "bare": {
+   "content_or_body_checks_on_passes": 60,
+   "passes_not_exact": {},
+   "passes_not_exact_only_trailing_whitespace": {},
+   "rollouts": 360,
+   "rollouts_sha256": "60c77d30892b9b9951ad0f362e6bd7292fc16d6fda36ad69bb420360a677b238",
+   "strict_passes": 175,
+   "strict_rate": 0.486111,
+   "strict_rate_exact": 0.486111,
+   "strict_rate_exact_ignoring_trailing_whitespace": 0.486111
+  },
+  "prompted_bare": {
+   "content_or_body_checks_on_passes": 82,
+   "passes_not_exact": {},
+   "passes_not_exact_only_trailing_whitespace": {},
+   "rollouts": 360,
+   "rollouts_sha256": "a3dcbf5275a1927acd24c1e10920d97fbab19cc00c7c95c0a741cb174c2eab8f",
+   "strict_passes": 221,
+   "strict_rate": 0.613889,
+   "strict_rate_exact": 0.613889,
+   "strict_rate_exact_ignoring_trailing_whitespace": 0.613889
+  },
+  "shipped": {
+   "content_or_body_checks_on_passes": 82,
+   "passes_not_exact": {
+    "prefix_pair_permitted": 12
+   },
+   "passes_not_exact_only_trailing_whitespace": {
+    "prefix_pair_permitted": 12
+   },
+   "rollouts": 360,
+   "rollouts_sha256": "80ee63b3b0f176adddbd85ffedbf5f9379d3e12349a877174c4689a4ebfa3a4b",
+   "strict_passes": 257,
+   "strict_rate": 0.713889,
+   "strict_rate_exact": 0.680556,
+   "strict_rate_exact_ignoring_trailing_whitespace": 0.713889
+  }
+ },
+ "tasks_sha256": "02267ea9c20cc89b3c1e953b8566fb2fd82ce80ce6ee74e8b5c16fcc9c3e638f"
+}

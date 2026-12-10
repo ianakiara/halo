@@ -1,0 +1,50 @@
+{
+  "about": "Receipts whose run-local absolute paths were replaced before commit: task splits by the repo-relative path the reproduction commands write (data/ft_mistral_mopd/hard2/hardtest2_sealed.jsonl, data/ft_mistral_mopd/sealed.jsonl), and adapter directories by a run path under artifacts/ft_mistral_mopd/runs/ (unified_mopd_bal for the shipped adapter, arm_a for the candidate that was not shipped). Nothing else changed; tasks_sha256 and checkpoint_sha256 still identify the split and the adapter. original_sha256 is the file the run wrote; sanitized_sha256 is the committed file.",
+  "files": {
+    "existing_sealed_arm_a.json": {
+      "original_sha256": "3572261317f67f17767a77d0f0dbc14eb47d36b556072aebb252ceeb67b2f9f7",
+      "paths_replaced": 1,
+      "sanitized_sha256": "f1cf9bbab5eab33ecfabaf34d94d24e4104159d29cc239233280f7fc5401af52"
+    },
+    "existing_sealed_seed101_arm_a.json": {
+      "original_sha256": "432581b2e106964fa6a6f27744e36b1a3cf5a56e45a0ced092053d505164f70a",
+      "paths_replaced": 2,
+      "sanitized_sha256": "9fc5cbad53f86ff0064f22d9ec126f162e457a7f8a3a8f495f22408f2ddc4177"
+    },
+    "existing_sealed_seed101_shipped.json": {
+      "original_sha256": "df0c1c0093b39111459944d936f741c30f981b9e0383287a4e4ac15acf2bb8e3",
+      "paths_replaced": 2,
+      "sanitized_sha256": "c8e0c25e682786f99a2ca9cc11c3210d4e0099f8ff9e5657bdcdf391cc1f28ec"
+    },
+    "existing_sealed_shipped_rerun.json": {
+      "original_sha256": "bf55f3e7c20783d71d49bc3811b7ea1d746941c60a146d40571db0cf2290c0e1",
+      "paths_replaced": 1,
+      "sanitized_sha256": "755f975e31f99102375417086be9e64d60f4030fc1957ddb17d27b04230c5b88"
+    },
+    "sealed_arm_a.json": {
+      "original_sha256": "b906add5d6a461407be3cf45e49d0ab263d7144aa61c9affaec97ef9165136b7",
+      "paths_replaced": 2,
+      "sanitized_sha256": "a2c6c3e383548485da14e7f60950b701421e704e4f6d4f93ae99aeb53f9df420"
+    },
+    "sealed_bare.json": {
+      "original_sha256": "a34dbcbaa7b168a9de31ff7110e48bb63f78b238b02bb403f96a675b69ee0835",
+      "paths_replaced": 1,
+      "sanitized_sha256": "e6649a89d7d564703819420f6eaede2f388b4772fc1e1ca0288d857c04a3f363"
+    },
+    "sealed_prompted_bare.json": {
+      "original_sha256": "002d27fd6e19954c5ca392b77046b6fce917cf0c7658c17309524c58ee3598ac",
+      "paths_replaced": 1,
+      "sanitized_sha256": "cd7c0fa04b19f181e2179496428046c8b803c96ba7b1d9bcc82b3335cab1ee20"
+    },
+    "sealed_shipped.json": {
+      "original_sha256": "c30e7ba4b8fe6c686a454174c02154455e19efffef615f313b25b639d3d974e8",
+      "paths_replaced": 2,
+      "sanitized_sha256": "b1b6e1d018c7d3dc364c4479ee4dcb21d2c42e6e582f815ef2d29f43f1ea2103"
+    },
+    "transfer2048_ext_arm_a.json": {
+      "original_sha256": "9b7c1181308dfd28de6bd447265531e53679642641d76a4b5ac4fd084a61f925",
+      "paths_replaced": 1,
+      "sanitized_sha256": "3af546e464567e03800938686fa78b350f83870a8f2d060a4f6365c9245edbab"
+    }
+  }
+}
