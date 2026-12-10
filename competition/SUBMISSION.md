@@ -71,10 +71,11 @@ PYTHONPATH=. torchrun --standalone --nproc_per_node=1 \
 #    judge_eval_out/: per model one summary, and per arm a full receipt plus, on this sealed run, the receipt of the
 #    228 scored rows. The summary is written last and names its run's receipts with their SHA-256; a rerun with the
 #    same MODEL replaces them.
+#    The judges set MODEL, the bare base above by default, and SEEDS, comma-separated, 101,102,103 by default.
 #    The 10-seed headline used --seeds 101,102,103,104,105,106,107,108,109,110.
 PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval \
   --model "${MODEL:-mistralai/Ministral-3-14B-Instruct-2512-BF16}" \
-  --seeds 101,102,103 \
+  --seeds "${SEEDS:-101,102,103}" \
   --out-dir judge_eval_out
 
 # Full 4-way comparison with prompted_bare: run eval_mistral_mopd per arm on data/ft_mistral_mopd/sealed.jsonl with

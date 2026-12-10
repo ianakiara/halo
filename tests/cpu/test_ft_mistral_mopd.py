@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -619,7 +620,7 @@ def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
     stub.chmod(0o755)
 
     def launched_args(model: str | None) -> list[str]:
-        env = {k: v for k, v in os.environ.items() if k != "MODEL"}
+        env = {k: v for k, v in os.environ.items() if k not in {"MODEL", "SEEDS"}}
         env.update(PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", ARGV_LOG=str(tmp_path / "argv.log"))
         if model is not None:
             env["MODEL"] = model
@@ -752,6 +753,66 @@ def test_eval_command_writes_one_receipt_per_model_and_arm_with_the_judge_seeds(
     with pytest.raises(ValueError, match="model file"):
         judge_eval.main([*into_model, "--out-receipt", str(adapter / "adapter_config.json")])
     assert (adapter / "adapter_config.json").read_bytes() == adapter_config
+
+
+@pytest.mark.parametrize("shell", [shell for shell in ("bash", "sh", "zsh") if shutil.which(shell)])
+def test_eval_command_takes_the_seeds_and_the_model_from_the_environment(tmp_path: Path, shell: str) -> None:
+    """The judges run eval_command "as written, changing the model and the seed" (organizers' FAQ), so SEEDS and MODEL
+    are its two variables. Unset, the command passes the same arguments as before; set, each value reaches judge_eval
+    as one argument. The judges write both variables: this guards against a wrong default, not against attackers."""
+    eval_command = yaml.safe_load((REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8"))[
+        "finetune"
+    ]["eval_command"]
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    stub = bin_dir / "python"
+    stub.write_text('#!/bin/sh\nfor a in "$@"; do echo "$a"; done > "$ARGV_LOG"\n', encoding="utf-8")
+    stub.chmod(0o755)
+
+    def launched(**extra: str) -> list[str]:
+        env = {k: v for k, v in os.environ.items() if k not in {"MODEL", "SEEDS", "ADAPTER_REVISION"}}
+        env.update(PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", ARGV_LOG=str(tmp_path / "argv.log"), **extra)
+        no_rc = ["-f"] if shell == "zsh" else []
+        subprocess.run([shell, *no_rc, "-c", eval_command], cwd=tmp_path, env=env, check=True)
+        return (tmp_path / "argv.log").read_text(encoding="utf-8").splitlines()
+
+    module = ["-m", "scripts.ft_mistral_mopd.judge_eval"]
+    assert launched() == [
+        *module,
+        "--model",
+        judge_eval.DEFAULT_MISTRAL_MODEL,
+        "--seeds",
+        "101,102,103",
+        "--out-dir",
+        "judge_eval_out",
+    ]
+    assert launched(SEEDS="17") == [
+        *module,
+        "--model",
+        judge_eval.DEFAULT_MISTRAL_MODEL,
+        "--seeds",
+        "17",
+        "--out-dir",
+        "judge_eval_out",
+    ]
+    assert launched(MODEL="/models/adapter copy") == [
+        *module,
+        "--model",
+        "/models/adapter copy",
+        "--seeds",
+        "101,102,103",
+        "--out-dir",
+        "judge_eval_out",
+    ]
+    assert launched(SEEDS="17,29,43", MODEL="org/adapter") == [
+        *module,
+        "--model",
+        "org/adapter",
+        "--seeds",
+        "17,29,43",
+        "--out-dir",
+        "judge_eval_out",
+    ]
 
 
 def _guard_fixture(tmp_path: Path) -> tuple[Path, Path, Path, list[str]]:
