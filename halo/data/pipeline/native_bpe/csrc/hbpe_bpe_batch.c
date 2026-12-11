@@ -118,9 +118,11 @@ static void *tok_phase1_worker(void *arg_ptr) {
         hbpe_scratch_free(&sc);
         return NULL;
     }
-    id_vec_t *vec = &ctx->thread_vecs[tid];
+    id_vec_t local_vec = {0, 0, 0};
+    id_vec_t *vec = &local_vec;
     size_t init_cap = hbpe_worker_vec_initial_cap(ctx->num_rows, ctx->num_threads);
     if (!hbpe_id_vec_reserve(vec, init_cap)) {
+        ctx->thread_vecs[tid] = local_vec;
         pthread_mutex_lock(&ctx->lock);
         ctx->failed = 1;
         pthread_mutex_unlock(&ctx->lock);
@@ -173,6 +175,7 @@ static void *tok_phase1_worker(void *arg_ptr) {
                 ok = hbpe_encode_added_split_row(ctx->tok, &sc, ptr, slen, cls == 4, ctx->cap, ctx->eos_id, ctx->bfd_truncate, vec, &l_start, &l_cnt);
             }
             if (!ok) {
+                ctx->thread_vecs[tid] = local_vec;
                 pthread_mutex_lock(&ctx->lock);
                 ctx->failed = 1;
                 pthread_mutex_unlock(&ctx->lock);
@@ -190,6 +193,7 @@ static void *tok_phase1_worker(void *arg_ptr) {
             }
         }
     }
+    ctx->thread_vecs[tid] = local_vec;
     hbpe_scratch_free(&sc);
     return NULL;
 }
