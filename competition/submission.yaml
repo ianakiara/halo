@@ -1,23 +1,8 @@
 schema: 1
 track: "opt-nemotron"
 partner_tracks: []
-title: Native C99 16-CPU Data-Processing Engine for NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (28.2027x Data-Processing)
-description: 'Speeds up Halo''s 16-CPU text dataset preparation for nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 in
-  halo/data/pipeline/fast_text_prep.py, halo/data/pipeline/native_bpe/, and
-  halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}. The native engine adds per-launch
-  parallel C99+pthreads BPE tokenization with a streaming tokenizer.json parser, high-bit short-piece cache-slot mixing
-  via hbpe_short_cache_slot, stack-local per-worker output headers local_vec and local_fb_vec, an embedded 41 KB Unicode
-  16.0 2-level LUT for exact UTF-8 pre-tokenization and NFC fast paths, fused 16-thread Snappy + Parquet V1 Thrift
-  decoding, exact O(N) 64-ary bitset best-fit-decreasing packing matching TRL tie-breaking bit-for-bit, and direct Arrow
-  IPC writes. Batch digests match base on every repeat. Measured end-to-end vs db5cca3f on a Colab x86_64 host (AMD EPYC
-  7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs):
-  nemotron-3.5-lightning-data-processing-cpu16 runs 28.2027x, +2720.27%, 3007.4 -> 84817.6 rows/s over 5 interleaved
-  repeats, all checks ok, using Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, and pyarrow
-  24.0.0. Separately, a 5-repeat paired A/B against parent commit 82fcae31 ran in a separate Colab x86_64 runtime with
-  matching hardware and pinning (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs)
-  and measures 1.3085x, +30.85%, 64766.8 -> 84745.8 rows/s, noise +/-4.82%, all checks ok. Each comparison was paired
-  within its own runtime, isolating the short-piece cache-index fix and worker-local output headers without mixing
-  numbers across runtimes or earlier hosts.'
+title: Native C99 16-CPU Data-Processing Engine for NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (44.4176x Data-Processing)
+description: 'Speeds up Halo''s 16-CPU text dataset preparation for nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 in halo/data/pipeline/fast_text_prep.py, halo/data/pipeline/native_bpe/, and halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}. The native engine compiles 13 modular C99+pthreads translation units in parallel per launch (with early prewarm before PartialState and fork-safe PID-owned temp dir cleanup), adds SWAR/ASCII fast-path pre-tokenization fused with hot-TU BPE encoding, direct vocabulary lookup, high-bit short-piece cache-slot mixing, stack-local per-worker output headers, an embedded 41 KB Unicode 16.0 2-level LUT for UTF-8 pre-tokenization and NFC fast paths, fused 16-thread Snappy + scatter-free Parquet V1 Thrift decoding with LPT worker load balancing, exact O(N) 64-ary bitset best-fit-decreasing packing matching TRL tie-breaking bit-for-bit, zero-flat-ids streaming K-shard Arrow IPC writes with atomic directory-swap publishing and BaseException cleanup, fork-safe ref-counted Rayon env scoping, non-mutating untruncated Rust fallback, and warn-once logging for all C99 Parquet metadata and page-layout declines. Batch digests match base on every repeat (10/10) with 0/10 native-engine load/shard-path fallbacks logged. Measured end-to-end vs db5cca3f on a Colab x86_64 host (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), runtime 33d4e98388da: nemotron-3.5-lightning-data-processing-cpu16 runs 44.4176x, +4341.76%, 2937.2 -> 130467.6 rows/s over 10 interleaved repeats (noise +/-5.60%), all checks ok, using Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, and pyarrow 24.0.0. In the same Colab x86_64 runtime 33d4e98388da, a paired 10-repeat A/B against parent lock ca883d8e (native_bpe tree e905e09a -> 7ecd5293, csrc f579cfb8) measures 1.5698x, +56.98%, 81942.2 -> 128640.8 rows/s, noise +/-11.49%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Each comparison was paired within runtime 33d4e98388da without mixing numbers across hosts.'
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 run:
   command: python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-data-processing-cpu16
@@ -29,21 +14,21 @@ result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
   unit: rows/s
   seed: null
-  repeats: 5
-  baseline: 3007.4
-  value: 84817.6
+  repeats: 10
+  baseline: 2937.3
+  value: 130467.6
   conditions: 'reference row nemotron-3.5-lightning-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only,
-    16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 5 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 28.2027 (+2720.27%): the geometric mean of the speedups
+    16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 10 interleaved
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 44.4176 (+4341.76%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 50.4/18.3, 18.7. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 32.1/32.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.20. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.76/0.59 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 43.0/9.6, 9.6. Seconds the head''s median saves in the clock and from launch to exit:
+    whole sample 33.3/33.4. The head''s warm-up launch in the clock over its measured median: whole sample 1.07. CPU seconds
+    in the clock per pinned CPU and second, the median base/head: whole sample 0.75/0.60 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 3007.4
-    value: 84817.6
+    baseline: 2937.3
+    value: 130467.6
 optimization:
   category: data-processing
   dataset: HuggingFaceFW/fineweb-edu
@@ -72,6 +57,7 @@ builds_on:
 writeup: ''
 artifacts:
 - results/nemotron-3.5-lightning-data-processing-cpu16/result.json
+- results/nemotron-3.5-lightning-data-processing-cpu16/ab_vs_lock_33d4e983.json
 agents:
 - name: Claude Code
   model: "Claude Opus 5.5"
@@ -83,25 +69,8 @@ agents:
   model: "Hydrogen 4"
 - name: Antigravity
   model: "Gemini"
-notes: 'End-to-end vs db5cca3f receipt committed byte-for-byte at
-  results/nemotron-3.5-lightning-data-processing-cpu16/result.json from measured commit
-  5cb1e1dc19a89dd2f350adb1368ca8fc88d7f2ec. The code tree under halo/data/pipeline/native_bpe is
-  e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7, and halo/data/pipeline/fast_text_prep.py, halo/data/preprocessed/, and
-  tests/cpu/data/test_native_bpe_and_fast_text_prep.py are byte-identical between 5cb1e1dc19a8 and this landing commit,
-  which updates only competition/ and results/nemotron-3.5-lightning-data-processing-cpu16/result.json. Hardware and
-  environment for the stock comparison: Colab x86_64 host (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16
-  pinned vCPUs 0-15, 4 SMT pairs), runtime 50511aab4e56, Linux 6.6.159+, gcc 13.3.0, Python 3.12.3, datasets 5.0.1,
-  tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0, torch 2.11.0+cpu, offline Hugging Face cache, local temporary
-  disk scratch and output directories, CPU-only. Launch medians vs db5cca3f: base 50.4 s, head 18.3 s, about 2.3 min for
-  2 base + 2 head calls. The 5-repeat incremental A/B against parent commit 82fcae31c71c20e8efd13cc6c7a15c282add480f ran
-  in a separate Colab x86_64 runtime with matching hardware and pinning (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24
-  vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), runtime 3e646ae8e93a, with each comparison paired within its own runtime.
-  That run compared native_bpe tree 6dff3444ceef96b02405271a8fe57360829ac615 against
-  e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7 at measured commit 5cb1e1dc19a89dd2f350adb1368ca8fc88d7f2ec: 64766.8 ->
-  84745.8 rows/s = 1.3085x, +30.85%, noise +/-4.82%, batch_digests ok, all checks ok.'
-limitations: 'CPU text data processing only; measured on a Colab x86_64 host (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16
-  pinned vCPUs 0-15, 4 SMT pairs) with local temporary disk scratch/output. Requires a host C99 compiler (cc/gcc/clang)
-  for per-launch compilation into a temporary directory.'
+notes: 'End-to-end vs db5cca3f receipt committed byte-for-byte at results/nemotron-3.5-lightning-data-processing-cpu16/result.json and paired vs parent lock ca883d8e3be7360711eaec4daad42c4e2001dc1f receipt committed byte-for-byte at results/nemotron-3.5-lightning-data-processing-cpu16/ab_vs_lock_33d4e983.json, both measured on commit 4e06b6ec111c76bf292a851a1bb4546ce9761764 (code trees halo/ f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57, halo/data/pipeline/native_bpe 66c12d394f3de578bce178c380b6f8c7d25f9a82, native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6, tests/ 2535c227680e11d2cd45c34299f6ea9bf08a3ac6). This landing commit folds non-hot-path carry-over hardening deltas in Python only (warn-once logging on Parquet metadata/code-10/11 declines, idle-fork Rayon env preservation and child single-thread clamp, atomic split-dir swap with BaseException cleanup, lowercase mutable module state names, plus unit tests), giving final trees halo/ fca8e3a3d1acae8aba885e690c586542bf262f66, halo/data/pipeline/native_bpe 7ecd5293a5856aa54053939ac5d17dd23c26a11c, native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6 (byte-identical to measured), and tests/ 54a71f5100f94c339319a5652ec01d5b56f32cb6. Hardware and environment on runtime 33d4e98388da: Colab x86_64 host (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), Linux 6.6.159+, gcc 13.3.0, Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0, torch 2.11.0+cpu, offline Hugging Face cache, local temporary disk scratch and output directories, CPU-only. Launch medians vs db5cca3f: base 43.0 s, head 9.6 s. Unpinned cold empty-cache single-launch run.command verification on runtime 33d4e98388da (fresh empty HF_HOME and --root, download_and_data_build_ran=True, hf_cache_bytes=17930131, ref_root_bytes=287347101, halo_tree=1452718b, fallback_warnings=0): wall <= 93.39 s; run.minutes conservatively kept at 6 until 16-CPU pinned cold timing. Paired 10-repeat A/B vs parent lock ca883d8e: 81942.2 -> 128640.8 rows/s = 1.5698x (+56.98%), noise +/-11.49%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Paired 10-repeat non-inferiority check vs prior wave-2 head: raw ratio 0.9985x, 10/10 batch_digests ok. Narrative gains/rates are rounded down and noise/wall margins rounded up; the result: block is emitted verbatim by compare.py report.'
+limitations: CPU text data processing only; measured on a Colab x86_64 host (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) with local temporary disk scratch/output. Requires a host C99 compiler (cc/gcc/clang) for per-launch compilation into a temporary directory.
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
   reference_row: "nemotron-3.5-lightning-data-processing-cpu16"
