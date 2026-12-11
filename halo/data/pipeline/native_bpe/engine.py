@@ -94,16 +94,70 @@ class _CPqPending(ctypes.Structure):
     ]
 
 
+class _OwnedTempDir:
+    """Process-owned temporary directory whose cleanup runs only in the creating PID (fork-safe)."""
+
+    def __init__(self, prefix: str) -> None:
+        self.name = tempfile.mkdtemp(prefix=prefix)
+        self._owner_pid = os.getpid()
+
+    def cleanup(self) -> None:
+        if os.getpid() == self._owner_pid:
+            shutil.rmtree(self.name, ignore_errors=True)
+
+
 _LIB_LOCK = threading.Lock()
+_FORK_LOCK_OWNER: int | None = None
 _LIB_HANDLE: ctypes.CDLL | None = None
 _LIB_INIT_DONE = False
 _PREWARM_THREAD: threading.Thread | None = None
-_TMPDIR_HANDLE: tempfile.TemporaryDirectory[str] | None = None
+_TMPDIR_HANDLE: _OwnedTempDir | None = None
+
+
+def _before_fork_lib_lock() -> None:
+    global _FORK_LOCK_OWNER
+    if _LIB_LOCK.acquire(blocking=False):
+        _FORK_LOCK_OWNER = threading.get_ident()
+
+
+def _after_fork_parent_lib_lock() -> None:
+    global _FORK_LOCK_OWNER
+    if threading.get_ident() == _FORK_LOCK_OWNER:
+        _FORK_LOCK_OWNER = None
+        _LIB_LOCK.release()
+
+
+def _after_fork_child_lib_lock() -> None:
+    global _FORK_LOCK_OWNER, _LIB_HANDLE, _LIB_INIT_DONE, _LIB_LOCK, _PREWARM_THREAD, _TMPDIR_HANDLE
+    _FORK_LOCK_OWNER = None
+    _LIB_LOCK = threading.Lock()
+    _PREWARM_THREAD = None
+    if not _LIB_INIT_DONE:
+        _LIB_HANDLE = None
+        _TMPDIR_HANDLE = None
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(
+        before=_before_fork_lib_lock,
+        after_in_parent=_after_fork_parent_lib_lock,
+        after_in_child=_after_fork_child_lib_lock,
+    )
+
+
+_warned_fallback_keys: set[str] = set()
 
 
 def _warn_fallback(message: str) -> None:
     logger.warning(message)
     warnings.warn(message, RuntimeWarning, stacklevel=3)
+
+
+def _warn_fallback_once(key: str, message: str) -> None:
+    if key in _warned_fallback_keys:
+        return
+    _warned_fallback_keys.add(key)
+    _warn_fallback(message)
 
 
 def _find_c_compiler() -> str | None:
@@ -284,19 +338,24 @@ def _load_unicode16_lut_into(lib: ctypes.CDLL) -> bool:
 _CSRC_DIR = Path(__file__).resolve().parent / "csrc"
 
 _TU_SPECS = (
-    ("hbpe_json_parse.c", "-O1"),
-    ("hbpe_json_build.c", "-O1"),
-    ("hbpe_pretok.c", "-O2"),
     ("hbpe_bpe_core.c", "-O2"),
-    ("hbpe_bpe_batch.c", "-O1"),
+    ("hbpe_bpe_merge.c", "-O2"),
+    ("hbpe_pretok.c", "-O2"),
     ("hbpe_snappy.c", "-O2"),
-    ("hbpe_parquet.c", "-O1"),
+    ("hbpe_json_build.c", "-Og"),
+    ("hbpe_json_lex.c", "-Og"),
+    ("hbpe_json_parse.c", "-Og"),
+    ("hbpe_pretok_utf8.c", "-Og"),
+    ("hbpe_bpe_gemma.c", "-Og"),
     ("hbpe_bfd.c", "-O1"),
+    ("hbpe_parquet.c", "-O0"),
+    ("hbpe_bpe_batch.c", "-O0"),
+    ("hbpe_json_meta.c", "-O0"),
 )
 
 
 def _compile_native_lib(compiler: str, tmp_path: Path, *, werror: bool = False) -> ctypes.CDLL:
-    """Compile the 8 C99 translation units in ``csrc/`` concurrently and link ``libnative_bpe.so``."""
+    """Compile the split C99 translation units in ``csrc/`` concurrently and link ``libnative_bpe.so``."""
     procs: list[tuple[list[str], Path, subprocess.Popen[str]]] = []
     for src_name, opt_flag in _TU_SPECS:
         c_path = _CSRC_DIR / src_name
@@ -308,6 +367,8 @@ def _compile_native_lib(compiler: str, tmp_path: Path, *, werror: bool = False) 
             "-pipe",
             "-pthread",
             "-fPIC",
+            "-fno-asynchronous-unwind-tables",
+            "-fno-ident",
             "-Wall",
             "-Wextra",
             *(("-Werror",) if werror else ()),
@@ -360,7 +421,7 @@ def _get_native_lib() -> ctypes.CDLL | None:
             _LIB_INIT_DONE = True
             return None
 
-        tmpdir = tempfile.TemporaryDirectory(prefix="halo_native_bpe_")
+        tmpdir = _OwnedTempDir(prefix="halo_native_bpe_")
         atexit.register(tmpdir.cleanup)
         try:
             lib = _compile_native_lib(compiler, Path(tmpdir.name))
@@ -926,6 +987,10 @@ def _prepare_parquet_chunks(path_str: str, text_column: str) -> tuple[Any, Any, 
         or col_descr.max_repetition_level != 0
         or col_descr.max_definition_level > 1
     ):
+        _warn_fallback_once(
+            f"parquet_meta_schema:{col_descr.physical_type}:{col_descr.max_repetition_level}:{col_descr.max_definition_level}",
+            f"native_bpe: unsupported Parquet column schema (type={col_descr.physical_type}, rep={col_descr.max_repetition_level}, def={col_descr.max_definition_level}); falling back to pyarrow.",
+        )
         return None
 
     supported_enc = {"PLAIN", "PLAIN_DICTIONARY", "RLE", "RLE_DICTIONARY"}
@@ -939,8 +1004,16 @@ def _prepare_parquet_chunks(path_str: str, text_column: str) -> tuple[Any, Any, 
         elif cmeta.compression == "UNCOMPRESSED":
             ctype = 0
         else:
+            _warn_fallback_once(
+                f"parquet_meta_comp:{cmeta.compression}",
+                f"native_bpe: unsupported Parquet compression {cmeta.compression!r}; falling back to pyarrow.",
+            )
             return None
         if not set(cmeta.encodings).issubset(supported_enc):
+            _warn_fallback_once(
+                f"parquet_meta_enc:{sorted(set(cmeta.encodings))}",
+                f"native_bpe: unsupported Parquet encodings {sorted(set(cmeta.encodings))!r}; falling back to pyarrow.",
+            )
             return None
         if cmeta.has_dictionary_page:
             doff = cmeta.dictionary_page_offset
@@ -1021,6 +1094,10 @@ def tokenize_parquet_native(
     err = int(res_ptr.contents.err)
     if err == 10:
         lib.hbpe_free_tok_result(res_ptr, 1)
+        _warn_fallback_once(
+            "parquet_c99_declined:10",
+            "native_bpe: hbpe_tokenize_parquet declined Parquet page layout (code 10); falling back to pyarrow.",
+        )
         return None
     if err:
         lib.hbpe_free_tok_result(res_ptr, 1)
@@ -1107,6 +1184,10 @@ def tokenize_and_pack_parquet_bfd_native(
         )
     )
     if err == 10:
+        _warn_fallback_once(
+            "parquet_bfd_c99_declined:10",
+            "native_bpe: hbpe_tokenize_parquet_bfd declined Parquet page layout (code 10); falling back to pyarrow.",
+        )
         return None
     if err:
         raise RuntimeError(f"hbpe_tokenize_parquet_bfd failed with code {err}")

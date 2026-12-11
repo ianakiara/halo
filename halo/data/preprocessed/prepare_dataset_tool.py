@@ -295,9 +295,27 @@ def bake(
     logger.info("=" * 60)
 
 
+def _is_single_process_env() -> bool:
+    """Best-effort pre-PartialState check so refused torchrun launches skip background compilation."""
+    raw = os.environ.get("WORLD_SIZE", "1").strip()
+    try:
+        return int(raw) <= 1
+    except ValueError:
+        return False
+
+
 def run_dataset_preparation(args: PrepareDatasetArguments, config: PreprocessingConfig) -> None:
     """Refused under a multi-process launch and while another run bakes the same output; a dry run stops after the
     summary. The destination is checked before the input loads; a local output is baked beside it and swapped in."""
+    if (
+        _is_single_process_env()
+        and not args.dry_run
+        and getattr(config, "mode", None) == "text"
+        and not getattr(config, "is_vlm", False)
+        and getattr(config, "tokenizer_backend", None) == "hf"
+    ):
+        prewarm_fast_text_engine()
+
     state = PartialState()
     if state.num_processes > 1:
         # The publish does not coordinate: every rank would push one artifact to one S3 key, directory or Hub repo.
@@ -305,14 +323,6 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             f"prepare_dataset.py is a single-process tool but was launched with {state.num_processes} "
             "processes. Launch it with plain python, not torchrun/accelerate."
         )
-
-    if (
-        not args.dry_run
-        and getattr(config, "mode", None) == "text"
-        and not getattr(config, "is_vlm", False)
-        and getattr(config, "tokenizer_backend", None) == "hf"
-    ):
-        prewarm_fast_text_engine()
 
     # Output-side classification: a bare "org/name" stays local; only an explicit hf:// uploads.
     output_type, output_bucket, output_key = parse_dataset_destination(args.output)

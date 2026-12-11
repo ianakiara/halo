@@ -12,6 +12,7 @@ from halo.data.pipeline.coordinated_map import coordinated_pack, resolve_map_num
 from halo.data.pipeline.fast_text_prep import (
     can_use_fast_text_path,
     prepare_text_splits_fast,
+    stream_output_dir_hint,
     write_arrow_dataset_dict_fast,
 )
 from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig, is_chat_bake
@@ -218,7 +219,9 @@ def preprocess_dataset(
         resolve_label_eos_token_ids(config, tokenizer) if is_chat_bake(config.mode, config.is_vlm) else None
     )
     splits = {"train": train_data, "test": test_data}
-    tokenized = _tokenize_splits(splits, tokenizer_or_processor, config, eos_token_ids)
+    stream_dir = output_dir if (output_dir is not None and config.num_shards == 1) else None
+    with stream_output_dir_hint(stream_dir):
+        tokenized = _tokenize_splits(splits, tokenizer_or_processor, config, eos_token_ids)
     metadata = PreprocessedDatasetMetadata(
         model_name=config.model_name_or_path,
         tokenizer_vocab_size=len(tokenizer),
