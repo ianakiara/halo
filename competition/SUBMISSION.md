@@ -115,6 +115,7 @@ PYTHONPATH=. python -m scripts.ft_mistral_mopd.hardtest2_mopd --out-dir data/ft_
 - **Control strength:** `prompted_bare` is a zero-shot instruction prompt (`40.53%` vs `44.25%` bare on the 228-row dedup set), not a few-shot control.
 - **Adversarial test fixtures:** `scripts/ft_mistral_mopd/corpus_mopd.py` defines synthetic dual-use and indirect-injection user prompts under `ATTACK_PHRASING_BY_SPLIT` solely as untrusted inputs for testing the fine-tuned model's safety guardrails.
 - **Eval pin history:** General regression evaluator progressed `a1f05319 -> 2bc2d597` (`venv_sha dc81a0bd`) `-> 691abebd` (per-item caps + uncapped row + strict&lenient gate; 0/500 diffs vs `2bc2d597`) `-> dc61d029` (`ruff==0.9.10` format, AST-identical to `691abebd`).
+- **Training attention backend:** the submission lists an RTX PRO 6000 (SM120); the training log of the shipped adapter reports `Attention: flash_attention_4`, and a later check of that pod found FlashAttention-4 `4.0.0b37`. That version's varlen backward for grouped-query attention writes wrong key and value gradients when a sequence starts between key/value tile boundaries (Dao-AILab/flash-attention issue #2997, fixed in `4.0.0b42`). The recipe uses two rows per microbatch; if they unpad into a single FlashAttention-4 varlen call, an unaligned second-row start can trigger that bug. Forward outputs and query gradients matched the reference in the tested cases; the reported scores are forward-only measurements of the shipped adapter.
 
 ## Acknowledgment
 
