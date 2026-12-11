@@ -15,12 +15,15 @@ from torch._ops import _len_torch_dispatch_stack_pre_dispatch
 from torch.utils._python_dispatch import TorchDispatchMode
 from torch.utils.checkpoint import CheckpointPolicy, create_selective_checkpoint_contexts
 
+from halo.kernels.fp8_frozen_lora import fp8_frozen_mm, fp8_packed_lora_projection
 from halo.kernels.lora_addmm import packed_lora_projection, register_frozen_mm_saved_probe
 from halo.models.gradient_checkpointing import _declares_non_reentrant, active_recompute_scope, in_backward_pass
 
 _MM = torch.ops.aten.mm.default
 # The packed GEMM plus its LoRA adds as one op; its frozen weight is args[1], untransposed.
 _PACKED_LORA_PROJECTION = packed_lora_projection._opoverload
+_FP8_FROZEN_MM = fp8_frozen_mm._opoverload
+_FP8_PACKED_LORA_PROJECTION = fp8_packed_lora_projection._opoverload
 
 SKIP_CHECKPOINT = object()
 
@@ -37,7 +40,7 @@ def _frozen_mm_policy(
         ):
             return CheckpointPolicy.MUST_SAVE
         if (
-            op is _PACKED_LORA_PROJECTION
+            op in (_PACKED_LORA_PROJECTION, _FP8_FROZEN_MM, _FP8_PACKED_LORA_PROJECTION)
             and not (weight := args[1]).requires_grad
             and type(weight) is torch.Tensor
             and (weight.data_ptr(), weight.size(1), weight.size(0)) in saved
@@ -333,7 +336,11 @@ def install_layer_selective_recompute(
 
 
 def _item_bytes_per_token(item) -> int:
-    return item.bytes_per_token if isinstance(item, SavedOpRule) else item.size(0) * item.element_size()
+    if isinstance(item, SavedOpRule):
+        return item.bytes_per_token
+    # An FP8 frozen base weight still produces a BF16/FP16 (2 B/elem) activation when cached by SAC.
+    elem_size = 2 if item.dtype == torch.float8_e4m3fn else item.element_size()
+    return item.size(0) * elem_size
 
 
 def _select_items_for_budget(

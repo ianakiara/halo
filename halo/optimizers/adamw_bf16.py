@@ -14,6 +14,7 @@ import triton
 import triton.language as tl
 from torch import Tensor
 
+from halo.models.kernel_warmups import register_kernel_warmup
 from halo.optimizers.param_groups import decay_groups
 from halo.optimizers.step_skip import DeviceStepSkipMixin, write_unless_skipped
 from halo.optimizers.stochastic_rounding import (
@@ -885,3 +886,80 @@ def adamw_bf16_optimizer_from_args(model: torch.nn.Module, args: Any, decay_para
             f"{fp32_count / 1e6:.1f}M fp32 params (standard)"
         )
     return optimizer
+
+
+@torch.no_grad()
+def warm_adamw_bf16_kernels(model: torch.nn.Module) -> None:
+    """Compile the fused ``AdamWBF16`` step and multi-tensor L2 grad-norm Triton kernels at load time."""
+    bf16_params = [p for p in model.parameters() if p.requires_grad and p.is_cuda and p.dtype == torch.bfloat16]
+    if not bf16_params:
+        return
+    devices: dict[torch.device, list[Tensor]] = defaultdict(list)
+    for p in bf16_params:
+        if p.numel() > 0:
+            devices[p.device].append(p)
+    for device, params in devices.items():
+        with torch.cuda.device(device):
+            if torch.cuda.get_device_capability(device) in _MULTI_TENSOR_LAUNCH_CAPABILITIES:
+                norm_tables: set[int] = set()
+                for start in range(0, len(params), _NORM_MAX_TENSORS_PER_LAUNCH):
+                    n_chunk = min(_NORM_MAX_TENSORS_PER_LAUNCH, len(params) - start)
+                    norm_tables.add(1 << (n_chunk - 1).bit_length() if n_chunk > 1 else 1)
+                g_dummy = torch.zeros(16, device=device, dtype=torch.bfloat16)
+                idx_norm = torch.tensor([[0], [16], [0]], device=device, dtype=torch.int64)
+                out_norm = torch.zeros((), device=device, dtype=torch.float32)
+                for table_size in sorted(norm_tables):
+                    _grad_l2_norm_sq_kernel[(1,)](
+                        g_dummy,
+                        idx_norm,
+                        out_norm,
+                        1,
+                        TABLE_SIZE=table_size,
+                        BLOCKS_PER_PROGRAM=_NORM_BLOCKS_PER_PROGRAM,
+                        BLOCK_SIZE=_NORM_BLOCK_SIZE,
+                        num_warps=8,
+                    )
+
+            div_keys: set[tuple[bool, bool, bool, bool, bool]] = {(True, True, True, True, True)}
+            for p in params:
+                div_keys.add(((p.numel() & 15) == 0, (p.data_ptr() & 15) == 0, True, True, True))
+            table_size = _tensors_per_launch(device)
+            hp_dummy = torch.tensor(
+                [[0.9], [0.999], [1e-4], [1.0], [1e-8], [1.0], [0.1], [0.001]],
+                device=device,
+                dtype=torch.float32,
+            )
+            scale_buf = torch.ones((), device=device, dtype=torch.float32)
+            skip_buf = torch.zeros((), device=device, dtype=torch.bool)
+            for div in sorted(div_keys):
+                n_el = 16 if div[0] else 1
+                p_d = torch.zeros(n_el, device=device, dtype=torch.bfloat16)
+                g_d = torch.zeros(n_el, device=device, dtype=torch.bfloat16)
+                ea_d = torch.zeros(n_el, device=device, dtype=torch.bfloat16)
+                easq_d = torch.zeros(n_el, device=device, dtype=torch.bfloat16)
+                idx_d = torch.tensor([[0], [n_el], [0], [0], [0], [0], [0]], device=device, dtype=torch.int64)
+                div_kw = dict(zip(_DIVISIBILITY_FLAGS, div, strict=True))
+                for has_scale in (False, True):
+                    for has_skip in (False, True):
+                        _adam_bf16_sr_kernel[(1,)](
+                            p_d,
+                            g_d,
+                            ea_d,
+                            easq_d,
+                            idx_d,
+                            hp_dummy,
+                            1,
+                            scale_buf if has_scale else g_d,
+                            skip_buf if has_skip else g_d,
+                            HAS_GRAD_SCALE=has_scale,
+                            HAS_SKIP=has_skip,
+                            TABLE_SIZE=table_size,
+                            BLOCKS_PER_PROGRAM=_BLOCKS_PER_PROGRAM,
+                            BLOCK_SIZE=SR_BLOCK_SIZE,
+                            num_warps=_ADAM_NUM_WARPS,
+                            maxnreg=_ADAM_MAX_REGISTERS,
+                            **div_kw,
+                        )
+
+
+register_kernel_warmup(warm_adamw_bf16_kernels)

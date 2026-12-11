@@ -105,28 +105,66 @@ def _row_strided_stride(t: torch.Tensor) -> int | None:
     return row_stride
 
 
+def _gated_sigmoid_fwd_raw(
+    x: torch.Tensor, gate: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, int | None]:
+    """Run forward gated sigmoid kernel and return ``(out, x_c, g_saved, g_stride)``."""
+    x_c = x.contiguous()
+    g_stride = None if gate.is_contiguous() else _row_strided_stride(gate)
+    if triton is None or not x_c.is_cuda:
+        g_saved = gate if g_stride is not None else gate.contiguous()
+        return x_c * torch.sigmoid(g_saved), x_c, g_saved, g_stride
+    out = torch.empty_like(x_c)
+    block = 1024
+    if g_stride is not None:
+        g_saved = gate
+        cols = x_c.size(-1)
+        rows = x_c.numel() // cols
+        with torch.cuda.device(x_c.device) if x_c.device.index != torch.cuda.current_device() else nullcontext():
+            _gated_sigmoid_strided_fwd[(rows, (cols + block - 1) // block)](
+                x_c, g_saved, out, rows, cols, g_stride, BLOCK=block, num_warps=4, enable_fp_fusion=False
+            )
+    else:
+        g_saved = gate.contiguous()
+        numel = x_c.numel()
+        with torch.cuda.device(x_c.device) if x_c.device.index != torch.cuda.current_device() else nullcontext():
+            _gated_sigmoid_fwd[((numel + block - 1) // block,)](
+                x_c, g_saved, out, numel, BLOCK=block, num_warps=4, enable_fp_fusion=False
+            )
+    return out, x_c, g_saved, g_stride
+
+
+def _gated_sigmoid_bwd_raw(
+    x_c: torch.Tensor, g_saved: torch.Tensor, g_stride: int | None, grad_out: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Run backward gated sigmoid kernel returning ``(dx, dg)``."""
+    if triton is None or not x_c.is_cuda:
+        sig = torch.sigmoid(g_saved)
+        return grad_out * sig, ((grad_out * x_c).float() * (1.0 - sig.float()) * sig.float()).to(x_c.dtype)
+    dy = grad_out.contiguous()
+    dx = torch.empty_like(x_c)
+    dg = torch.empty_like(x_c)
+    block = 1024
+    if g_stride is not None:
+        cols = x_c.size(-1)
+        rows = x_c.numel() // cols
+        with torch.cuda.device(x_c.device) if x_c.device.index != torch.cuda.current_device() else nullcontext():
+            _gated_sigmoid_strided_bwd[(rows, (cols + block - 1) // block)](
+                x_c, g_saved, dy, dx, dg, rows, cols, g_stride, BLOCK=block, num_warps=4, enable_fp_fusion=False
+            )
+    else:
+        numel = x_c.numel()
+        with torch.cuda.device(x_c.device) if x_c.device.index != torch.cuda.current_device() else nullcontext():
+            _gated_sigmoid_bwd[((numel + block - 1) // block,)](
+                x_c, g_saved, dy, dx, dg, numel, BLOCK=block, num_warps=4, enable_fp_fusion=False
+            )
+    return dx, dg
+
+
 class _GatedSigmoid(torch.autograd.Function):
     @staticmethod
     def forward(ctx, x: torch.Tensor, gate: torch.Tensor) -> torch.Tensor:
-        x_c = x.contiguous()
-        g_stride = None if gate.is_contiguous() else _row_strided_stride(gate)
-        out = torch.empty_like(x_c)
-        block = 1024
-        if g_stride is not None:
-            g_saved = gate
-            cols = x_c.size(-1)
-            rows = x_c.numel() // cols
-            with torch.cuda.device(x_c.device) if x_c.device.index != torch.cuda.current_device() else nullcontext():
-                _gated_sigmoid_strided_fwd[(rows, (cols + block - 1) // block)](
-                    x_c, g_saved, out, rows, cols, g_stride, BLOCK=block, num_warps=4, enable_fp_fusion=False
-                )
-        else:
-            g_saved = gate.contiguous()
-            numel = x_c.numel()
-            with torch.cuda.device(x_c.device) if x_c.device.index != torch.cuda.current_device() else nullcontext():
-                _gated_sigmoid_fwd[((numel + block - 1) // block,)](
-                    x_c, g_saved, out, numel, BLOCK=block, num_warps=4, enable_fp_fusion=False
-                )
+        out, x_c, g_saved, g_stride = _gated_sigmoid_fwd_raw(x, gate)
         if ctx.needs_input_grad[0] or ctx.needs_input_grad[1]:
             ctx.save_for_backward(x_c, g_saved)
             ctx.g_stride = g_stride
@@ -139,24 +177,7 @@ class _GatedSigmoid(torch.autograd.Function):
         if not (needs_x or needs_g):
             return None, None
         x_c, g_saved = ctx.saved_tensors
-        g_stride = ctx.g_stride
-        dy = grad_out.contiguous()
-        dx = torch.empty_like(x_c)
-        dg = torch.empty_like(x_c)
-        block = 1024
-        if g_stride is not None:
-            cols = x_c.size(-1)
-            rows = x_c.numel() // cols
-            with torch.cuda.device(x_c.device) if x_c.device.index != torch.cuda.current_device() else nullcontext():
-                _gated_sigmoid_strided_bwd[(rows, (cols + block - 1) // block)](
-                    x_c, g_saved, dy, dx, dg, rows, cols, g_stride, BLOCK=block, num_warps=4, enable_fp_fusion=False
-                )
-        else:
-            numel = x_c.numel()
-            with torch.cuda.device(x_c.device) if x_c.device.index != torch.cuda.current_device() else nullcontext():
-                _gated_sigmoid_bwd[((numel + block - 1) // block,)](
-                    x_c, g_saved, dy, dx, dg, numel, BLOCK=block, num_warps=4, enable_fp_fusion=False
-                )
+        dx, dg = _gated_sigmoid_bwd_raw(x_c, g_saved, ctx.g_stride, grad_out)
         return dx if needs_x else None, dg if needs_g else None
 
 

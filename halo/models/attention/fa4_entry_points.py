@@ -12,6 +12,7 @@ import torch
 from transformers import modeling_flash_attention_utils as flash_utils
 
 from halo.kernels.jit_cache import ensure_fa4_kernel_cache_env
+from halo.log import warn_once
 from halo.runtime.ranks import is_global_main_process
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 _ENTRY_POINTS = (("flash_attn_varlen_func", "_flash_varlen_fn", True), ("flash_attn_func", "_flash_fn", False))
 _replay_local = threading.local()
 _saved_fwd_lock = threading.Lock()
+_warned_abi_mismatch: set[tuple] = set()
 
 
 @contextmanager
@@ -91,6 +93,18 @@ def supports_fa4_saved_fwd(
         with _capture_fa4_returns() as returns:
             result = cute.flash_attn_func(q, k, v, causal=True, return_lse=True)
         if not _is_b37_fwd_result(returns, result):
+            warn_once(
+                logger,
+                _warned_abi_mismatch,
+                ("flash_attn_func", device, dtype, heads, kv_heads, head_dim),
+                "FA4 saved-forward replay disabled (reason=fa4_b37_abi_mismatch, entry=flash_attn_func, "
+                "device=%s, dtype=%s, heads=%d, kv_heads=%d, head_dim=%d): requires the b37 forward return ABI.",
+                device,
+                dtype,
+                heads,
+                kv_heads,
+                head_dim,
+            )
             return False
         with _capture_fa4_returns() as returns:
             result = cute.flash_attn_varlen_func(
@@ -104,7 +118,21 @@ def supports_fa4_saved_fwd(
                 causal=True,
                 return_lse=True,
             )
-        return _is_b37_fwd_result(returns, result)
+        if not _is_b37_fwd_result(returns, result):
+            warn_once(
+                logger,
+                _warned_abi_mismatch,
+                ("flash_attn_varlen_func", device, dtype, heads, kv_heads, head_dim),
+                "FA4 saved-forward replay disabled (reason=fa4_b37_abi_mismatch, entry=flash_attn_varlen_func, "
+                "device=%s, dtype=%s, heads=%d, kv_heads=%d, head_dim=%d): requires the b37 forward return ABI.",
+                device,
+                dtype,
+                heads,
+                kv_heads,
+                head_dim,
+            )
+            return False
+        return True
     except Exception:
         logger.warning(
             "FA4 saved-forward probe failed for %s %s (heads=%d, kv_heads=%d, head_dim=%d); disabling FA4 saved-forward replay.",

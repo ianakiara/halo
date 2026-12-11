@@ -9,7 +9,7 @@ import torch
 from peft import PeftModel
 from transformers.models.muse_glimmer.modeling_muse_glimmer import MuseGlimmerForConditionalGeneration
 
-from halo.env import sft_row_split, sft_row_split_target_tokens
+from halo.env import sft_row_split, sft_row_split_target_tokens_override
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.models.attention.backend_setup import warm_fa4_kernels
 from halo.models.attention.tree_plan import TREE_ATTENTION_KEY
@@ -21,6 +21,7 @@ from halo.models.families.muse_glimmer import (
     runs_fa4_varlen_per_segment,
 )
 from halo.models.kernel_warmups import warm_registered_kernels
+from halo.optimizers.adamw_bf16 import warm_adamw_bf16_kernels
 from halo.trainers.parallelism.grad_clipping import (
     clip_coefficient,
     is_clipping_enabled,
@@ -131,6 +132,7 @@ def _collect_cpu_sideband(inputs: dict) -> dict | None:
         and cpu_labels.ndim == 2
         and cpu_labels.shape == cpu_ids.shape
     ):
+        meta["cpu_labels"] = cpu_labels
         meta["row_valid"] = tuple(int(x) for x in (cpu_labels[:, 1:] != LABEL_IGNORE_INDEX).sum(dim=1).tolist())
     return meta
 
@@ -152,8 +154,11 @@ def _stamp_gpu_sideband(prepared: dict, meta: dict | None) -> None:
         if "row_no_restart" in meta:
             pos._halo_row_no_restart = (pos._version, meta["row_no_restart"])
     labels = prepared.get("labels")
-    if "row_valid" in meta and torch.is_tensor(labels):
-        labels._halo_row_valid = (labels._version, meta["row_valid"])
+    if torch.is_tensor(labels):
+        if "cpu_labels" in meta and labels.is_cuda:
+            labels._halo_cpu_labels = (labels._version, meta["cpu_labels"])
+        if "row_valid" in meta:
+            labels._halo_row_valid = (labels._version, meta["row_valid"])
 
 
 def _warm_fa4_segment_kernels(trainer) -> None:
@@ -207,8 +212,9 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
             and self.preprocess_logits_for_metrics is None
             and find_frozen_muse_glimmer(self.model) is not None
         )
-        if self._use_muse_glimmer_loss:
+        if self._use_muse_glimmer_loss or self._muse_glimmer_recompute is not None:
             warm_registered_kernels(self.model)
+            _ = warm_adamw_bf16_kernels
         _warm_fa4_segment_kernels(self)
         if self.parallelism_config.world_size == self.args.n_gpu == 1 and self.accelerator.scaler is None:
             self._install_single_gpu_deferred_clip()
@@ -327,7 +333,9 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
             )
             if skip_reason is None:
                 bsz, seq_len = ids.shape
-                chunk_bsz = min(bsz, max(1, sft_row_split_target_tokens() // max(seq_len, 1)))
+                override = sft_row_split_target_tokens_override()
+                target_tokens = recompute.recommended_row_split_target_tokens() if override is None else override
+                chunk_bsz = min(bsz, max(1, target_tokens // max(seq_len, 1)))
                 if chunk_bsz < bsz:
                     rv_memo = getattr(labels, "_halo_row_valid", None)
                     if rv_memo is not None and rv_memo[0] == labels._version:
@@ -391,6 +399,11 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
         pos_row_no_restart = (
             pos_row_nr_memo[1] if (pos_row_nr_memo is not None and pos_row_nr_memo[0] == pos._version) else None
         )
+        labels = prepared.get("labels")
+        cpu_labels_memo = getattr(labels, "_halo_cpu_labels", None) if torch.is_tensor(labels) else None
+        cpu_labels = (
+            cpu_labels_memo[1] if (cpu_labels_memo is not None and cpu_labels_memo[0] == labels._version) else None
+        )
 
         ranges = [(start, min(start + chunk_bsz, bsz)) for start in range(0, bsz, chunk_bsz)]
         detached_sum = None
@@ -401,6 +414,9 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
             }
             if cpu_ids is not None and chunk["input_ids"].is_cuda:
                 chunk["input_ids"]._halo_cpu_ids = (chunk["input_ids"]._version, cpu_ids[start:end])
+            if cpu_labels is not None and torch.is_tensor(chunk.get("labels")) and chunk["labels"].is_cuda:
+                cl = chunk["labels"]
+                cl._halo_cpu_labels = (cl._version, cpu_labels[start:end])
             if mask_all_ones is not None and torch.is_tensor(chunk.get("attention_mask")):
                 cm = chunk["attention_mask"]
                 cm._halo_all_ones = (cm._version, mask_all_ones)
@@ -420,7 +436,10 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
                 unit_grad_out=unit_grad_out,
                 fixed_num_items_in_batch=total_valid,
             )
-            with recompute.for_batch(chunk, self.state.global_step), chunk_muse_loss:
+            with (
+                recompute.for_batch(chunk, self.state.global_step, allow_cuda_graph=len(ranges) <= 1),
+                chunk_muse_loss,
+            ):
                 chunk_loss, chunk_outputs = super().compute_loss(
                     model, chunk, return_outputs=True, num_items_in_batch=None
                 )

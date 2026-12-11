@@ -257,6 +257,22 @@ def sft_row_split_target_tokens() -> int:
     return env_positive_int("HALO_SFT_ROW_SPLIT_TARGET_TOKENS", 2048)
 
 
+def sft_row_split_target_tokens_override() -> int | None:
+    """Return an explicit ``HALO_SFT_ROW_SPLIT_TARGET_TOKENS`` override, or ``None`` when unset."""
+    raw = env_str("HALO_SFT_ROW_SPLIT_TARGET_TOKENS")
+    return None if (raw is None or not raw.strip()) else env_positive_int("HALO_SFT_ROW_SPLIT_TARGET_TOKENS", 2048)
+
+
+def muse_glimmer_fp8_base() -> bool:
+    """Quantize frozen Muse Glimmer decoder base weights once at setup to rowwise FP8 E4M3."""
+    return env_flag("HALO_MUSE_GLIMMER_FP8_BASE", True)
+
+
+def muse_glimmer_cuda_graphs() -> bool:
+    """Capture static-shape CUDA graphs for full-bypass zero-offload Muse Glimmer decoder stacks."""
+    return env_flag("HALO_MUSE_GLIMMER_CUDA_GRAPHS", True)
+
+
 def lora_fused_philox_dropout() -> bool:
     """Fuse LoRA dropout with ``lora_A`` forward/backward via Philox PRNG (zero saved dropout VRAM)."""
     return env_flag("HALO_LORA_FUSED_PHILOX_DROPOUT", True)

@@ -28,8 +28,9 @@ except ImportError:
 VOCAB_TILE = 16_384
 _BLOCK = 1024
 _SINGLE_PASS_BLOCK = 4096
-# Cap the reusable single-pass [chunk, vocab] logits buffer to 512 MiB (e.g. 1024 x 262k in bf16 -> 2 chunks at 2K).
+# Cap the reusable single-pass [chunk, vocab] logits buffer to 512 MiB (1024 MiB on small/medium batches <=4096 kept).
 _SINGLE_PASS_BUFFER_BYTES = 512 * 1024 * 1024
+_SINGLE_PASS_MEDIUM_BUFFER_BYTES = 1024 * 1024 * 1024
 _REDUCTIONS = ("mean", "sum", "none")
 
 if _HAS_TRITON:
@@ -646,7 +647,8 @@ class _FusedSinglePassSoftcapCE(torch.autograd.Function):
             ):
                 weight_v = F.pad(weight_v, (0, 0, 0, pad))
         physical_vocab = weight_v.size(0)
-        max_rows = max(64, _SINGLE_PASS_BUFFER_BYTES // max(physical_vocab * hidden.element_size(), 1))
+        buf_cap = _SINGLE_PASS_MEDIUM_BUFFER_BYTES if n_rows <= 4096 else _SINGLE_PASS_BUFFER_BYTES
+        max_rows = max(64, buf_cap // max(physical_vocab * hidden.element_size(), 1))
         eff_chunk = min(n_rows, chunk_size, max_rows)
         single_chunk = n_rows <= eff_chunk
         weight_acc = (
@@ -812,6 +814,10 @@ def fused_chunked_softcap_cross_entropy(
     logit_scale: float | None = None,
     return_entropy: bool = False,
     unit_grad_out: bool = False,
+    kept_indices_cpu: torch.Tensor | None = None,
+    kept_targets_cpu: torch.Tensor | None = None,
+    targets_validated: bool = False,
+    return_correct_count: bool = False,
 ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor] | tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Softcapped linear cross-entropy over already shifted targets, with a zero all-ignored mean.
     A logit scale or entropy selects full-vocabulary row chunks and scaled backward for a frozen BF16 head.
@@ -872,11 +878,12 @@ def fused_chunked_softcap_cross_entropy(
             return loss, torch.empty(targets.shape, device=hidden.device, dtype=torch.int64)
         return loss
 
-    invalid = (flat_targets != ignore_index) & ((flat_targets < 0) | (flat_targets >= vocab))
-    if flat_targets.is_cuda:
-        torch._assert_async(~invalid.any(), "cross_entropy target is out of bounds")
-    elif invalid.any():
-        raise IndexError(f"Target {int(flat_targets[invalid][0])} is out of bounds.")
+    if not targets_validated:
+        invalid = (flat_targets != ignore_index) & ((flat_targets < 0) | (flat_targets >= vocab))
+        if flat_targets.is_cuda:
+            torch._assert_async(~invalid.any(), "cross_entropy target is out of bounds")
+        elif invalid.any():
+            raise IndexError(f"Target {int(flat_targets[invalid][0])} is out of bounds.")
 
     needs_grad = torch.is_grad_enabled() and (
         flat_hidden.requires_grad or weight.requires_grad or (bias is not None and bias.requires_grad)
@@ -894,21 +901,39 @@ def fused_chunked_softcap_cross_entropy(
     )
     kept_hidden, kept_targets = flat_hidden, flat_targets
     n_kept = flat_targets.numel()
+    kept = None
     if use_single_pass or frozen_bf16:
-        kept = (flat_targets != ignore_index).nonzero().squeeze(1)
-        n_kept = kept.numel()
-        if n_kept == 0:
-            if frozen_bf16:
-                kept_hidden, kept_targets = flat_hidden[:0], flat_targets[:0]
-            else:
-                # Keep 1 ignored row so autograd/FSDP2 backward hooks on weight/bias fire uniformly across ranks.
-                kept_hidden, kept_targets = flat_hidden[:1], flat_targets[:1]
-        elif n_kept < flat_targets.shape[0]:
-            kept_hidden, kept_targets = flat_hidden.index_select(0, kept), flat_targets.index_select(0, kept)
+        if kept_indices_cpu is not None:
+            n_kept = kept_indices_cpu.numel()
+            if n_kept == 0:
+                if frozen_bf16:
+                    kept_hidden, kept_targets = flat_hidden[:0], flat_targets[:0]
+                else:
+                    kept_hidden, kept_targets = flat_hidden[:1], flat_targets[:1]
+            elif n_kept < flat_targets.shape[0]:
+                kept = kept_indices_cpu.to(device=hidden.device, dtype=torch.int64, non_blocking=True)
+                kept_hidden = flat_hidden.index_select(0, kept)
+                kept_targets = (
+                    kept_targets_cpu.to(device=hidden.device, dtype=torch.int64, non_blocking=True)
+                    if kept_targets_cpu is not None
+                    else flat_targets.index_select(0, kept)
+                )
+        else:
+            kept = (flat_targets != ignore_index).nonzero().squeeze(1)
+            n_kept = kept.numel()
+            if n_kept == 0:
+                if frozen_bf16:
+                    kept_hidden, kept_targets = flat_hidden[:0], flat_targets[:0]
+                else:
+                    # Keep 1 ignored row so autograd/FSDP2 backward hooks on weight/bias fire uniformly across ranks.
+                    kept_hidden, kept_targets = flat_hidden[:1], flat_targets[:1]
+            elif n_kept < flat_targets.shape[0]:
+                kept_hidden, kept_targets = flat_hidden.index_select(0, kept), flat_targets.index_select(0, kept)
     effective_tile = vocab_tile or VOCAB_TILE
     if frozen_bf16:
         effective_tile = vocab
-        max_rows = max(4, (_SINGLE_PASS_BUFFER_BYTES // (vocab * flat_hidden.element_size())) // 4 * 4)
+        buf_cap = _SINGLE_PASS_MEDIUM_BUFFER_BYTES if n_kept <= 4096 else _SINGLE_PASS_BUFFER_BYTES
+        max_rows = max(4, (buf_cap // (vocab * flat_hidden.element_size())) // 4 * 4)
         chunk_size = min(chunk_size, max_rows)
 
     projection = kept_hidden, weight, kept_targets, bias, float(softcap or 0), ignore_index, vocab, chunk_size
@@ -929,6 +954,16 @@ def fused_chunked_softcap_cross_entropy(
         )
     if return_predicted_tokens:
         loss, predicted, *stats = result
+        if return_correct_count:
+            if not n_kept:
+                correct = flat_targets.new_zeros(())
+            elif use_single_pass or frozen_bf16:
+                correct = (predicted == kept_targets).sum()
+            else:
+                correct = ((predicted == kept_targets) & (kept_targets != ignore_index)).sum()
+            if reduction == "none":
+                loss = loss.reshape(targets.shape)
+            return loss, correct, *stats
         if n_kept < flat_targets.numel():
             restored = flat_targets.new_full(flat_targets.shape, -1)
             if n_kept:

@@ -170,7 +170,7 @@ def _split_unit_loss(monkeypatch, position_ids, row_valid, chunk_bsz, num_items_
     monkeypatch.setenv("HALO_SFT_ROW_SPLIT_TARGET_TOKENS", str(chunk_bsz * seq))
     trainer = object.__new__(MuseGlimmerSFTTrainer)
     trainer.__dict__.update(
-        _muse_glimmer_recompute=SimpleNamespace(for_batch=lambda chunk, step: nullcontext()),
+        _muse_glimmer_recompute=SimpleNamespace(for_batch=lambda chunk, step, allow_cuda_graph=True: nullcontext()),
         _use_muse_glimmer_loss=True,
         label_smoother=None,
         compute_loss_func=None,
