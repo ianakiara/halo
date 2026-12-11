@@ -1,0 +1,22 @@
+{
+ "adapter": {
+  "checkpoint": "/workspace/halo121/e2b_cold_20261211T220115Z/tmp/halo_fall_stream_train_20261211T220221Z_607914/runs/adapter/checkpoint-92",
+  "equal_shipped": true,
+  "sha256": "0e34b1deea18eb56501e0a93c8ab56c1848b37f2e6972d01bbe51d05c13f3c6d",
+  "shipped_sha256": "0e34b1deea18eb56501e0a93c8ab56c1848b37f2e6972d01bbe51d05c13f3c6d"
+ },
+ "derived_from": "COLD_DONE.json sha256 15efff3ca71ec509b0048acde6bc98f97b861d2121b697912b8c3221e42f7c7d; peak_memory replaced by null; checkout_dirty_files_after removed (it compared the checkout with the base commit, not with the tree under test)",
+ "entry": "E2B (ft/gemma-fall-stream)",
+ "env_settings": "PIP=pip3 (pod venvs have no pip module); new empty HF_HOME and TMPDIR; HF_/HUGGINGFACE_/TRANSFORMERS_ unset",
+ "hf_home_bytes_final": 10538238030,
+ "lock": "b86650130f7fc802a6ac3d19855ce6b990bd3b77",
+ "minutes_ceil": 32,
+ "peak_memory": null,
+ "peak_memory_note": "not measured: sampler stopped at +391 s, quota",
+ "rc": 0,
+ "run_command": "bash scripts/fall_stream/train.sh",
+ "t_end": 1797028414,
+ "t_start": 1797026541,
+ "tree": "30b14573e6834ce9d6cdcf0928233c6f7d674fce",
+ "wall_s": 1873
+}

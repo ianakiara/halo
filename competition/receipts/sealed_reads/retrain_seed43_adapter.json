@@ -1,0 +1,72 @@
+{
+ "arm": "stextlinux_W2_F4_p0_b70_mmss_rel_s42",
+ "ci95": {
+  "auroc": [
+   0.7522,
+   0.8902
+  ],
+  "f1": [
+   0.5542,
+   0.7952
+  ],
+  "fa_clip_rate": [
+   0.25,
+   0.561
+  ],
+  "fa_per_hour": [
+   53.6173,
+   141.5158
+  ],
+  "median_tta_s": [
+   0.75,
+   1.293
+  ],
+  "precision": [
+   0.4717,
+   0.7556
+  ],
+  "recall": [
+   0.6129,
+   0.8857
+  ]
+ },
+ "clips": 83,
+ "eval_s_per_video_min": 55.5,
+ "label_source": {
+  "labels": "base"
+ },
+ "looks": 5023,
+ "metrics": {
+  "alert_episodes": 66.0,
+  "auroc": 0.8227540350850742,
+  "caught": 29.0,
+  "caught_before_start": 1.0,
+  "f1": 0.6823529411764706,
+  "fa_clip_rate": 0.4,
+  "fa_clips": 18.0,
+  "fa_per_hour": 80.61464749950788,
+  "fall_clips": 38.0,
+  "median_tta_s": 1.0,
+  "monitored_hours": 0.39695019444444446,
+  "nofall_clips": 45.0,
+  "pre_onset_alerts": 11.0,
+  "pre_start_alerts": 0.0,
+  "precision": 0.6170212765957447,
+  "recall": 0.7631578947368421
+ },
+ "rule": {
+  "clear_s": 10.0,
+  "k": 1,
+  "n": 1,
+  "startup": "full",
+  "stride": 0.25,
+  "strong": null,
+  "thr": -1.125,
+  "tol_s": 2.0
+ },
+ "rule_key": "rule",
+ "splits": [
+  "sealed"
+ ],
+ "video_minutes": 23.82
+}

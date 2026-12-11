@@ -1,0 +1,6 @@
+lock b86650130f7fc802a6ac3d19855ce6b990bd3b77 tree 30b14573e6834ce9d6cdcf0928233c6f7d674fce patch 325d9046 bundle 82ff201a
+run_command bash scripts/fall_stream/train.sh
+gpu NVIDIA RTX PRO 6000 Blackwell Server Edition, 595.112.07, 0 MiB; host e161b596d268
+python /workspace/halo121/venv/bin/python 3.12.3 torch=2.11.0+cu130 transformers=5.26.0 trl=1.14.2 peft=0.22.0 datasets=5.2.0 huggingface_hub=2.5.0
+pip3 pip 26.2 from /usr/local/lib/python3.12/dist-packages/pip (p
+hf_home /workspace/halo121/e2b_cold_20261211T220115Z/hf_home (new, empty) tmpdir /workspace/halo121/e2b_cold_20261211T220115Z/tmp (new, empty); HF_/HUGGINGFACE_/TRANSFORMERS_ vars unset; PIP=pip3
