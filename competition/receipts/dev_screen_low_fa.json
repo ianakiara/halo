@@ -1,0 +1,79 @@
+{
+ "budgets": {
+  "0": {
+   "dev": {
+    "caught": 0.0,
+    "f1": 0.0,
+    "fa_clips": 0.0,
+    "fa_per_hour": 0.0,
+    "fall_clips": 9.0,
+    "median_tta_s": null,
+    "nofall_clips": 5.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "thr": -0.25
+   },
+   "dev_threshold": -0.25,
+   "max_fa_clips_dev": 0,
+   "screen": {
+    "caught": 0.0,
+    "f1": 0.0,
+    "fa_clips": 0.0,
+    "fa_per_hour": 0.0,
+    "fall_clips": 6.0,
+    "median_tta_s": null,
+    "nofall_clips": 4.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "thr": -0.25
+   }
+  },
+  "1": {
+   "dev": {
+    "caught": 0.0,
+    "f1": 0.0,
+    "fa_clips": 1.0,
+    "fa_per_hour": 8.82372,
+    "fall_clips": 9.0,
+    "median_tta_s": null,
+    "nofall_clips": 5.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "thr": -0.375
+   },
+   "dev_threshold": -0.375,
+   "max_fa_clips_dev": 1,
+   "screen": {
+    "caught": 0.0,
+    "f1": 0.0,
+    "fa_clips": 0.0,
+    "fa_per_hour": 0.0,
+    "fall_clips": 6.0,
+    "median_tta_s": null,
+    "nofall_clips": 4.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "thr": -0.375
+   }
+  }
+ },
+ "dev_check_frozen_line": {
+  "caught": 8.0,
+  "f1": 0.761905,
+  "fa_clips": 4.0,
+  "fa_per_hour": 44.118599,
+  "fall_clips": 9.0,
+  "median_tta_s": 1.57,
+  "nofall_clips": 5.0,
+  "precision": 0.666667,
+  "recall": 0.888889,
+  "thr": -1.125
+ },
+ "filter_drop_sha256": "81c19f7c3ed268ee08fe45c5aaab699e3658ea948fb88801fae72fa165f1afcb",
+ "labels": "owner labels + A4's drop filter (READOUT.md conditions); the headline uses --labels base, all looks",
+ "margins_sha256": {
+  "dev": "67e81896b1cf9358abc50436cd406fa566ae9e2812e79aa17a3f58c0163ac613",
+  "screen": "3ef504b144b27d8943976b11394141ce4a2497c1ae9e269a4eb29b356a9624d7"
+ },
+ "what": "tuned on 14 dev clips, read on 10 screen clips: a small-sample indication, not a sealed result"
+}

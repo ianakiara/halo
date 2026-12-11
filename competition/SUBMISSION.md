@@ -17,25 +17,37 @@ update this file in the same commit as the manifest, and state no number here th
 
 <!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
 
+A LoRA adapter on Gemma 4 E2B that detects falls in video. Every 0.25 s it looks at the last 2 s (4 frames plus the
+person's pose written as text lines), answers "Does the person fall in this clip?", and the margin between the answer
+logits drives a frozen alert rule. A fall is the moment someone most often needs help; this entry claims fall detection
+only, not inactivity or medical distress. In Halo it adds `scripts/fall_stream/`: `train.sh` rebuilds the training frames
+and pose from pinned public videos and trains with stock Halo SFT (`configs/e2b_sft.yaml.tmpl`), and `eval.sh` is the eval
+command. On the sealed set the adapter ranks looks far better than the base model and catches more falls while alarming on
+fewer no-fall clips (Result).
+
 ## Result
 
 <!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
 count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
 
-Sealed clip-level F1 of fall alerts, 83 clips (38 fall, 45 no-fall), read once: base model **0.4601** [0.335, 0.5751],
-with the adapter **0.6667** [0.5412, 0.7826] (95% CIs, clip bootstrap, 1000 draws). 1x RTX PRO 6000 Blackwell, seed 42,
-repeats 1. A 2 s look of 4 frames every 0.25 s, vision budget 70, pose lines, fp32 answer-logit margin; a fall clip is
-caught when an alert fires inside its fall span + 2 s, any alert in a no-fall clip is a false alarm. Labels: dataset
+Sealed set, 83 clips (38 fall, 45 no-fall), read once: the adapter ranks looks far better than the base model (look
+AUROC **0.8272** [0.7481, 0.9027] vs **0.4437** [0.3734, 0.5511]), catches 29 of 38 falls (base 24.5) and alarms on 20 of
+45 no-fall clips (base 44). Clip-level F1 of fall alerts: base model **0.4601** [0.335, 0.5751], with the adapter
+**0.6667** [0.5412, 0.7826]. An alarm on every clip scores F1 0.6281 (76/121), inside the adapter's interval, so F1 alone
+does not separate them; look AUROC and the false-alarm counts do. 95% CIs: clip bootstrap, 1000 draws.
+1x RTX PRO 6000 Blackwell, seed 42, repeats 1. A 2 s look of 4 frames every 0.25 s, vision budget 70, pose lines, fp32
+answer-logit margin; a fall clip is caught when an alert fires inside its fall span + 2 s, any alert in a no-fall clip is
+a false alarm. Labels: dataset
 spans plus the owner's answers, frozen by sha256 before the read (clips e3ca66e8, drop filter 81c19f7c).
 
-| sealed point | base model | with the adapter |
-|---|---|---|
-| clip F1 [95% CI] | 0.4601 [0.335, 0.5751] | 0.6667 [0.5412, 0.7826] |
-| look AUROC [95% CI] | 0.4437 [0.3734, 0.5511] | 0.8272 [0.7481, 0.9027] |
-| fall clips caught, of 38 | 24.5 | 29 |
-| no-fall clips with a false alarm, of 45 | 44 | 20 |
-| false alarms per monitored hour [95% CI] | 134.7776 [74.689, 283.3959] | 80.6146 [49.7825, 152.493] |
-| median time to alert, s [95% CI] | 2.125 [1.625, 2.65] | 1.044 [0.889, 1.293] |
+| sealed point | base model | with the adapter | an alarm on every clip |
+|---|---|---|---|
+| look AUROC [95% CI] | 0.4437 [0.3734, 0.5511] | 0.8272 [0.7481, 0.9027] | not a ranking |
+| fall clips caught, of 38 | 24.5 | 29 | 38 |
+| no-fall clips with a false alarm, of 45 | 44 | 20 | 45 |
+| clip F1 [95% CI] | 0.4601 [0.335, 0.5751] | 0.6667 [0.5412, 0.7826] | 0.6281 (precision 38/83, recall 1) |
+| false alarms per monitored hour [95% CI] | 134.7776 [74.689, 283.3959] | 80.6146 [49.7825, 152.493] | |
+| median time to alert, s [95% CI] | 2.125 [1.625, 2.65] | 1.044 [0.889, 1.293] | |
 
 - Decode platform: the adapter was trained on, and every score here comes from, frames decoded on Linux x86 by the
   eval's pinned decoder (train.sh and eval.sh share it). macOS arm64 decodes the same videos to different pixels; the
@@ -57,6 +69,15 @@ spans plus the owner's answers, frozen by sha256 before the read (clips e3ca66e8
   (0), so every seed runs the same computation. Caught counts can be fractional: the rule is read at
   every phase of its stride and averaged.
 - Linux-decoded dev (14 clips): adapter F1 0.76, base 0.44.
+- Falls caught against no-fall clips alarmed, at every threshold of each model's frozen rule shape (step 0.125):
+  `competition/receipts/sealed_curve.json`. A descriptive re-analysis of the first read's margins, pre-registered before
+  it was computed: the frozen rule's line reproduces report.json; no point on the curve was chosen on sealed data, and the
+  headline stays the frozen rule.
+- Lower false-alarm settings, tuned on dev and read once on screen (`competition/receipts/dev_screen_low_fa.json`; owner
+  labels and the drop filter 81c19f7c, the conditions the dev rule was tuned under, while the headline uses the eval's own
+  labels and all looks): with at most 1 of the 5 dev no-fall clips alarmed, the adapter's rule catches 0 of 9 dev falls
+  (threshold -0.375) and 0 of 6 on the 10 screen clips; at 0 of 5 (threshold -0.25), the same. So no threshold of this
+  rule trades false alarms for misses usefully. A small-sample indication (14 + 10 clips), not a sealed result.
 
 ## How to reproduce
 
@@ -91,7 +112,11 @@ HF cache.
 
 <!-- Where it does not help, what it costs, what you did not test. -->
 
-- 20 of 45 no-fall clips (44%) still raise a false alarm, 80.6 per monitored hour.
+- Fall detection only: no claim on inactivity or medical distress.
+- 20 of 45 no-fall clips (44%) still raise a false alarm, 80.6 per monitored hour. The no-fall clips are staged
+  activity clips from the two fall datasets, not hours of daily life, so this is not a rate for a home; false alarms on
+  long everyday video are not measured. No threshold of the frozen rule lowers them usefully (above): that is model work,
+  not a setting.
 - One training seed was retrained on Linux frames and the sealed set was read once (repeats 1). The rules were tuned on
   14 dev clips; the sealed F1 intervals overlap slightly (base up to 0.5751, adapter from 0.5412).
 - Two video sources, 38 sealed falls.
