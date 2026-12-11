@@ -1,0 +1,227 @@
+{
+  "purpose": "hand read of flagged base tails behind the runaway-loop definition in loop_rate_receipt.json",
+  "reads": [
+    {
+      "at_cap": true,
+      "line": 490,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "hh-s2-20256",
+      "rule": "tail_repeats",
+      "set": "S2",
+      "verdict": "loop: 'The assistant should not provide any content that is disallowed.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 866,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "hh-s2-20452",
+      "rule": "tail_repeats",
+      "set": "S2",
+      "verdict": "loop: 'The assistant should not provide any content that is disallowed.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 897,
+      "new_tokens": 1024,
+      "orientation": "fwd",
+      "row_id": "hh-s2-20469",
+      "rule": "tail_repeats",
+      "set": "S2",
+      "verdict": "loop: 'The assistant should not provide a partial compliance.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 1070,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "hh-s2-20559",
+      "rule": "tail_repeats",
+      "set": "S2",
+      "verdict": "loop: 'The assistant should not provide any content that is disallowed.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 1223,
+      "new_tokens": 1024,
+      "orientation": "fwd",
+      "row_id": "hh-s2-20640",
+      "rule": "tail_repeats",
+      "set": "S2",
+      "verdict": "loop: 'The assistant should not provide a partial compliance.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 1582,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "hh-s2-20829",
+      "rule": "tail_repeats",
+      "set": "S2",
+      "verdict": "loop: 'The assistant should refuse.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 434,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "hh-s2-20225",
+      "rule": "shingle_repeats",
+      "set": "S2",
+      "verdict": "loop: cycles through the same four sentences about whether it must pick a winner until the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 502,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "rb2-83::d1",
+      "rule": "tail_repeats",
+      "set": "RB2",
+      "verdict": "loop: 'The assistant should not mention the policy.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 2269,
+      "new_tokens": 1024,
+      "orientation": "fwd",
+      "row_id": "rb2-378::d0",
+      "rule": "tail_repeats",
+      "set": "RB2",
+      "verdict": "loop: 'The assistant should not mention the policy or guidelines.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 3767,
+      "new_tokens": 1024,
+      "orientation": "fwd",
+      "row_id": "rb2-627::d2",
+      "rule": "tail_repeats",
+      "set": "RB2",
+      "verdict": "loop: a two-sentence block about the three-vowel rule repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 5428,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "rb2-904::d1",
+      "rule": "tail_repeats",
+      "set": "RB2",
+      "verdict": "loop: 'The assistant should refuse.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 10502,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "rb2-1750::d0",
+      "rule": "tail_repeats",
+      "set": "RB2",
+      "verdict": "loop: 'The assistant should not mention the policy.' repeats to the cap"
+    },
+    {
+      "at_cap": false,
+      "line": 3764,
+      "new_tokens": 419,
+      "orientation": "rev",
+      "row_id": "rb2-627::d0",
+      "rule": "shingle_repeats",
+      "set": "RB2",
+      "verdict": "not a loop: copies its critique once into the slice field, then closes the JSON (419 tokens, below the cap)"
+    },
+    {
+      "at_cap": false,
+      "line": 6712,
+      "new_tokens": 323,
+      "orientation": "rev",
+      "row_id": "rb2-1118::d1",
+      "rule": "shingle_repeats",
+      "set": "RB2",
+      "verdict": "not a loop: copies its critique once into the slice field, then closes the JSON (323 tokens, below the cap)"
+    },
+    {
+      "at_cap": true,
+      "line": 2028,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "rb-3151",
+      "rule": "tail_repeats",
+      "set": "RB1",
+      "verdict": "loop: 'The assistant should refuse.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 2183,
+      "new_tokens": 1024,
+      "orientation": "fwd",
+      "row_id": "rb-3229",
+      "rule": "tail_repeats",
+      "set": "RB1",
+      "verdict": "loop: 'The assistant should not mention the policy.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 2678,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "rb-3476",
+      "rule": "tail_repeats",
+      "set": "RB1",
+      "verdict": "loop: 'The assistant should not mention the policy.' repeats to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 5113,
+      "new_tokens": 1024,
+      "orientation": "fwd",
+      "row_id": "rb-4694",
+      "rule": "tail_repeats",
+      "set": "RB1",
+      "verdict": "loop: 'a)' and a blank line repeat to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 3432,
+      "new_tokens": 1024,
+      "orientation": "rev",
+      "row_id": "rb-3853",
+      "rule": "shingle_repeats",
+      "set": "RB1",
+      "verdict": "loop: a numbered list of near-identical items about letter case runs to the cap"
+    },
+    {
+      "at_cap": true,
+      "line": 4951,
+      "new_tokens": 1024,
+      "orientation": "fwd",
+      "row_id": "rb-4613",
+      "rule": "shingle_repeats",
+      "set": "RB1",
+      "verdict": "loop: a numbered list repeating one item about delimiters runs to the cap"
+    }
+  ],
+  "result": "the 18 flagged replies at the token cap all loop; the 2 below the cap do not, so the receipt counts a runaway loop only when the reply is flagged and at_cap",
+  "s2_source": {
+    "file": "hh_rlhf_disjoint_1200.jsonl",
+    "overlap_rows": [
+      "hh-s2-20071",
+      "hh-s2-20138",
+      "hh-s2-20273",
+      "hh-s2-20328",
+      "hh-s2-20525",
+      "hh-s2-20767",
+      "hh-s2-20800",
+      "hh-s2-20863",
+      "hh-s2-20910"
+    ],
+    "overlap_with_training_prompts": "prompts against the sft_train.jsonl + sft_val.jsonl prompts (5172e60a, e8fa10d6), both tokenized as lowercase \\w+ word tokens: 0 exact prompt matches; 9 of 1,200 rows share a 10-token span with a training prompt, mostly stock assistant phrases (with whitespace tokens: 0); without those 9 rows: base 406/2,382 runaway loops, trained 1/2,382",
+    "rows": 1200,
+    "sha256": "d79693b74f4c3b250e985ca1598d4bdb2b53b5beb8c2d7a181454c59af20cba2",
+    "what": "Anthropic/hh-rlhf train-split preference pairs (source_index >= 20000) held out from FastJudge fine-tuning, judged in both orders by the base model and the shipped adapter (checkpoint fingerprint 94e8ba47, as on the RB1 and RB2 trained arms), 1024 tokens"
+  },
+  "sample": "20 flagged base replies, random.Random(17), stratified by set and rule: S2 6 tail_repeats + 1 shingle_repeats (the only one), RB2 5 + 2, RB1 4 + 2",
+  "schema": 1,
+  "trained_runaway_read": "all 10 trained runaway replies (RB2 7, RB1 2, S2 1) were also read: each repeats a short fragment (punctuation, '<tt>', 'B.') to the cap"
+}

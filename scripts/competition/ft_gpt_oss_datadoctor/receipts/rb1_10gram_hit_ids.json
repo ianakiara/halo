@@ -1,0 +1,26 @@
+{
+ "bench": "rb1",
+ "n": 10,
+ "count": 3,
+ "excluded_row_ids": [
+  "rb-1757",
+  "rb-2251",
+  "rb-3839"
+ ],
+ "fields_by_item": {
+  "rb-1757": [
+   "resp"
+  ],
+  "rb-2251": [
+   "prompt"
+  ],
+  "rb-3839": [
+   "resp"
+  ]
+ },
+ "subset_by_item": {
+  "rb-1757": "alpacaeval-length",
+  "rb-2251": "alpacaeval-length",
+  "rb-3839": "hep-python"
+ }
+}

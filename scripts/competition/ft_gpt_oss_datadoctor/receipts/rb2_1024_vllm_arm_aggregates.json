@@ -1,0 +1,75 @@
+{
+  "arms": {
+    "base": {
+      "arm": "base",
+      "checkpoint_fingerprint": "fe14b95449a5eac339587f2d072aef4850ab25938805a8d9e22314bfe67f29f2",
+      "dataset_sha256": "0ec1e0ca8d6273be6a5ba39d59dc2a591fb0076c52db45b78fa7b5bb03bfb2cf",
+      "extra": {
+        "at_cap_rate": 1.9569,
+        "elapsed_seconds": 670.215,
+        "lenient_json_rate": 88.6273,
+        "mean_new_tokens": 211.46,
+        "n_all_items": 5289,
+        "n_excluded_teacher_select_160": 0,
+        "n_generation_calls": 10578,
+        "n_unseen_items": 5289,
+        "position_consistency_all": 61.505,
+        "position_consistency_unseen": 61.505,
+        "strict_json_rate": 61.3065
+      },
+      "generation_engine": {
+        "clock": "after the server listed the model",
+        "concurrency": 128,
+        "kind": "vllm",
+        "served_model": "unsloth/gpt-oss-20b-BF16",
+        "served_parent": null,
+        "server_version": "0.32.0"
+      },
+      "git_head": "ba435f5c221e76ca6b3a5f582c7fc7956f8c2acc",
+      "mode": "swap",
+      "n_items": 5289,
+      "seeds": [
+        17,
+        29,
+        43
+      ],
+      "source_receipt_sha256": "bf4824a29d60d4a8e1cdccdb27e29b64e367dfab2948cdf364be1af30afbde99"
+    },
+    "trained": {
+      "arm": "trained",
+      "checkpoint_fingerprint": "94e8ba47cf9cb998572171fd046dc1a21ec4720d45f8de21a96b32719eecfbe9",
+      "dataset_sha256": "0ec1e0ca8d6273be6a5ba39d59dc2a591fb0076c52db45b78fa7b5bb03bfb2cf",
+      "extra": {
+        "at_cap_rate": 0.0473,
+        "elapsed_seconds": 351.772,
+        "lenient_json_rate": 99.6597,
+        "mean_new_tokens": 84.61,
+        "n_all_items": 5289,
+        "n_excluded_teacher_select_160": 0,
+        "n_generation_calls": 10578,
+        "n_unseen_items": 5289,
+        "position_consistency_all": 82.6999,
+        "position_consistency_unseen": 82.6999,
+        "strict_json_rate": 99.6502
+      },
+      "generation_engine": {
+        "clock": "after the server listed the model",
+        "concurrency": 128,
+        "kind": "vllm",
+        "served_model": "datadoctor",
+        "served_parent": "unsloth/gpt-oss-20b-BF16",
+        "server_version": "0.32.0"
+      },
+      "git_head": "ba435f5c221e76ca6b3a5f582c7fc7956f8c2acc",
+      "mode": "swap",
+      "n_items": 5289,
+      "seeds": [
+        17,
+        29,
+        43
+      ],
+      "source_receipt_sha256": "e1df6a2c5f8e7268e8928feb492d0a45bda53f26d5965c67b5d67d741b13f032"
+    }
+  },
+  "what": "aggregates of the two per-arm RB2 vLLM swap receipts that rb2_1024_vllm_comparison_and_validity.json cites by SHA-256 (sources.base_receipt_sha256, sources.trained_receipt_sha256); per-item rows and pod paths removed. The writeup's wall seconds/minutes, mean generated tokens and the 1.90x / 2.49x ratios are rounded against the entry from these values."
+}

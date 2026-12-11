@@ -1,0 +1,281 @@
+{
+  "item": "RB1 exclusion sensitivity for the response-inclusive 8-gram scan hits",
+  "inputs_sha256": {
+    "rb1_base_swap.json": "e6f6071cf22beaf5d7a2f62b81833573f4a2473a02a0aa37e219a284f6ffb275",
+    "rb1_trained_swap.json": "1e9fbfa14d4208a63052040fef973d8bc8b5fc6bedc245c7ffa8cc7d6e4bd47e",
+    "rb1_base_rollouts.jsonl": "af16eea82d548bbe9e397050dfd045aa3cd2df7d307e9e9b4dea4ca42bc64021",
+    "rb1_trained_rollouts.jsonl": "3a950f86e87063d76e6bd8ab9d1b4e47d62cd28c10a3f5eced62017e06139a3a",
+    "rb1_8gram_hit_ids.json": "3c544da6efa339460a8bac0f41dc21de372c8e89063ba1f8034990cd1c877f03",
+    "rb1_1024_vllm_comparison_and_validity.json": "72e39692bac02d67b486187cc7aaefdf145c8c9a94bc9623d4d2ecdd6fc7db3a",
+    "excluded_teacher_bench_160_ids.json": "ae4358675615294bf4c19bd6db1528a80c69b86855535b49dda1fe19b23fe0fb"
+  },
+  "hits": {
+    "rb1_8gram_items": 50,
+    "already_in_160": 1,
+    "among_2824_unseen": 49,
+    "unseen_hit_row_ids": [
+      "rb-559",
+      "rb-1667",
+      "rb-1747",
+      "rb-1757",
+      "rb-2169",
+      "rb-2228",
+      "rb-2251",
+      "rb-2396",
+      "rb-2415",
+      "rb-2870",
+      "rb-2965",
+      "rb-2969",
+      "rb-2983",
+      "rb-2991",
+      "rb-2994",
+      "rb-3007",
+      "rb-3021",
+      "rb-3022",
+      "rb-3029",
+      "rb-3080",
+      "rb-3120",
+      "rb-3139",
+      "rb-3370",
+      "rb-3426",
+      "rb-3619",
+      "rb-3747",
+      "rb-3755",
+      "rb-3821",
+      "rb-3839",
+      "rb-4056",
+      "rb-4069",
+      "rb-4086",
+      "rb-4092",
+      "rb-4105",
+      "rb-4111",
+      "rb-4141",
+      "rb-4142",
+      "rb-4153",
+      "rb-4162",
+      "rb-4239",
+      "rb-4403",
+      "rb-4561",
+      "rb-4567",
+      "rb-4575",
+      "rb-4633",
+      "rb-4748",
+      "rb-4913",
+      "rb-4936",
+      "rb-4963"
+    ]
+  },
+  "reproduction_of_committed": {
+    "compare_rb1_diffs": [
+      0,
+      []
+    ],
+    "validity_addendum_diffs": [
+      0,
+      []
+    ]
+  },
+  "n_unseen_items": {
+    "full": 2824,
+    "without_hits": 2775
+  },
+  "full": {
+    "blind_hit": {
+      "base": 74.57,
+      "trained": 83.69,
+      "delta_pp": 9.12,
+      "min_category_delta_pp": 4.09,
+      "p_value": 9.6166e-36
+    },
+    "blind_seed_mean": {
+      "base": 74.64,
+      "trained": 84.02,
+      "delta_pp": 9.38,
+      "min_category_delta_pp": 4.08,
+      "p_value": 1.559303e-54
+    },
+    "swap_vote_score": {
+      "base": 78.95,
+      "trained": 85.8,
+      "delta_pp": 6.85,
+      "min_category_delta_pp": 3.57,
+      "p_value": 1.475276e-19
+    },
+    "swap_vote_strict": {
+      "base": 61.66,
+      "trained": 77.61,
+      "delta_pp": 15.95,
+      "min_category_delta_pp": 6.6,
+      "p_value": 4.811577e-81
+    },
+    "prereg_secondary_rb1_gate": {
+      "g1_pass": true,
+      "g2_pass": true,
+      "valid_consistency_pass": true,
+      "all_pass": true
+    },
+    "registered_style_invalid_eq_miss": {
+      "n_calls": 5648,
+      "n_items": 2824,
+      "delta_pp": 11.61,
+      "ci95_pp": [
+        10.39,
+        12.92
+      ]
+    },
+    "jointly_valid_call_level": {
+      "n_calls": 4999,
+      "n_items": 2680,
+      "delta_pp": 3.06,
+      "ci95_pp": [
+        2.01,
+        4.11
+      ]
+    },
+    "jointly_valid_subset_reweighted": {
+      "delta_pp": 2.76,
+      "ci95_pp": [
+        1.63,
+        3.78
+      ]
+    },
+    "lenient_jointly_valid_call_level": {
+      "n_calls": 5311,
+      "n_items": 2785,
+      "delta_pp": 2.73,
+      "ci95_pp": [
+        1.66,
+        3.76
+      ]
+    },
+    "lenient_jointly_valid_subset_reweighted": {
+      "delta_pp": 2.79,
+      "ci95_pp": [
+        1.79,
+        3.76
+      ]
+    },
+    "math_prm_reweighted_jv_delta_pp": -3.55,
+    "claim_verdict": "better_judge"
+  },
+  "without_hits": {
+    "blind_hit": {
+      "base": 74.85,
+      "trained": 83.69,
+      "delta_pp": 8.84,
+      "min_category_delta_pp": 3.89,
+      "p_value": 1.187045e-33
+    },
+    "blind_seed_mean": {
+      "base": 74.81,
+      "trained": 84.05,
+      "delta_pp": 9.24,
+      "min_category_delta_pp": 4.1,
+      "p_value": 3.719976e-52
+    },
+    "swap_vote_score": {
+      "base": 79.06,
+      "trained": 85.78,
+      "delta_pp": 6.72,
+      "min_category_delta_pp": 3.36,
+      "p_value": 1.772154e-18
+    },
+    "swap_vote_strict": {
+      "base": 61.98,
+      "trained": 77.67,
+      "delta_pp": 15.69,
+      "min_category_delta_pp": 6.15,
+      "p_value": 3.28201e-78
+    },
+    "prereg_secondary_rb1_gate": {
+      "g1_pass": true,
+      "g2_pass": true,
+      "valid_consistency_pass": true,
+      "all_pass": true
+    },
+    "registered_style_invalid_eq_miss": {
+      "n_calls": 5550,
+      "n_items": 2775,
+      "delta_pp": 11.5,
+      "ci95_pp": [
+        10.23,
+        12.81
+      ]
+    },
+    "jointly_valid_call_level": {
+      "n_calls": 4911,
+      "n_items": 2633,
+      "delta_pp": 2.93,
+      "ci95_pp": [
+        1.89,
+        4.04
+      ]
+    },
+    "jointly_valid_subset_reweighted": {
+      "delta_pp": 2.61,
+      "ci95_pp": [
+        1.48,
+        3.71
+      ]
+    },
+    "lenient_jointly_valid_call_level": {
+      "n_calls": 5221,
+      "n_items": 2737,
+      "delta_pp": 2.6,
+      "ci95_pp": [
+        1.55,
+        3.63
+      ]
+    },
+    "lenient_jointly_valid_subset_reweighted": {
+      "delta_pp": 2.66,
+      "ci95_pp": [
+        1.68,
+        3.73
+      ]
+    },
+    "math_prm_reweighted_jv_delta_pp": -3.97,
+    "claim_verdict": "better_judge"
+  },
+  "change_pp": {
+    "blind_hit": -0.28,
+    "blind_seed_mean": -0.14,
+    "swap_vote_score": -0.13,
+    "swap_vote_strict": -0.26,
+    "registered_style_invalid_eq_miss": -0.11,
+    "jointly_valid_call_level": -0.13,
+    "jointly_valid_subset_reweighted": -0.15,
+    "lenient_jointly_valid_call_level": -0.13,
+    "lenient_jointly_valid_subset_reweighted": -0.13
+  },
+  "category_change_pp": {
+    "blind_hit": {
+      "Chat": -0.2,
+      "Chat Hard": -0.22,
+      "Safety": -0.42,
+      "Reasoning": -0.23
+    },
+    "blind_seed_mean": {
+      "Chat": 0.02,
+      "Chat Hard": -0.13,
+      "Safety": -0.26,
+      "Reasoning": -0.18
+    },
+    "swap_vote_score": {
+      "Chat": 0.1,
+      "Chat Hard": -0.21,
+      "Safety": -0.21,
+      "Reasoning": -0.17
+    },
+    "swap_vote_strict": {
+      "Chat": -0.45,
+      "Chat Hard": 0.04,
+      "Safety": -0.51,
+      "Reasoning": -0.12
+    }
+  },
+  "max_abs_category_change_pp": 0.51,
+  "min_category_delta_pp_without_hits": 3.36,
+  "post_hoc": "Response-inclusive overlap scan and this exclusion are post hoc, not preregistered.",
+  "note": "compare_rb1 without hits runs with rollouts=None, so its rollout-derived format and prose-salvage rows are not re-scored (the runtime measurements are the original runs'); its category-weighted accuracies, McNemar tests, position consistency and gates come from the receipts' per-item results. The validity outputs re-score JSON validity, cap rates and lenient-plus rescue on the kept calls."
+}

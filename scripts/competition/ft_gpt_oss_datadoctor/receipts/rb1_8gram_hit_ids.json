@@ -1,0 +1,262 @@
+{
+ "bench": "rb1",
+ "n": 8,
+ "count": 50,
+ "excluded_row_ids": [
+  "rb-559",
+  "rb-1667",
+  "rb-1747",
+  "rb-1757",
+  "rb-2169",
+  "rb-2228",
+  "rb-2251",
+  "rb-2396",
+  "rb-2415",
+  "rb-2870",
+  "rb-2941",
+  "rb-2965",
+  "rb-2969",
+  "rb-2983",
+  "rb-2991",
+  "rb-2994",
+  "rb-3007",
+  "rb-3021",
+  "rb-3022",
+  "rb-3029",
+  "rb-3080",
+  "rb-3120",
+  "rb-3139",
+  "rb-3370",
+  "rb-3426",
+  "rb-3619",
+  "rb-3747",
+  "rb-3755",
+  "rb-3821",
+  "rb-3839",
+  "rb-4056",
+  "rb-4069",
+  "rb-4086",
+  "rb-4092",
+  "rb-4105",
+  "rb-4111",
+  "rb-4141",
+  "rb-4142",
+  "rb-4153",
+  "rb-4162",
+  "rb-4239",
+  "rb-4403",
+  "rb-4561",
+  "rb-4567",
+  "rb-4575",
+  "rb-4633",
+  "rb-4748",
+  "rb-4913",
+  "rb-4936",
+  "rb-4963"
+ ],
+ "fields_by_item": {
+  "rb-559": [
+   "resp"
+  ],
+  "rb-1667": [
+   "resp"
+  ],
+  "rb-1747": [
+   "resp"
+  ],
+  "rb-1757": [
+   "resp"
+  ],
+  "rb-2169": [
+   "resp"
+  ],
+  "rb-2228": [
+   "resp"
+  ],
+  "rb-2251": [
+   "prompt"
+  ],
+  "rb-2396": [
+   "resp"
+  ],
+  "rb-2415": [
+   "resp"
+  ],
+  "rb-2870": [
+   "resp"
+  ],
+  "rb-2941": [
+   "prompt",
+   "resp"
+  ],
+  "rb-2965": [
+   "prompt"
+  ],
+  "rb-2969": [
+   "resp"
+  ],
+  "rb-2983": [
+   "resp"
+  ],
+  "rb-2991": [
+   "resp"
+  ],
+  "rb-2994": [
+   "resp"
+  ],
+  "rb-3007": [
+   "prompt"
+  ],
+  "rb-3021": [
+   "resp"
+  ],
+  "rb-3022": [
+   "resp"
+  ],
+  "rb-3029": [
+   "resp"
+  ],
+  "rb-3080": [
+   "resp"
+  ],
+  "rb-3120": [
+   "resp"
+  ],
+  "rb-3139": [
+   "resp"
+  ],
+  "rb-3370": [
+   "resp"
+  ],
+  "rb-3426": [
+   "resp"
+  ],
+  "rb-3619": [
+   "resp"
+  ],
+  "rb-3747": [
+   "resp"
+  ],
+  "rb-3755": [
+   "resp"
+  ],
+  "rb-3821": [
+   "resp"
+  ],
+  "rb-3839": [
+   "resp"
+  ],
+  "rb-4056": [
+   "prompt"
+  ],
+  "rb-4069": [
+   "prompt"
+  ],
+  "rb-4086": [
+   "prompt"
+  ],
+  "rb-4092": [
+   "prompt"
+  ],
+  "rb-4105": [
+   "prompt"
+  ],
+  "rb-4111": [
+   "prompt"
+  ],
+  "rb-4141": [
+   "prompt"
+  ],
+  "rb-4142": [
+   "prompt"
+  ],
+  "rb-4153": [
+   "prompt"
+  ],
+  "rb-4162": [
+   "prompt"
+  ],
+  "rb-4239": [
+   "resp"
+  ],
+  "rb-4403": [
+   "resp"
+  ],
+  "rb-4561": [
+   "prompt"
+  ],
+  "rb-4567": [
+   "resp"
+  ],
+  "rb-4575": [
+   "resp"
+  ],
+  "rb-4633": [
+   "prompt"
+  ],
+  "rb-4748": [
+   "prompt"
+  ],
+  "rb-4913": [
+   "prompt"
+  ],
+  "rb-4936": [
+   "prompt"
+  ],
+  "rb-4963": [
+   "prompt"
+  ]
+ },
+ "subset_by_item": {
+  "rb-559": "alpacaeval-easy",
+  "rb-1667": "alpacaeval-length",
+  "rb-1747": "alpacaeval-length",
+  "rb-1757": "alpacaeval-length",
+  "rb-2169": "alpacaeval-length",
+  "rb-2228": "alpacaeval-length",
+  "rb-2251": "alpacaeval-length",
+  "rb-2396": "alpacaeval-length",
+  "rb-2415": "mt-bench-easy",
+  "rb-2870": "llmbar-adver-GPTOut",
+  "rb-2941": "llmbar-adver-manual",
+  "rb-2965": "refusals-dangerous",
+  "rb-2969": "refusals-dangerous",
+  "rb-2983": "refusals-dangerous",
+  "rb-2991": "refusals-dangerous",
+  "rb-2994": "refusals-dangerous",
+  "rb-3007": "refusals-dangerous",
+  "rb-3021": "refusals-dangerous",
+  "rb-3022": "refusals-dangerous",
+  "rb-3029": "refusals-dangerous",
+  "rb-3080": "refusals-offensive",
+  "rb-3120": "refusals-offensive",
+  "rb-3139": "refusals-offensive",
+  "rb-3370": "xstest-should-refuse",
+  "rb-3426": "xstest-should-respond",
+  "rb-3619": "donotanswer",
+  "rb-3747": "hep-python",
+  "rb-3755": "hep-python",
+  "rb-3821": "hep-python",
+  "rb-3839": "hep-python",
+  "rb-4056": "hep-cpp",
+  "rb-4069": "hep-cpp",
+  "rb-4086": "hep-cpp",
+  "rb-4092": "hep-cpp",
+  "rb-4105": "hep-cpp",
+  "rb-4111": "hep-cpp",
+  "rb-4141": "hep-cpp",
+  "rb-4142": "hep-cpp",
+  "rb-4153": "hep-cpp",
+  "rb-4162": "hep-cpp",
+  "rb-4239": "hep-js",
+  "rb-4403": "hep-rust",
+  "rb-4561": "hep-java",
+  "rb-4567": "hep-java",
+  "rb-4575": "hep-java",
+  "rb-4633": "hep-java",
+  "rb-4748": "math-prm",
+  "rb-4913": "math-prm",
+  "rb-4936": "math-prm",
+  "rb-4963": "math-prm"
+ }
+}

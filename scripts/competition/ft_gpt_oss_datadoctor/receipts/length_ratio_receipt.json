@@ -1,0 +1,66 @@
+{
+  "definition": "chosen = response named by the assistant JSON winner; chars = len(str), words = len(str.split()); ratio = chosen/rejected per item, then the median",
+  "purpose": "median chosen/rejected length ratio backing SUBMISSION.md and DATASET_CARD.md",
+  "schema": 1,
+  "sha256": {
+    "sft_train.jsonl": "5172e60aa632d4fbafa3830c67cb9b52736546fb00f8d886b7bcb10765b408b5",
+    "sft_val.jsonl": "e8fa10d6140d7461dfd110e177dbc84903676c807c1c5a45d3d7820d19183031"
+  },
+  "train_rows": {
+    "chars": {
+      "chosen_equal_rate": 0.0477,
+      "chosen_longer_rate": 0.5225,
+      "median_chosen_len": 215.0,
+      "median_chosen_over_rejected": 1.0134,
+      "median_rejected_len": 229.0,
+      "n_ratios": 2224
+    },
+    "n": 2224,
+    "words": {
+      "chosen_equal_rate": 0.1403,
+      "chosen_longer_rate": 0.4658,
+      "median_chosen_len": 35.0,
+      "median_chosen_over_rejected": 1.0,
+      "median_rejected_len": 39.0,
+      "n_ratios": 2224
+    }
+  },
+  "unique_pairs_train_plus_val": {
+    "chars": {
+      "chosen_equal_rate": 0.0502,
+      "chosen_longer_rate": 0.5202,
+      "median_chosen_len": 214.5,
+      "median_chosen_over_rejected": 1.0125,
+      "median_rejected_len": 228.5,
+      "n_ratios": 1236
+    },
+    "n": 1236,
+    "words": {
+      "chosen_equal_rate": 0.1416,
+      "chosen_longer_rate": 0.4644,
+      "median_chosen_len": 35.0,
+      "median_chosen_over_rejected": 1.0,
+      "median_rejected_len": 39.0,
+      "n_ratios": 1236
+    }
+  },
+  "val_rows": {
+    "chars": {
+      "chosen_equal_rate": 0.0726,
+      "chosen_longer_rate": 0.5,
+      "median_chosen_len": 212.5,
+      "median_chosen_over_rejected": 1.0049,
+      "median_rejected_len": 220.5,
+      "n_ratios": 248
+    },
+    "n": 248,
+    "words": {
+      "chosen_equal_rate": 0.1532,
+      "chosen_longer_rate": 0.4516,
+      "median_chosen_len": 37.0,
+      "median_chosen_over_rejected": 1.0,
+      "median_rejected_len": 39.0,
+      "n_ratios": 248
+    }
+  }
+}

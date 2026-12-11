@@ -1,0 +1,253 @@
+{
+ "item": "RB1 exclusion sensitivity for the response-inclusive 8-gram scan hits",
+ "inputs_sha256": {
+  "rb_base_swap.json": "b3fd4d14ce7b3cc3cd26abed380bfbf7badff249298af4019d2b6da29131d7e0",
+  "rb_trained_swap.json": "7688e4593d8cfa1fcac6f8a19caca52a1d61b55ca0404e5175d8a52d6475ab4a",
+  "rb_base_swap_rollouts.jsonl": "8fd35bc22d538c35fb37c5a9ef02b1522871d5ff73b8e96c4bdb13a51831b50c",
+  "rb_trained_swap_rollouts.jsonl": "626656cbff2fb8c81ac170cf636e7f01f2edd8bd5a99c6f0b679e0d80f59e13c",
+  "rb1_8gram_hit_ids.json": "3c544da6efa339460a8bac0f41dc21de372c8e89063ba1f8034990cd1c877f03",
+  "committed_rb1_1024_comparison_and_validity.json": "f37985c9e3bf70ad698f1ae175e4465248ad8325a353727c4aa0046495a69493",
+  "excluded_teacher_bench_160_ids.json": "ae4358675615294bf4c19bd6db1528a80c69b86855535b49dda1fe19b23fe0fb"
+ },
+ "hits": {
+  "rb1_8gram_items": 50,
+  "already_in_160": 1,
+  "among_2824_unseen": 49,
+  "unseen_hit_row_ids": [
+   "rb-559",
+   "rb-1667",
+   "rb-1747",
+   "rb-1757",
+   "rb-2169",
+   "rb-2228",
+   "rb-2251",
+   "rb-2396",
+   "rb-2415",
+   "rb-2870",
+   "rb-2965",
+   "rb-2969",
+   "rb-2983",
+   "rb-2991",
+   "rb-2994",
+   "rb-3007",
+   "rb-3021",
+   "rb-3022",
+   "rb-3029",
+   "rb-3080",
+   "rb-3120",
+   "rb-3139",
+   "rb-3370",
+   "rb-3426",
+   "rb-3619",
+   "rb-3747",
+   "rb-3755",
+   "rb-3821",
+   "rb-3839",
+   "rb-4056",
+   "rb-4069",
+   "rb-4086",
+   "rb-4092",
+   "rb-4105",
+   "rb-4111",
+   "rb-4141",
+   "rb-4142",
+   "rb-4153",
+   "rb-4162",
+   "rb-4239",
+   "rb-4403",
+   "rb-4561",
+   "rb-4567",
+   "rb-4575",
+   "rb-4633",
+   "rb-4748",
+   "rb-4913",
+   "rb-4936",
+   "rb-4963"
+  ]
+ },
+ "reproduction_of_committed": {
+  "compare_rb1_diffs": [
+   0,
+   []
+  ],
+  "validity_addendum_diffs": [
+   0,
+   []
+  ]
+ },
+ "n_unseen_items": {
+  "full": 2824,
+  "without_hits": 2775
+ },
+ "full": {
+  "blind_hit": {
+   "base": 73.49,
+   "trained": 84.0,
+   "delta_pp": 10.51,
+   "min_category_delta_pp": 5.66,
+   "p_value": 4.905165e-46
+  },
+  "blind_seed_mean": {
+   "base": 73.56,
+   "trained": 84.16,
+   "delta_pp": 10.6,
+   "min_category_delta_pp": 4.82,
+   "p_value": 2.505221e-63
+  },
+  "swap_vote_score": {
+   "base": 78.87,
+   "trained": 85.6,
+   "delta_pp": 6.73,
+   "min_category_delta_pp": 4.4,
+   "p_value": 4.767727e-16
+  },
+  "swap_vote_strict": {
+   "base": 61.98,
+   "trained": 77.56,
+   "delta_pp": 15.58,
+   "min_category_delta_pp": 5.66,
+   "p_value": 8.565074e-85
+  },
+  "prereg_secondary_rb1_gate": {
+   "g1_pass": true,
+   "g2_pass": true,
+   "valid_consistency_pass": true,
+   "all_pass": true
+  },
+  "registered_style_invalid_eq_miss": {
+   "n_calls": 5648,
+   "n_items": 2824,
+   "delta_pp": 11.84,
+   "ci95_pp": [
+    10.61,
+    13.12
+   ]
+  },
+  "jointly_valid_call_level": {
+   "n_calls": 4945,
+   "n_items": 2670,
+   "delta_pp": 2.73,
+   "ci95_pp": [
+    1.71,
+    3.74
+   ]
+  },
+  "jointly_valid_subset_reweighted": {
+   "delta_pp": 2.42,
+   "ci95_pp": [
+    1.39,
+    3.53
+   ]
+  },
+  "lenient_jointly_valid_call_level": {
+   "n_calls": 5277,
+   "n_items": 2778,
+   "delta_pp": 2.67,
+   "ci95_pp": [
+    1.65,
+    3.64
+   ]
+  },
+  "lenient_jointly_valid_subset_reweighted": {
+   "delta_pp": 2.69,
+   "ci95_pp": [
+    1.72,
+    3.68
+   ]
+  },
+  "math_prm_reweighted_jv_delta_pp": -3.26,
+  "claim_verdict": "better_judge"
+ },
+ "without_hits": {
+  "blind_hit": {
+   "base": 73.58,
+   "trained": 84.16,
+   "delta_pp": 10.58,
+   "min_category_delta_pp": 6.15,
+   "p_value": 2.150708e-45
+  },
+  "blind_seed_mean": {
+   "base": 73.6,
+   "trained": 84.26,
+   "delta_pp": 10.66,
+   "min_category_delta_pp": 5.29,
+   "p_value": 9.80974e-62
+  },
+  "swap_vote_score": {
+   "base": 79.03,
+   "trained": 85.64,
+   "delta_pp": 6.61,
+   "min_category_delta_pp": 4.37,
+   "p_value": 4.242148e-15
+  },
+  "swap_vote_strict": {
+   "base": 62.07,
+   "trained": 77.63,
+   "delta_pp": 15.56,
+   "min_category_delta_pp": 6.15,
+   "p_value": 4.481786e-83
+  },
+  "prereg_secondary_rb1_gate": {
+   "g1_pass": true,
+   "g2_pass": true,
+   "valid_consistency_pass": true,
+   "all_pass": true
+  },
+  "registered_style_invalid_eq_miss": {
+   "n_calls": 5550,
+   "n_items": 2775,
+   "delta_pp": 11.82,
+   "ci95_pp": [
+    10.58,
+    13.08
+   ]
+  },
+  "jointly_valid_call_level": {
+   "n_calls": 4857,
+   "n_items": 2623,
+   "delta_pp": 2.68,
+   "ci95_pp": [
+    1.69,
+    3.77
+   ]
+  },
+  "jointly_valid_subset_reweighted": {
+   "delta_pp": 2.36,
+   "ci95_pp": [
+    1.28,
+    3.44
+   ]
+  },
+  "lenient_jointly_valid_call_level": {
+   "n_calls": 5187,
+   "n_items": 2731,
+   "delta_pp": 2.62,
+   "ci95_pp": [
+    1.67,
+    3.65
+   ]
+  },
+  "lenient_jointly_valid_subset_reweighted": {
+   "delta_pp": 2.64,
+   "ci95_pp": [
+    1.71,
+    3.68
+   ]
+  },
+  "math_prm_reweighted_jv_delta_pp": -3.31,
+  "claim_verdict": "better_judge"
+ },
+ "change_pp": {
+  "blind_hit": 0.07,
+  "blind_seed_mean": 0.06,
+  "swap_vote_score": -0.12,
+  "swap_vote_strict": -0.02,
+  "registered_style_invalid_eq_miss": -0.02,
+  "jointly_valid_call_level": -0.05,
+  "jointly_valid_subset_reweighted": -0.06,
+  "lenient_jointly_valid_call_level": -0.05,
+  "lenient_jointly_valid_subset_reweighted": -0.05
+ },
+ "post_hoc": "Response-inclusive overlap scan and this exclusion are post hoc, not preregistered.",
+ "note": "compare_rb1 without hits runs with rollouts=None, so its rollout-derived format and prose-salvage rows are not re-scored (the runtime measurements are the original runs'); its category-weighted accuracies, McNemar tests, position consistency and gates come from the receipts' per-item results. The validity outputs re-score JSON validity, cap rates and lenient-plus rescue on the kept calls."
+}

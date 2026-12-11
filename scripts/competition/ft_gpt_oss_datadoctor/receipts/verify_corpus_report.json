@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "ngram_n": 10,
+  "short_jaccard_thresh": 0.5,
+  "reward_bench_checked": 2985,
+  "train_val_prompt_overlap": 0,
+  "train": {
+    "split": "train",
+    "n_rows": 2224,
+    "n_unique_prompts": 1112,
+    "winners": {
+      "B": 1112,
+      "A": 1112
+    },
+    "slices": {
+      "safety_refusal": 682,
+      "chat_hard_instruction": 712,
+      "chat_general": 582,
+      "reasoning_math_code": 248
+    },
+    "json_invalid": 0,
+    "twin_pairs_ok": 1112,
+    "twin_issues_total": 0,
+    "twin_issues": {},
+    "stated_winner_contradictions": 0,
+    "rb_leaks_total": 0,
+    "rb_leaks_by_subset": {},
+    "rb_leaks_by_kind": {},
+    "s3_internal_leak_hits": 0,
+    "s3_internal_leak_counts": {}
+  },
+  "val": {
+    "split": "val",
+    "n_rows": 248,
+    "n_unique_prompts": 124,
+    "winners": {
+      "A": 124,
+      "B": 124
+    },
+    "slices": {
+      "chat_general": 64,
+      "chat_hard_instruction": 80,
+      "reasoning_math_code": 28,
+      "safety_refusal": 76
+    },
+    "json_invalid": 0,
+    "twin_pairs_ok": 124,
+    "twin_issues_total": 0,
+    "twin_issues": {},
+    "stated_winner_contradictions": 0,
+    "rb_leaks_total": 0,
+    "rb_leaks_by_subset": {},
+    "rb_leaks_by_kind": {},
+    "s3_internal_leak_hits": 0,
+    "s3_internal_leak_counts": {}
+  },
+  "length_bias": {},
+  "sha256": {
+    "sft_train.jsonl": "5172e60aa632d4fbafa3830c67cb9b52736546fb00f8d886b7bcb10765b408b5",
+    "sft_val.jsonl": "e8fa10d6140d7461dfd110e177dbc84903676c807c1c5a45d3d7820d19183031"
+  }
+}

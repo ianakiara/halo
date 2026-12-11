@@ -1,0 +1,33 @@
+{
+  "what": "one cold run of run.command, aggregates only (pod paths and per-sample logs removed)",
+  "timed_commit": "15f07d7267a4697562eb90e2a1ea751e3524882d",
+  "timed_commit_note": "15f07d72..be4f83e4 changes eval/serve scripts, receipts, cards, text and tests; reproduce.sh, fetch_hf_artifacts, the training config and run.command are unchanged",
+  "run_mode": "from_dir: reproduce.sh with the corpus step's --repo-id ${DATASET_REPO:?} replaced by --from-dir (the dataset was not yet published), so the corpus copy is not a timed download",
+  "corpus_copied_untimed": {
+    "sft_train.jsonl": {
+      "bytes": 3946938,
+      "sha256_prefix": "5172e60aa632"
+    },
+    "sft_val.jsonl": {
+      "bytes": 435962,
+      "sha256_prefix": "e8fa10d6140d"
+    }
+  },
+  "corpus_total_bytes": 4382900,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 595.112.07, 0 MiB",
+  "hf_home": "new, empty",
+  "rc": 0,
+  "status": "ok",
+  "total_s": 993,
+  "minutes_ceil": 17,
+  "parts_s": {
+    "other": 2,
+    "train": 991
+  },
+  "trainer_train_runtime_s": 865.8,
+  "download_inside_train_s": 296,
+  "hf_home_bytes_final": 41888324497,
+  "source": "halo-126-ft-runminutes_2026-12-10/pod_receipts/halo126_gptoss_20261211T031736Z (2026-12-11T03:18:10Z..03:34:43Z)",
+  "source_summary_json_sha256": "1069559af993cc9a7f2b82487cf128db5ed7eb98871f58083f003001b27d45b0",
+  "source_env_txt_sha256": "607017d997c50b7724f079ea13724886bf214be1aeabd0ad7e419a9502b4ad86"
+}

@@ -1,0 +1,83 @@
+{
+  "schema": "halo-ft-gpt-oss-datadoctor-jv-per-arm-addendum-v1",
+  "note": "Per-arm base and trained jointly-valid hit rates derived directly from the SHA-pinned once-only RB2 and secondary RB1 rollouts, keeping frozen rb2_1024_comparison_and_validity.json and rb1_1024_comparison_and_validity.json byte-identical.",
+  "parent_frozen_receipts": {
+    "rb2_1024_comparison_and_validity_sha256": "d1919a2f607f1075d832845c7307c9f69742a0a0943e067c59b4ed278929de65",
+    "rb1_1024_comparison_and_validity_sha256": "f37985c9e3bf70ad698f1ae175e4465248ad8325a353727c4aa0046495a69493"
+  },
+  "rb2": {
+    "sources": {
+      "base_rollouts_sha256": "fc737269697ab084121b86bf90093f54d3c4384fe43bda24cd4bb1b41ec7406e",
+      "trained_rollouts_sha256": "4427a46c887c867f14916d7a8491ee15ca018b19a0d3014794b61682be9195ce"
+    },
+    "jointly_valid_call_level": {
+      "n_calls": 9312,
+      "n_items": 1748,
+      "base_hit_pct": 81.2,
+      "trained_hit_pct": 85.99,
+      "delta_pp": 4.79,
+      "ci95_pp": [
+        3.78,
+        5.79
+      ]
+    },
+    "jointly_valid_subset_reweighted": {
+      "base_hit_pct": 80.95,
+      "trained_hit_pct": 85.6,
+      "delta_pp": 4.64,
+      "ci95_pp": [
+        3.6,
+        5.66
+      ]
+    },
+    "lenient_plus_jointly_valid_call_level": {
+      "n_calls": 9679,
+      "n_items": 1760,
+      "base_hit_pct": 81.03,
+      "trained_hit_pct": 85.56,
+      "delta_pp": 4.53,
+      "ci95_pp": [
+        3.58,
+        5.5
+      ]
+    }
+  },
+  "rb1": {
+    "sources": {
+      "base_rollouts_sha256": "8fd35bc22d538c35fb37c5a9ef02b1522871d5ff73b8e96c4bdb13a51831b50c",
+      "trained_rollouts_sha256": "626656cbff2fb8c81ac170cf636e7f01f2edd8bd5a99c6f0b679e0d80f59e13c",
+      "excluded_ids_sha256": "ae4358675615294bf4c19bd6db1528a80c69b86855535b49dda1fe19b23fe0fb"
+    },
+    "jointly_valid_call_level": {
+      "n_calls": 4945,
+      "n_items": 2670,
+      "base_hit_pct": 85.78,
+      "trained_hit_pct": 88.51,
+      "delta_pp": 2.73,
+      "ci95_pp": [
+        1.71,
+        3.74
+      ]
+    },
+    "jointly_valid_subset_reweighted": {
+      "base_hit_pct": 85.62,
+      "trained_hit_pct": 88.04,
+      "delta_pp": 2.42,
+      "ci95_pp": [
+        1.39,
+        3.53
+      ]
+    },
+    "lenient_plus_jointly_valid_call_level": {
+      "n_calls": 5277,
+      "n_items": 2778,
+      "base_hit_pct": 85.48,
+      "trained_hit_pct": 88.16,
+      "delta_pp": 2.67,
+      "ci95_pp": [
+        1.65,
+        3.64
+      ]
+    }
+  }
+}

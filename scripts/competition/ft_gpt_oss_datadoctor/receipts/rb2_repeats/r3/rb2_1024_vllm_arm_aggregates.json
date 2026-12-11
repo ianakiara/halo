@@ -1,0 +1,75 @@
+{
+  "arms": {
+    "base": {
+      "arm": "base",
+      "checkpoint_fingerprint": "fe14b95449a5eac339587f2d072aef4850ab25938805a8d9e22314bfe67f29f2",
+      "dataset_sha256": "0ec1e0ca8d6273be6a5ba39d59dc2a591fb0076c52db45b78fa7b5bb03bfb2cf",
+      "extra": {
+        "at_cap_rate": 2.1649,
+        "elapsed_seconds": 665.402,
+        "lenient_json_rate": 88.2208,
+        "mean_new_tokens": 212.92,
+        "n_all_items": 5289,
+        "n_excluded_teacher_select_160": 0,
+        "n_generation_calls": 10578,
+        "n_unseen_items": 5289,
+        "position_consistency_all": 60.9,
+        "position_consistency_unseen": 60.9,
+        "strict_json_rate": 51.0021
+      },
+      "generation_engine": {
+        "clock": "after the server listed the model, through grading",
+        "concurrency": 128,
+        "kind": "vllm",
+        "served_model": "unsloth/gpt-oss-20b-BF16",
+        "served_parent": null,
+        "server_version": "0.32.0"
+      },
+      "git_head": "be4f83e405868f0e5b7d456804b769a98799ffb8+dirty",
+      "mode": "swap",
+      "n_items": 5289,
+      "seeds": [
+        17,
+        29,
+        43
+      ],
+      "source_receipt_sha256": "3338587091706464855362b2ecded6de86b091f185df7e2dca798689a1936858"
+    },
+    "trained": {
+      "arm": "trained",
+      "checkpoint_fingerprint": "94e8ba47cf9cb998572171fd046dc1a21ec4720d45f8de21a96b32719eecfbe9",
+      "dataset_sha256": "0ec1e0ca8d6273be6a5ba39d59dc2a591fb0076c52db45b78fa7b5bb03bfb2cf",
+      "extra": {
+        "at_cap_rate": 0.0662,
+        "elapsed_seconds": 349.079,
+        "lenient_json_rate": 99.584,
+        "mean_new_tokens": 84.85,
+        "n_all_items": 5289,
+        "n_excluded_teacher_select_160": 0,
+        "n_generation_calls": 10578,
+        "n_unseen_items": 5289,
+        "position_consistency_all": 82.492,
+        "position_consistency_unseen": 82.492,
+        "strict_json_rate": 99.584
+      },
+      "generation_engine": {
+        "clock": "after the server listed the model, through grading",
+        "concurrency": 128,
+        "kind": "vllm",
+        "served_model": "datadoctor-612e7de6b9d3",
+        "served_parent": "unsloth/gpt-oss-20b-BF16",
+        "server_version": "0.32.0"
+      },
+      "git_head": "be4f83e405868f0e5b7d456804b769a98799ffb8+dirty",
+      "mode": "swap",
+      "n_items": 5289,
+      "seeds": [
+        17,
+        29,
+        43
+      ],
+      "source_receipt_sha256": "971c94f032b01513becd31384afd3a9676c12611c1457e4019c51e0b4fab2c83"
+    }
+  },
+  "what": "aggregates of the two per-arm RB2 vLLM swap receipts of generation pass r3 (the r1 eval_command run again on the same frozen adapters), each cited by SHA-256 in source_receipt_sha256; per-item rows and pod paths removed. The writeup uses this pass only for its blind all-3 hits (rb2_1024_vllm_blind_hits.json beside this file); its other figures are pass r1's."
+}

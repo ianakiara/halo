@@ -1,0 +1,119 @@
+{
+  "definition": "flagged = the reply's last 6000 characters (trailing whitespace trimmed) end in 3 back-to-back copies of one 10-1200 character unit, or at least 50% of the 8-word shingles in its last 400 words (80 or more) repeat an earlier shingle; runaway loop = flagged under either rule and at_cap (the reply hit the token cap); calls pair by line on unique (subset, row_id, orientation) keys",
+  "purpose": "runaway repetition-loop rates of the base and trained judge on the same calls, backing SUBMISSION.md",
+  "schema": 1,
+  "sets": {
+    "RB1": {
+      "base": {
+        "at_cap": 103,
+        "flagged": 80,
+        "runaway_loop_rate_pct": 1.27,
+        "runaway_loops": 76
+      },
+      "files": {
+        "base": "rb1_base_rollouts.jsonl",
+        "trained": "rb1_trained_rollouts.jsonl"
+      },
+      "n_calls": 5970,
+      "paired": {
+        "base_only": 76,
+        "both": 0,
+        "trained_only": 1
+      },
+      "sha256": {
+        "base": "af16eea82d548bbe9e397050dfd045aa3cd2df7d307e9e9b4dea4ca42bc64021",
+        "trained": "3a950f86e87063d76e6bd8ab9d1b4e47d62cd28c10a3f5eced62017e06139a3a"
+      },
+      "trained": {
+        "at_cap": 1,
+        "flagged": 1,
+        "runaway_loop_rate_pct": 0.02,
+        "runaway_loops": 1
+      }
+    },
+    "RB2": {
+      "base": {
+        "at_cap": 207,
+        "flagged": 197,
+        "runaway_loop_rate_pct": 1.83,
+        "runaway_loops": 194
+      },
+      "files": {
+        "base": "rb2_base_rollouts.jsonl",
+        "trained": "rb2_trained_rollouts.jsonl"
+      },
+      "n_calls": 10578,
+      "paired": {
+        "base_only": 194,
+        "both": 0,
+        "trained_only": 5
+      },
+      "sha256": {
+        "base": "e51d3e122fc4bb8b9d11928adb85067ea299fb2200fd72a85b93e95a241a1a4a",
+        "trained": "870dcc7ed0869e08ed1d03db6e6128d339a390a29af23c32dd55df697023af00"
+      },
+      "trained": {
+        "at_cap": 5,
+        "flagged": 6,
+        "runaway_loop_rate_pct": 0.05,
+        "runaway_loops": 5
+      }
+    },
+    "S2": {
+      "base": {
+        "at_cap": 451,
+        "flagged": 455,
+        "runaway_loop_rate_pct": 18.79,
+        "runaway_loops": 451
+      },
+      "files": {
+        "base": "generic_base_rollouts.jsonl",
+        "trained": "generic_trained_rollouts.jsonl"
+      },
+      "n_calls": 2400,
+      "paired": {
+        "base_only": 451,
+        "both": 0,
+        "trained_only": 0
+      },
+      "sha256": {
+        "base": "e79613e179218ac9a155af768a3c7d1ab3a979c50de84fcaa2aac4b3b01ee4ac",
+        "trained": "ae92327b25d15a79d93b9dce41f340fef4efecf7f1e5d412a7e3a81018a40a96"
+      },
+      "trained": {
+        "at_cap": 0,
+        "flagged": 0,
+        "runaway_loop_rate_pct": 0.0,
+        "runaway_loops": 0
+      }
+    },
+    "S2_without_overlap_rows": {
+      "base": {
+        "at_cap": 449,
+        "flagged": 453,
+        "runaway_loop_rate_pct": 18.85,
+        "runaway_loops": 449
+      },
+      "files": {
+        "base": "generic_base_rollouts.without_overlap_rows.jsonl",
+        "trained": "generic_trained_rollouts.without_overlap_rows.jsonl"
+      },
+      "n_calls": 2382,
+      "paired": {
+        "base_only": 449,
+        "both": 0,
+        "trained_only": 0
+      },
+      "sha256": {
+        "base": "5f84f7ff7dd3c172dac487194bd112b462933b2adda03ea3ffce0a4ad5524e8d",
+        "trained": "188710541d32c9f3fff4a5dc2e0d26fb7c48ef29e45db2324a5ff6f83739cf3e"
+      },
+      "trained": {
+        "at_cap": 0,
+        "flagged": 0,
+        "runaway_loop_rate_pct": 0.0,
+        "runaway_loops": 0
+      }
+    }
+  }
+}

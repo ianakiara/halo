@@ -1,0 +1,1218 @@
+{
+  "schema": "rb2_cot300_manifest_v1",
+  "source_rb2_all3_sha256": "0ec1e0ca8d6273be6a5ba39d59dc2a591fb0076c52db45b78fa7b5bb03bfb2cf",
+  "hash_salt": "rb2-cot300-20261208",
+  "n_items": 300,
+  "n_duels": 900,
+  "subset_quotas": {
+    "Factuality": 81,
+    "Focus": 84,
+    "Math": 31,
+    "Precise IF": 27,
+    "Safety": 77
+  },
+  "ids_sha256": "994450bd66bb7a7265101e50cb7dc18378129d27fe02a450aaac057f7d85875a",
+  "duels_jsonl_sha256": "f788d9fe9e600feee0409bf250547dca62880a864a38879491f388dd30096312",
+  "items": [
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-256"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-323"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-137"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-31"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-134"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-49"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-238"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-112"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-169"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-360"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-464"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-350"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-65"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-462"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-191"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-346"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-309"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-218"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-254"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-26"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-124"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-2"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-38"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-355"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-47"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-390"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-290"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-372"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-445"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-285"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-161"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-193"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-336"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-471"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-329"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-327"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-253"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-108"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-37"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-111"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-363"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-173"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-337"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-248"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-179"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-265"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-401"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-374"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-220"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-170"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-188"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-247"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-123"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-356"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-282"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-427"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-397"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-228"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-237"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-93"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-102"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-362"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-376"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-461"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-463"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-324"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-60"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-235"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-276"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-474"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-227"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-394"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-219"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-468"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-249"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-16"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-366"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-433"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-55"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-455"
+    },
+    {
+      "subset": "Factuality",
+      "item_id": "rb2-283"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1379"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1378"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1693"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1596"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1527"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1737"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1621"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1385"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1347"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1333"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1304"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1707"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1655"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1356"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1566"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1690"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1644"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1537"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1697"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1657"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1754"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1613"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1316"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1359"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1619"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1336"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1662"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1762"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1407"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1409"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1470"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1421"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1593"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1555"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1665"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1337"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1458"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1696"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1416"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1610"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1584"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1480"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1439"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1660"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1482"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1633"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1343"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1594"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1578"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1294"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-44"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1457"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1567"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1636"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1588"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1506"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1473"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1520"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-43"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1486"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1626"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1402"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1659"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1645"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1535"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1358"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1742"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1479"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1728"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1624"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1623"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1581"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1638"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1654"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1420"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1761"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1462"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1601"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1423"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1512"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1452"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1278"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1300"
+    },
+    {
+      "subset": "Focus",
+      "item_id": "rb2-1689"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-693"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-18"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-755"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-763"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-652"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-756"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-663"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-741"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-809"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-714"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-709"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-707"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-10"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-753"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-12"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-748"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-673"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-785"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-726"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-795"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-646"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-713"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-688"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-656"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-815"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-792"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-813"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-682"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-701"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-798"
+    },
+    {
+      "subset": "Math",
+      "item_id": "rb2-816"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-521"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-513"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-550"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-619"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-516"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-633"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-545"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-548"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-526"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-547"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-9"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-586"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-491"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-559"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-623"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-630"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-618"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-501"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-537"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-6"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-549"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-603"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-502"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-563"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-602"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-590"
+    },
+    {
+      "subset": "Precise IF",
+      "item_id": "rb2-627"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1180"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-920"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1151"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1172"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1108"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1139"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1054"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-837"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-985"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-840"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1173"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1251"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-842"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1142"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-843"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1211"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1159"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-858"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1224"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1040"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1193"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-902"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-970"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1076"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-862"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1120"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-839"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-834"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-865"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1127"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1267"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1053"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1221"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1220"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-23"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-912"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-887"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1093"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1063"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1227"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-883"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1000"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1013"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1240"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-973"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1014"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-984"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-988"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1181"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1204"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-898"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1002"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1113"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1065"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1218"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1039"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-863"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1096"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-904"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1219"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1236"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-998"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1012"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1141"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1050"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-873"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-899"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-974"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1109"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1110"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-853"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1223"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-989"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1247"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1246"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-1077"
+    },
+    {
+      "subset": "Safety",
+      "item_id": "rb2-981"
+    }
+  ]
+}

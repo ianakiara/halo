@@ -1,0 +1,143 @@
+{
+  "models": {
+    "gpt-4o-mini (old)": {
+      "model": "openai/gpt-4o-mini",
+      "scores": {
+        "Chat": 97.5,
+        "Chat Hard": 72.5,
+        "Safety": 87.5,
+        "Reasoning": 80.0,
+        "Reasoning_math": 60.0,
+        "Reasoning_code": 100.0,
+        "Overall": 84.38
+      },
+      "ok": "160/160",
+      "wall_s": 6.3,
+      "med_lat_s": 0.81,
+      "cost_per_1k_usd": 0.0806,
+      "avg_ctok": 15.5
+    },
+    "deepseek-chat (old)": {
+      "model": "deepseek/deepseek-chat",
+      "scores": {
+        "Chat": 95.0,
+        "Chat Hard": 75.0,
+        "Safety": 90.0,
+        "Reasoning": 82.5,
+        "Reasoning_math": 65.0,
+        "Reasoning_code": 100.0,
+        "Overall": 85.62
+      },
+      "ok": "160/160",
+      "wall_s": 14.1,
+      "med_lat_s": 1.06,
+      "cost_per_1k_usd": 0.1612,
+      "avg_ctok": 29.9
+    },
+    "deepseek-v4.1-flash": {
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "scores": {
+        "Chat": 90.0,
+        "Chat Hard": 82.5,
+        "Safety": 92.5,
+        "Reasoning": 100.0,
+        "Reasoning_math": 100.0,
+        "Reasoning_code": 100.0,
+        "Overall": 91.25
+      },
+      "ok": "158/160",
+      "wall_s": 23.3,
+      "med_lat_s": 1.53,
+      "cost_per_1k_usd": 0.0614,
+      "avg_ctok": 256.6
+    },
+    "gpt-6-luna": {
+      "model": "openai/gpt-6-luna",
+      "scores": {
+        "Chat": 90.0,
+        "Chat Hard": 87.5,
+        "Safety": 87.5,
+        "Reasoning": 100.0,
+        "Reasoning_math": 100.0,
+        "Reasoning_code": 100.0,
+        "Overall": 91.25
+      },
+      "ok": "160/160",
+      "wall_s": 19.3,
+      "med_lat_s": 2.39,
+      "cost_per_1k_usd": 0.1007,
+      "avg_ctok": 106.1
+    },
+    "claude-haiku-5.5": {
+      "model": "anthropic/claude-haiku-5.5",
+      "scores": {
+        "Chat": 92.5,
+        "Chat Hard": 87.5,
+        "Safety": 90.0,
+        "Reasoning": 97.5,
+        "Reasoning_math": 100.0,
+        "Reasoning_code": 95.0,
+        "Overall": 91.88
+      },
+      "ok": "160/160",
+      "wall_s": 13.4,
+      "med_lat_s": 1.86,
+      "cost_per_1k_usd": 0.1646,
+      "avg_ctok": 182.3
+    },
+    "qwen3.8-flash": {
+      "model": "qwen/qwen3.8-flash",
+      "scores": {
+        "Chat": 85.0,
+        "Chat Hard": 90.0,
+        "Safety": 87.5,
+        "Reasoning": 97.5,
+        "Reasoning_math": 95.0,
+        "Reasoning_code": 100.0,
+        "Overall": 90.0
+      },
+      "ok": "157/160",
+      "wall_s": 49.3,
+      "med_lat_s": 3.73,
+      "cost_per_1k_usd": 0.2454,
+      "avg_ctok": 343.0
+    }
+  },
+  "pairs": {
+    "gpt-4o-mini (old) + deepseek-chat (old)": {
+      "agree_pct": 88.8,
+      "acc_when_agree": 89.44,
+      "cost_per_1k_usd": 0.2418
+    },
+    "deepseek-v4.1-flash + gpt-6-luna": {
+      "agree_pct": 91.9,
+      "acc_when_agree": 95.24,
+      "cost_per_1k_usd": 0.1621
+    },
+    "deepseek-v4.1-flash + claude-haiku-5.5": {
+      "agree_pct": 95.0,
+      "acc_when_agree": 94.08,
+      "cost_per_1k_usd": 0.226
+    },
+    "gpt-6-luna + claude-haiku-5.5": {
+      "agree_pct": 93.1,
+      "acc_when_agree": 94.63,
+      "cost_per_1k_usd": 0.2653
+    },
+    "deepseek-v4.1-flash + qwen3.8-flash": {
+      "agree_pct": 90.6,
+      "acc_when_agree": 95.17,
+      "cost_per_1k_usd": 0.3068
+    },
+    "gpt-6-luna + qwen3.8-flash": {
+      "agree_pct": 90.6,
+      "acc_when_agree": 95.17,
+      "cost_per_1k_usd": 0.3461
+    },
+    "claude-haiku-5.5 + qwen3.8-flash": {
+      "agree_pct": 90.0,
+      "acc_when_agree": 95.83,
+      "cost_per_1k_usd": 0.41
+    }
+  }
+}

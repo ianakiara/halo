@@ -1,0 +1,20 @@
+{
+ "bench": "rb1",
+ "n": 10,
+ "n_bench": 2985,
+ "n_train_rows": 2224,
+ "n_val_rows": 248,
+ "items_hit_any_field": 3,
+ "items_hit_without_critique": 3,
+ "items_hit_only_via_critique": 0,
+ "only_via_critique_subsets": [],
+ "rows_hit_by_pair": {
+  "prompt_vs_bench_resp": 2,
+  "resp_vs_bench_resp": 4
+ },
+ "rows_hit_by_pair_train_only": {
+  "prompt_vs_bench_resp": 2,
+  "resp_vs_bench_resp": 4
+ },
+ "out_ids_items": 3
+}

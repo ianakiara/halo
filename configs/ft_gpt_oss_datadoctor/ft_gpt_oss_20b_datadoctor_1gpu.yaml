@@ -1,0 +1,59 @@
+# ft-gpt-oss DataDoctor-gpt-oss-20b — Arm G1: 1-GPU Blackwell LoRA SFT
+# Native Halo scripts/training/sft.py on 1x RTX PRO 6000 Blackwell (sm_120), zero edits to halo/.
+# Matches PREREG_FT_GPT_OSS_DATADOCTOR.md Section 4 verbatim.
+
+model_name_or_path: unsloth/gpt-oss-20b-BF16
+model_revision: cc89b3e7fd423253264883a80a4fa5abc619649f
+reset_sinks: false
+moe_balancing: none
+expert_parallel_size: 1
+# On sm_120 with frozen live sinks (reset_sinks: false), FA4 cute asserts unsupported learnable sink;
+# flex_attention preserves pretrained attention sinks cleanly end to end.
+attn_implementation: flex_attention
+use_grouped_gemm: false
+
+dataset: artifacts/datadoctor_gptoss/sft_train.jsonl
+conversation_field: messages
+test_size: 0.05
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+
+chat_template: jinja-templates/gpt-oss/gpt-oss-multiturn.jinja
+force_chat_template: true
+packing: false
+train_on_completions_only: true
+assistant_message_template: "<|start|>assistant<|channel|>final<|message|>"
+max_length: 4096
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+num_train_epochs: 2.0
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 12
+weight_decay: 0.01
+bf16: true
+gradient_checkpointing: true
+seed: 17
+
+logging_steps: 5
+logging_first_step: true
+eval_strategy: steps
+eval_steps: 40
+save_strategy: steps
+save_steps: 40
+save_total_limit: 4
+save_only_model: true
+report_to: none
+remove_unused_columns: false
+dataloader_num_workers: 2
+output_dir: artifacts/datadoctor_gptoss/runs/g1_sft_r16_ep2
