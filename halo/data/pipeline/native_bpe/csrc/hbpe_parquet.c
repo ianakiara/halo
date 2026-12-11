@@ -345,9 +345,13 @@ static void *pq_phase1_worker(void *arg_ptr) {
         return NULL;
     }
 
-    id_vec_t *vec = &ctx->thread_vecs[tid];
+    /* Keep hot per-token output headers on each worker's stack to avoid cross-core false sharing
+     * across adjacent 24-byte entries in ctx->thread_vecs / ctx->thread_fb_vecs. */
+    id_vec_t local_vec = {0, 0, 0};
+    id_vec_t *vec = &local_vec;
     size_t init_cap = hbpe_worker_vec_initial_cap(ctx->num_rows, ctx->num_threads);
     if (!hbpe_id_vec_reserve(vec, init_cap)) {
+        ctx->thread_vecs[tid] = local_vec;
         pthread_mutex_lock(&ctx->lock);
         if (!ctx->failed) ctx->failed = 2;
         pthread_mutex_unlock(&ctx->lock);
@@ -355,7 +359,8 @@ static void *pq_phase1_worker(void *arg_ptr) {
         return NULL;
     }
 
-    fb_byte_vec_t *fb_vec = &ctx->thread_fb_vecs[tid];
+    fb_byte_vec_t local_fb_vec = {0, 0, 0};
+    fb_byte_vec_t *fb_vec = &local_fb_vec;
     uint8_t *page_buf = NULL;
     size_t page_buf_cap = 0;
     uint8_t *valid_buf = NULL;
@@ -541,6 +546,8 @@ static void *pq_phase1_worker(void *arg_ptr) {
         }
     }
 
+    ctx->thread_vecs[tid] = local_vec;
+    ctx->thread_fb_vecs[tid] = local_fb_vec;
     free(page_buf);
     free(valid_buf);
     free(didx_buf);
