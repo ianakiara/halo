@@ -55,7 +55,7 @@ PYTHONPATH=. python -m scripts.ft_nemotron_brick.judge_eval_brick \
 
 The judges set two variables in `eval_command`: `MODEL` defaults to the base model, and `SEEDS` is a comma-separated list that defaults to `101,102,103`.
 
-Retrain from scratch via Halo `scripts/training/sft.py` (`~32 min` warm training on 1x RTX PRO 6000; `run.command` runs from the submission branch root only, enforces pinned dataset SHA-256 digests `a1fa60a5d484...` and `9e2ea24f4e84...`, and writes into a fresh scratch `OUT_DIR` outside the checkout per run so a second run succeeds):
+Retrain from scratch via Halo `scripts/training/sft.py` (under `39 minutes` cold from an empty scratch root and empty `HF_HOME` on 1x RTX PRO 6000 — `65.86 GB` final `HF_HOME` cache + 320-step training, `~32 min` warm — the `9.8 MB` corpus was pre-staged via `DATA_DIR` during timing, so under `39 minutes` holds for a dataset fetch under `60 s` once published on Hugging Face; measured on-disk run dir `83.4 MB` total, largest checkpoint `16.7 MB`; `run.command` runs from the submission branch root only, enforces pinned dataset SHA-256 digests `a1fa60a5d484...` and `9e2ea24f4e84...`, and writes into a fresh scratch `OUT_DIR` outside the checkout per run so a second run succeeds):
 
 ```bash
 HF_DATASET_REPO="$DATASET_REPO" bash scripts/ft_nemotron_brick/reproduce.sh
