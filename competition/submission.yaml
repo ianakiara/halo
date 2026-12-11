@@ -1,15 +1,22 @@
 schema: 1
 track: "opt-gemma"
 partner_tracks: []
-title: Native C99 16-CPU Data-Processing Engine for gemma-4-26B-A4B-it (17.4656x Data-Processing)
-description: 'Speeds up Halo''s 16-CPU text dataset preparation for google/gemma-4-26B-A4B-it in halo/data/pipeline/fast_text_prep.py,
-  halo/data/pipeline/native_bpe/ (engine.py, unicode_lut.py, 8 standalone C99 sources, and 1 shared header), and halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}:
-  per-launch parallel C99+pthreads native BPE tokenization with a streaming tokenizer.json parser, embedded 41 KB Unicode
-  16.0 2-level LUT for exact UTF-8 pre-tokenization and NFC fast paths, fused 16-thread Snappy + Parquet V1 Thrift page decoding,
-  exact O(N) 64-ary bitset best-fit-decreasing packing matching TRL tie-breaking bit-for-bit, and direct Arrow IPC writes. Batch digests match
-  base on every repeat. Measured in the db5cca3f uv.lock environment (Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers
-  5.24.1, pyarrow 24.0.0) on 16 pinned CPUs: gemma4-26b-a4b-data-processing-cpu16 runs 17.4656x (+1646.56%, 3283.0 -> 57339.4
-  rows/s, all checks ok).'
+title: Native C99 16-CPU Data-Processing Engine for gemma-4-26B-A4B-it (23.6012x Data-Processing)
+description: 'Speeds up Halo''s 16-CPU text dataset preparation for google/gemma-4-26B-A4B-it in
+  halo/data/pipeline/fast_text_prep.py, halo/data/pipeline/native_bpe/, and
+  halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}. The native engine adds per-launch
+  parallel C99+pthreads BPE tokenization with a streaming tokenizer.json parser, high-bit short-piece cache-slot mixing
+  via hbpe_short_cache_slot, stack-local per-worker output headers local_vec and local_fb_vec, an embedded 41 KB Unicode
+  16.0 2-level LUT for exact UTF-8 pre-tokenization and NFC fast paths, fused 16-thread Snappy + Parquet V1 Thrift
+  decoding, exact O(N) 64-ary bitset best-fit-decreasing packing matching TRL tie-breaking bit-for-bit, and direct Arrow
+  IPC writes. Batch digests match base on every repeat. Measured end-to-end vs db5cca3f on a Colab x86_64 host (AMD EPYC
+  7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs): gemma4-26b-a4b-data-processing-cpu16
+  runs 23.6012x, +2260.12%, 2514.6 -> 59347.2 rows/s over 5 interleaved repeats, all checks ok, using Python 3.12.3,
+  datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, and pyarrow 24.0.0. Separately, a 5-repeat paired A/B against
+  parent lock 0113ace7 ran in a separate Colab x86_64 runtime with matching hardware and pinning (AMD EPYC 7B13, 12
+  physical cores x 2 SMT = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) and measures 1.1794x, +17.94%, 52273.9 ->
+  61652.3 rows/s, noise +/-6.23%, all checks ok. Each comparison was paired within its own runtime, isolating the
+  short-piece cache-index fix and worker-local output headers without mixing numbers across runtimes or earlier hosts.'
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 run:
   command: python scripts/benchmarks/reference/compare.py measure gemma4-26b-a4b-data-processing-cpu16
@@ -21,21 +28,21 @@ result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
   unit: rows/s
   seed: null
-  repeats: 3
-  baseline: 3283.0
-  value: 57339.4
+  repeats: 5
+  baseline: 2514.6
+  value: 59347.2
   conditions: 'reference row gemma4-26b-a4b-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
-    workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 17.4656 (+1646.56%): the geometric mean of the speedups
+    workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 5 interleaved
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 23.6012 (+2260.12%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 42.6/14.3, 14.2. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 28.7/28.3. The head''s warm-up launch in the clock over its measured median: whole sample 1.00. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.57/0.70 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 58.6/20.5, 20.7. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 38.1/38.1. The head''s warm-up launch in the clock over its measured median: whole sample 1.09. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.63/0.64 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 3283.0
-    value: 57339.4
+    baseline: 2514.6
+    value: 59347.2
 optimization:
   category: data-processing
   dataset: HuggingFaceFW/fineweb-edu
@@ -64,6 +71,7 @@ builds_on:
 writeup: ''
 artifacts:
 - results/gemma4-26b-a4b-data-processing-cpu16/result.json
+- results/gemma4-26b-a4b-data-processing-cpu16/ab_vs_lock_3e646ae8.json
 agents:
 - name: Claude Code
   model: "Claude Opus 5.5"
@@ -75,17 +83,25 @@ agents:
   model: "Hydrogen 4"
 - name: Antigravity
   model: "Gemini"
-notes: 'Measured on unsigned engine ancestor commit 437924f28a0e2768cd974522886fae2dc14c3cb8 (follow-up commits 91852553 [conventions:
-  native_bpe/engine.py, env_int, test boilerplate] and 59e30f56 [fixed materialized _LazyLocalParquetDataset.num_rows recursion
-  on fallback paths + fallback unit tests] make zero changes to the measured C99 or lazy fast path; track commit adds only
-  competition/ and results/gemma4-26b-a4b-data-processing-cpu16/result.json). Hardware and environment: pinned to 16 CPUs
-  (0-15, result.json cpus_pinned) on an Ubuntu 24.04 host (AMD EPYC 9534 64-Core Processor, 224 CPUs available to the
-  receipt process (nproc), per cpu_model and cpu_count in the run receipt pod_identity.txt) with local NVMe scratch and output
-  directories, offline Hugging Face cache, CUDA_VISIBLE_DEVICES empty, in a replica of the blackwell-1.3.0 Python environment
-  (Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0). launch medians: base 42.6 s,
-  head 14.3 s (~1.9 min for 2 base + 2 head calls).'
-limitations: CPU text data processing only; measured on 16 pinned CPUs with local NVMe scratch/output.
-  Requires a host C99 compiler (cc/gcc/clang) for per-launch compilation into a temporary directory.
+notes: 'End-to-end vs db5cca3f receipt committed byte-for-byte at results/gemma4-26b-a4b-data-processing-cpu16/result.json from
+  parent commit 38ba74d078afb2e88a10461bbd4a14000ccf8ab7. The code tree under halo/data/pipeline/native_bpe is
+  e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7, and halo/data/pipeline/fast_text_prep.py, halo/data/preprocessed/, and
+  tests/cpu/data/test_native_bpe_and_fast_text_prep.py are byte-identical between 38ba74d078af and this landing commit,
+  which updates only competition/ and results/gemma4-26b-a4b-data-processing-cpu16/. Hardware and environment for the
+  stock comparison: Colab x86_64 host (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT
+  pairs), runtime 34050e8da5ad, Linux 6.6.159+, gcc 13.3.0, Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1,
+  transformers 5.24.1, pyarrow 24.0.0, torch 2.11.0+cpu, offline Hugging Face cache, local temporary disk scratch and
+  output directories, CPU-only. Launch medians vs db5cca3f: base 58.6 s, head 20.5 s, about 2.6 min for 2 base + 2 head
+  calls. The 5-repeat incremental A/B against parent lock 0113ace7249b49636c6d099714e285690e2b0483 ran in a separate
+  Colab x86_64 runtime with matching hardware and pinning (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16
+  pinned vCPUs 0-15, 4 SMT pairs), runtime 3e646ae8e93a, with each comparison paired within its own runtime, and its raw
+  kit receipt is committed byte-for-byte at results/gemma4-26b-a4b-data-processing-cpu16/ab_vs_lock_3e646ae8.json. That
+  run compared native_bpe tree 6dff3444ceef96b02405271a8fe57360829ac615 against e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7
+  at measured commit 5ad6e76705b34f188eb866b061a4c9a290fdc9ea: 52273.9 -> 61652.3 rows/s = 1.1794x, +17.94%, noise
+  +/-6.23%, batch_digests ok, all checks ok.'
+limitations: 'CPU text data processing only; measured on a Colab x86_64 host (AMD EPYC 7B13, 12 physical cores x 2 SMT = 24 vCPUs, 16
+  pinned vCPUs 0-15, 4 SMT pairs) with local temporary disk scratch/output. Requires a host C99 compiler (cc/gcc/clang)
+  for per-launch compilation into a temporary directory.'
 extra:
   model: "google/gemma-4-26B-A4B-it"
   reference_row: "gemma4-26b-a4b-data-processing-cpu16"
