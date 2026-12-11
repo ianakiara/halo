@@ -1,0 +1,5 @@
+# The decoder the frame store was built with (data/MANIFEST.json "cv2": "5.1.0"; builder venv opencv-python-headless 5.1.0.95).
+# The Halo image has no video decoder; eval.sh installs this with --no-deps --require-hashes (a pinned patch of the image).
+opencv-python-headless==5.1.0.95 \
+    --hash=sha256:7d387d4a64abe0c737440d38b5a90822f9bbcc10c8ce06a35904d6ecf7a2fb30 \
+    --hash=sha256:93cc83677f07791a9d3284bb6b9bbf7c2ffcca05aabcee239e68ca4abaf50aa1

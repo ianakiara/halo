@@ -1,0 +1,28 @@
+{
+  "model": {
+    "repo_id": "google/gemma-4-E2B",
+    "revision": "433813a669639fd7eaa83155828e9000ed357d53",
+    "license": "Apache-2.0",
+    "card_url": "https://huggingface.co/google/gemma-4-E2B"
+  },
+  "sources": [
+    {
+      "id": "gmdcsa24-fo",
+      "repo_id": "Voxel51/GMNCSA24-FO",
+      "revision": "2c010888a9f01f567c03805c316ed12cf7fc3844",
+      "license": "MIT",
+      "card_url": "https://huggingface.co/datasets/Voxel51/GMNCSA24-FO",
+      "attribution": "Paula Ramos (Voxel51), derived from GMDCSA24 (E. Alam et al., MIT License)",
+      "role": "fall and ADL videos with native events.label spans"
+    },
+    {
+      "id": "yhqs06-fall-posture",
+      "repo_id": "yhqs06/fall-detection-posture-classification",
+      "revision": "c63c62ed0f11905e66cfe3fa44903f9195ce5930",
+      "license": "CC-BY-4.0",
+      "card_url": "https://huggingface.co/datasets/yhqs06/fall-detection-posture-classification",
+      "attribution": "Patrick O. Ogbuitepu, University of Essex MSc Dissertation (2024; CC BY 4.0 public release)",
+      "role": "videos with native CSV action/is_fall spans"
+    }
+  ]
+}

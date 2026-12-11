@@ -1,0 +1,47 @@
+{
+ "note": "TIMING DRAFT, not the frozen pick: S-text W2_F4 seed 42, rule tuned on dev (ARMS_SEEDS t42).",
+ "arm": "stext_W2_F4_p0_b70_mmss_rel_s42",
+ "window_s": 2,
+ "frames": 4,
+ "model_id": "google/gemma-4-E2B",
+ "revision": "433813a669639fd7eaa83155828e9000ed357d53",
+ "prompt": "p0",
+ "budget": 70,
+ "time_format": "mmss_rel",
+ "batch_size": 16,
+ "pose": {
+  "cand": "vitpose-b-rot",
+  "models": {
+   "PekingU/rtdetr_r50vd_coco_o365": {
+    "revision": "457857cec8ac28ddede40ecee9eed2beca321af8",
+    "weights_sha256": "59abc0b00bea0cc8f7e9ce053c29189a348605bb337123609a7fe02e4ea830a0",
+    "license": "apache-2.0 (model card at the revision)"
+   },
+   "usyd-community/vitpose-base-simple": {
+    "revision": "a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45",
+    "weights_sha256": "85375373893ddd3641f3912821073e53f5435f9e966e1dca59d004454bfe4fdf",
+    "license": "apache-2.0 (model card at the revision)"
+   }
+  }
+ },
+ "rule": {
+  "clear_s": 10.0,
+  "k": 1,
+  "n": 1,
+  "startup": "full",
+  "stride": 0.25,
+  "strong": null,
+  "thr": -0.875,
+  "tol_s": 2.0
+ },
+ "rule_label_args": [
+  "--labels",
+  "base"
+ ],
+ "chat_template": "chat_template_e2b_it_4adf1574_notrim.jinja",
+ "model_dir_sha256": {
+  "processor_config.json": "10c7b7ad65a1eb024bf7c5c637ad42dbed21fe8ded0f39e0e9a98e32ca73900b",
+  "chat_template.jinja": "c730aebe6eb0960aa097e4cac894d90f7023fcb7dc6025110981211b346968f3"
+ },
+ "t0_grid": 0.25
+}
