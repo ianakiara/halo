@@ -1,0 +1,70 @@
+{
+ "arms": {
+  "bare": {
+   "at_cap_items": 3,
+   "lenient": {
+    "exact": "401/500",
+    "k": 401,
+    "n": 500,
+    "rate": "0.802000"
+   },
+   "strict": {
+    "exact": "397/500",
+    "k": 397,
+    "n": 500,
+    "rate": "0.794000"
+   }
+  },
+  "trained": {
+   "at_cap_items": 1,
+   "lenient": {
+    "exact": "396/500",
+    "k": 396,
+    "n": 500,
+    "rate": "0.792000"
+   },
+   "strict": {
+    "exact": "387/500",
+    "k": 387,
+    "n": 500,
+    "rate": "0.774000"
+   }
+  }
+ },
+ "inputs": {
+  "competition/receipts/ft_mistral_mopd/general_g1_bare_R11_K8192.json": "2c11023a2e93f76438a403533ea7e0a2297c0803d27f178cbe0584ed0a5a9996",
+  "competition/receipts/ft_mistral_mopd/general_g1_bare_first_read_2048.json": "3bfe425458b80157a3307645785204f3d0b4f83f40564216c13f533b919492d7",
+  "competition/receipts/ft_mistral_mopd/general_g1_trained_R11_K8192.json": "2ddd08547b053d1ded63ec83a2090b4cd7cbb4c4b03b72882c9c1f2546876914",
+  "competition/receipts/ft_mistral_mopd/general_g1_trained_first_read_2048.json": "b4a120b7bde0fcb29708e36399d6306024460a34da1200c252933394d3fee8c8"
+ },
+ "rounding": "rates at 6 places and differences in pp at 2 places, against the entry: trained and differences down, bare up",
+ "trained_minus_bare": {
+  "all_500": {
+   "lenient": {
+    "exact": "-5/500",
+    "k_difference": -5,
+    "pp": "-1.00"
+   },
+   "n": 500,
+   "strict": {
+    "exact": "-10/500",
+    "k_difference": -10,
+    "pp": "-2.00"
+   }
+  },
+  "neither_capped": {
+   "lenient": {
+    "exact": "-8/496",
+    "k_difference": -8,
+    "pp": "-1.62"
+   },
+   "n": 496,
+   "strict": {
+    "exact": "-13/496",
+    "k_difference": -13,
+    "pp": "-2.63"
+   }
+  }
+ },
+ "what": "G1 merged full-500 general read: each arm's 2048-token first read with its K=8192 rerun items replaced by the rerun's results"
+}
