@@ -3,8 +3,13 @@
 from __future__ import annotations
 
 import base64
+import json
 import logging
+import os
 import random
+import subprocess
+import sys
+import threading
 import types
 import zlib
 from pathlib import Path
@@ -567,8 +572,9 @@ def test_native_c99_compiles_with_werror_in_tests_and_omits_werror_at_runtime(
     lib_rt = native_bpe._compile_native_lib(compiler, tmp_path / "runtime")
     assert lib_rt is not None
     compile_cmds = [cmd for cmd in seen_cmds if "-c" in cmd]
-    assert len(compile_cmds) == 8
+    assert len(compile_cmds) == len(native_bpe._TU_SPECS)
     assert all("-Wall" in cmd and "-Wextra" in cmd and "-Werror" not in cmd for cmd in compile_cmds)
+    assert all("-fno-asynchronous-unwind-tables" in cmd and "-fno-ident" in cmd for cmd in compile_cmds)
     assert all("-Werror" not in cmd for cmd in seen_cmds)
 
 
@@ -784,6 +790,473 @@ def test_multithread_worker_local_vectors_match_single_thread_and_hf(
     assert arrow_1 is not None and arrow_8 is not None
     assert arrow_8.column("input_ids").to_pylist() == arrow_1.column("input_ids").to_pylist()
     assert arrow_8.column("input_ids").to_pylist() == expected_trunc
+
+
+def test_vocab_direct_whole_vocab_exact_parity_and_boundaries(tmp_path: Path) -> None:
+    """Verify static vocab-direct tables match hbpe_vocab_lookup over the entire vocab and edge cases."""
+    compiler = native_bpe._find_c_compiler()
+    if compiler is None:
+        pytest.skip("no C compiler available")
+
+    mistral_dir = _build_family_tokenizer(tmp_path / "tok_mistral", "mistral")
+    o200k_dir = _build_family_tokenizer(tmp_path / "tok_o200k", "o200k")
+    cl100k_dir = _build_family_tokenizer(tmp_path / "tok_cl100k", "cl100k")
+    gemma_dir = _build_family_tokenizer(tmp_path / "tok_gemma", "gemma4")
+
+    # Build an adversarial ignore_merges ByteLevel tokenizer.json with exact length boundaries (2, 8, 9, 16, 20, 136),
+    # embedded ByteLevel NUL (\u0100 -> raw 0x00), non-ByteLevel vocab strings, and duplicate JSON vocab keys.
+    adv_json_path = tmp_path / "adv_ignore_merges.json"
+    adv_data = json.loads((mistral_dir / "tokenizer.json").read_text(encoding="utf-8"))
+    vocab_items = list(adv_data["model"]["vocab"].items())
+    next_id = max(adv_data["model"]["vocab"].values()) + 1
+    extra_entries = [
+        ("ab", next_id),  # 2B ASCII (ascii2_id)
+        ("\u00e9!", next_id + 1),  # 2B non-ASCII raw (0xE9, '!') -> direct8
+        ("a\u0100", next_id + 2),  # 2B with raw NUL -> ascii2_id (0x61, 0x00)
+        ("a\u0100\u0100", next_id + 3),  # 3B with two raw NULs -> direct8 (distinct from len 2)
+        ("12345678", next_id + 4),  # exact 8B boundary -> direct8
+        ("123456789", next_id + 5),  # exact 9B boundary -> direct16
+        ("0123456789abcdef", next_id + 6),  # exact 16B boundary -> direct16
+        ("01234567\u0100abcdefg", next_id + 7),  # 16B with embedded raw NUL -> direct16
+        ("longword_twentybytes", next_id + 8),  # 20B (>16, <=128) -> max_raw_vocab_len
+        ("z" * 136, next_id + 9),  # 136B (>HBPE_STACK_LIMIT) -> max_raw_vocab_len
+        ("has raw space", next_id + 10),  # non-ByteLevel (0x20 invalid in ByteLevel) -> ignored
+        ("\u6771\u4eac", next_id + 11),  # non-ByteLevel CJK -> ignored
+        ("dupkey", next_id + 12),  # duplicate key (first)
+        ("dupkey", next_id + 13),  # duplicate key (last wins)
+        ("ab", next_id + 14),  # duplicate 2B ASCII (last wins)
+        ("0123456789abcdef", next_id + 15),  # duplicate 16B (last wins)
+    ]
+    # Serialize manually so duplicate keys are preserved verbatim in the JSON object.
+    adv_data["model"]["vocab"] = {}
+    placeholder = '"__VOCAB_ENTRIES__"'
+    adv_data["model"]["vocab"] = "__VOCAB_ENTRIES__"
+    raw_text = json.dumps(adv_data)
+    vocab_pairs_json = ", ".join(f"{json.dumps(k)}: {v}" for k, v in (vocab_items + extra_entries))
+    adv_json_path.write_text(raw_text.replace(placeholder, "{" + vocab_pairs_json + "}"), encoding="utf-8")
+
+    src = tmp_path / "check_vocab_direct.c"
+    exe = tmp_path / "check_vocab_direct"
+    src.write_text(
+        '#include "hbpe_common.h"\n'
+        "static int check_direct_tokenizer(const char *path, int expect_direct, size_t min_max_raw) {\n"
+        "    char err[256];\n"
+        "    hbpe_tokenizer_t *tok = hbpe_load_tokenizer(path, 4, err, sizeof(err));\n"
+        "    if (!tok) return 10;\n"
+        "    if ((int)tok->has_direct_vocab != expect_direct) { hbpe_free_tokenizer(tok); return 11; }\n"
+        "    if (!expect_direct) {\n"
+        "        int bad = (tok->ascii2_id != NULL || tok->direct8 != NULL || tok->direct16 != NULL);\n"
+        "        hbpe_free_tokenizer(tok);\n"
+        "        return bad ? 12 : 0;\n"
+        "    }\n"
+        "    if (!tok->ascii2_id || !tok->direct8 || !tok->direct16) { hbpe_free_tokenizer(tok); return 13; }\n"
+        "    if (tok->max_raw_vocab_len < min_max_raw) { hbpe_free_tokenizer(tok); return 14; }\n"
+        "    int16_t inv_cp[512];\n"
+        "    for (int i = 0; i < 512; i++) inv_cp[i] = -1;\n"
+        "    for (int b = 0; b < 256; b++) {\n"
+        "        uint32_t cp = (tok->byte_level_len[b] == 1) ? tok->byte_level_utf8[b][0]\n"
+        "            : (((uint32_t)(tok->byte_level_utf8[b][0] & 0x1FU) << 6) |\n"
+        "               (uint32_t)(tok->byte_level_utf8[b][1] & 0x3FU));\n"
+        "        inv_cp[cp] = (int16_t)b;\n"
+        "    }\n"
+        "    size_t vslots = tok->vocab_ht_mask + 1;\n"
+        "    size_t checked = 0;\n"
+        "    for (size_t i = 0; i < vslots; i++) {\n"
+        "        const hbpe_vocab_slot_t *vs = &tok->vocab_ht[i];\n"
+        "        if (vs->id < 0) continue;\n"
+        "        const uint8_t *s = (const uint8_t *)(tok->vocab_arena + vs->off);\n"
+        "        uint8_t raw[32];\n"
+        "        size_t pos = 0, rlen = 0;\n"
+        "        int valid_bl = 1;\n"
+        "        while (pos < vs->len) {\n"
+        "            uint32_t cp;\n"
+        "            if (s[pos] < 0x80U) { cp = s[pos++]; }\n"
+        "            else if (s[pos] >= 0xC2U && s[pos] <= 0xC5U && pos + 1 < vs->len && (s[pos + 1] & 0xC0U) == 0x80U) {\n"
+        "                cp = ((uint32_t)(s[pos] & 0x1FU) << 6) | (uint32_t)(s[pos + 1] & 0x3FU);\n"
+        "                pos += 2;\n"
+        "            } else { valid_bl = 0; break; }\n"
+        "            if (cp >= 512U || inv_cp[cp] < 0) { valid_bl = 0; break; }\n"
+        "            if (rlen < sizeof(raw)) raw[rlen] = (uint8_t)inv_cp[cp];\n"
+        "            rlen++;\n"
+        "        }\n"
+        "        if (!valid_bl) continue;\n"
+        "        if (rlen > tok->max_raw_vocab_len) { hbpe_free_tokenizer(tok); return 15; }\n"
+        "        if (rlen >= 2 && rlen <= 16) {\n"
+        "            uint8_t *exact = (uint8_t *)malloc(rlen);\n"
+        "            if (!exact) { hbpe_free_tokenizer(tok); return 16; }\n"
+        "            memcpy(exact, raw, rlen);\n"
+        "            int32_t id_exact = hbpe_direct_vocab_lookup(tok, exact, rlen, rlen);\n"
+        "            int32_t id_wide = hbpe_direct_vocab_lookup(tok, raw, rlen, sizeof(raw));\n"
+        "            free(exact);\n"
+        "            if (id_exact != vs->id || id_wide != vs->id) { hbpe_free_tokenizer(tok); return 17; }\n"
+        "            checked++;\n"
+        "        }\n"
+        "    }\n"
+        "    if (checked == 0) { hbpe_free_tokenizer(tok); return 18; }\n"
+        "    /* Negative probes across 2B ASCII, 2B non-ASCII, 3..8B, 9..16B, and NUL-padded variants. */\n"
+        "    const uint8_t *negs[] = {\n"
+        '        (const uint8_t *)"~}", (const uint8_t *)"\\xfe\\xff", (const uint8_t *)"xqzv_no",\n'
+        '        (const uint8_t *)"xqzv_not_in_voc", (const uint8_t *)"a\\0\\0\\0", (const uint8_t *)"has raw "\n'
+        "    };\n"
+        "    size_t neg_lens[] = {2, 2, 7, 15, 4, 8};\n"
+        "    for (size_t k = 0; k < sizeof(neg_lens) / sizeof(neg_lens[0]); k++) {\n"
+        "        char bl[64];\n"
+        "        size_t bl_len = 0;\n"
+        "        for (size_t j = 0; j < neg_lens[k]; j++) {\n"
+        "            uint8_t b = negs[k][j];\n"
+        "            bl[bl_len++] = (char)tok->byte_level_utf8[b][0];\n"
+        "            if (tok->byte_level_len[b] == 2) bl[bl_len++] = (char)tok->byte_level_utf8[b][1];\n"
+        "        }\n"
+        "        int32_t ref_id = hbpe_vocab_lookup(tok, bl, bl_len);\n"
+        "        int32_t got_id = hbpe_direct_vocab_lookup(tok, negs[k], neg_lens[k], neg_lens[k]);\n"
+        "        if (got_id != ref_id) { hbpe_free_tokenizer(tok); return 19; }\n"
+        "    }\n"
+        "    hbpe_free_tokenizer(tok);\n"
+        "    return 0;\n"
+        "}\n"
+        "int main(int argc, char **argv) {\n"
+        "    if (argc != 6) return 1;\n"
+        "    /* Check hbpe_load_le_up_to_8 for n=0..8 with tight vs wide avail. */\n"
+        "    uint8_t sample[16] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0, 0, 0, 0, 0, 0};\n"
+        "    if (hbpe_load_le_up_to_8(sample, 0, 0) != 0ULL || hbpe_load_le_up_to_8(sample, 0, 16) != 0ULL) return 2;\n"
+        "    for (size_t n = 1; n <= 8; n++) {\n"
+        "        uint64_t a = hbpe_load_le_up_to_8(sample, n, n);\n"
+        "        uint64_t b = hbpe_load_le_up_to_8(sample, n, 16);\n"
+        "        if (a != b) return 3;\n"
+        "    }\n"
+        "    int rc;\n"
+        "    if ((rc = check_direct_tokenizer(argv[1], 1, 2)) != 0) return rc;\n"
+        "    if ((rc = check_direct_tokenizer(argv[2], 1, 2)) != 0) return 100 + rc;\n"
+        "    if ((rc = check_direct_tokenizer(argv[3], 1, 136)) != 0) return 200 + rc;\n"
+        "    if ((rc = check_direct_tokenizer(argv[4], 0, 0)) != 0) return 300 + rc;\n"
+        "    if ((rc = check_direct_tokenizer(argv[5], 0, 0)) != 0) return 400 + rc;\n"
+        "    return 0;\n"
+        "}\n"
+    )
+    csrc = native_bpe._CSRC_DIR
+    proc = native_bpe.subprocess.run(
+        [
+            compiler,
+            "-std=c99",
+            "-O2",
+            "-pthread",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            f"-I{csrc}",
+            str(src),
+            *(str(csrc / name) for name, _ in native_bpe._TU_SPECS),
+            "-o",
+            str(exe),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    run = native_bpe.subprocess.run(
+        [
+            str(exe),
+            str(mistral_dir / "tokenizer.json"),
+            str(o200k_dir / "tokenizer.json"),
+            str(adv_json_path),
+            str(cl100k_dir / "tokenizer.json"),
+            str(gemma_dir / "tokenizer.json"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == 0, f"check_vocab_direct failed with rc={run.returncode}: {run.stderr}"
+
+
+@pytest.mark.parametrize("family", ["mistral", "o200k", "cl100k", "gemma4"])
+def test_vocab_direct_multi_piece_and_boundary_parity(tmp_path: Path, family: str) -> None:
+    """Verify exact HF parity across 2B ASCII, 3..8B, 9..16B, >16B, >128B, tight-tail, and equal-rank merges."""
+    model_dir = _build_family_tokenizer(tmp_path / f"tok_mp_{family}", family)
+    hf_tok = PreTrainedTokenizerFast.from_pretrained(model_dir)
+    ntok = native_bpe.load_tokenizer(model_dir / "tokenizer.json")
+    assert ntok is not None
+
+    # Exercise every piece-length regime, tight row-end slices (avail < 8 and avail < 16),
+    # 2-token inline short cache hits, multi-token arena hits, and repeated equal-rank BPE pairs.
+    rows: list[str] = [
+        "ab",
+        "the",
+        "12345678",
+        "123456789",
+        "0123456789abcdef",
+        " a  to  in  of  is  it  on  at  as  by",
+        "aaaaaaaaaaaa bbbbbbbbbbbb abababababab xyzxyzxyzxyz",
+        "The quick brown fox jumps over the lazy dog 2026!",
+        "unseenpiece1 unseenpiece2345 unseenpiece6789012345",
+        "Café résumé naïve 東京 日本語 — “quoted” ‘piece’",
+        "x" * 17 + " " + "y" * 64 + " " + "z" * 140,
+        "end2",
+        "end_of_8",
+        "end_of_nine",
+        "end_of_sixteen16",
+    ]
+    # Add repeated multi-token pieces to exercise cache hits and multi-thread determinism.
+    for i in range(120):
+        rows.append(
+            f"unseen_{i % 19} aaaaaaaa abababab quick brown fox jumps over lazy dog "
+            f"supercalifragilistic_{i % 13} end_{i % 7}"
+        )
+
+    expected = _ref_encode(hf_tok, rows, max_length=None, append_eos=True, truncate=False, bfd_truncate=False)
+
+    arr = pa.array(rows, type=pa.string())
+    for nthreads in (1, 4):
+        tbl = native_bpe.tokenize_arrow_batch(
+            ntok,
+            arr,
+            hf_tokenizer=hf_tok,
+            eos_token_id=hf_tok.eos_token_id,
+            append_eos=True,
+            num_threads=nthreads,
+            drop_rejected=True,
+            include_attention_mask=True,
+        )
+        assert tbl.column("input_ids").to_pylist() == expected
+
+    pq_path = tmp_path / f"mp_{family}.parquet"
+    pq.write_table(pa.table({"text": arr}), pq_path, row_group_size=32)
+    pq_out = native_bpe.tokenize_parquet_native(
+        ntok,
+        pq_path,
+        hf_tokenizer=hf_tok,
+        text_column="text",
+        eos_token_id=hf_tok.eos_token_id,
+        append_eos=True,
+        num_threads=4,
+        drop_rejected=True,
+        include_attention_mask=True,
+    )
+    assert pq_out is not None
+    assert pq_out.column("input_ids").to_pylist() == expected
+
+
+def test_fork_during_prewarm_does_not_deadlock_child() -> None:
+    """Controlled os.fork() while prewarm holds _LIB_LOCK must not deadlock the child or delete parent tmpdir."""
+    if not hasattr(os, "fork"):
+        pytest.skip("os.fork is unavailable on this platform")
+
+    script = r"""
+import os
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+from halo.data.pipeline.native_bpe import engine as native_bpe
+
+parent_pid = os.getpid()
+compile_started = threading.Event()
+allow_finish = threading.Event()
+parent_sentinel = object()
+child_sentinel = object()
+
+native_bpe._LIB_INIT_DONE = False
+native_bpe._LIB_HANDLE = None
+native_bpe._PREWARM_THREAD = None
+native_bpe._TMPDIR_HANDLE = None
+
+def fake_find_compiler():
+    return "/usr/bin/cc"
+
+def fake_compile(_compiler, _tmp_path):
+    if os.getpid() == parent_pid:
+        compile_started.set()
+        allow_finish.wait(timeout=15.0)
+        return parent_sentinel
+    return child_sentinel
+
+native_bpe._find_c_compiler = fake_find_compiler
+native_bpe._compile_native_lib = fake_compile
+
+native_bpe.prewarm_async()
+assert compile_started.wait(timeout=5.0), "prewarm thread did not enter _LIB_LOCK"
+
+r_fd, w_fd = os.pipe()
+pid = os.fork()
+if pid == 0:
+    os.close(r_fd)
+    try:
+        got = native_bpe._get_native_lib()
+        native_bpe.prewarm_async()
+        ok = got is child_sentinel
+        os.write(w_fd, b"OK" if ok else b"BAD_SENTINEL")
+        os.close(w_fd)
+        os._exit(0 if ok else 2)
+    except BaseException as exc:
+        os.write(w_fd, f"ERR:{type(exc).__name__}:{exc}".encode("utf-8", errors="replace"))
+        os.close(w_fd)
+        os._exit(3)
+
+os.close(w_fd)
+allow_finish.set()
+deadline = time.monotonic() + 5.0
+status = None
+while time.monotonic() < deadline:
+    wpid, st = os.waitpid(pid, os.WNOHANG)
+    if wpid == pid:
+        status = st
+        break
+    time.sleep(0.02)
+if status is None:
+    os.kill(pid, 9)
+    os.waitpid(pid, 0)
+    os.close(r_fd)
+    raise AssertionError("child deadlocked on inherited _LIB_LOCK during prewarm")
+
+payload = os.read(r_fd, 4096)
+os.close(r_fd)
+assert os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, f"child failed status={status} payload={payload!r}"
+assert payload == b"OK", f"unexpected child payload={payload!r}"
+assert native_bpe._get_native_lib() is parent_sentinel
+
+# Post-init fork: child exiting normally via sys.exit(0) must not delete parent's tmpdir, and reuses parent lib.
+parent_tmpdir = Path(native_bpe._TMPDIR_HANDLE.name)
+assert parent_tmpdir.is_dir()
+r2, w2 = os.pipe()
+pid2 = os.fork()
+if pid2 == 0:
+    os.close(r2)
+    same = native_bpe._get_native_lib() is parent_sentinel
+    os.write(w2, b"REUSED" if same else b"RECOMPILED")
+    os.close(w2)
+    sys.exit(0 if same else 4)
+os.close(w2)
+_, st2 = os.waitpid(pid2, 0)
+p2 = os.read(r2, 4096)
+os.close(r2)
+assert os.WIFEXITED(st2) and os.WEXITSTATUS(st2) == 0 and p2 == b"REUSED", f"st2={st2} p2={p2!r}"
+assert parent_tmpdir.is_dir(), "child atexit deleted parent tmpdir"
+"""
+    env = os.environ.copy()
+    repo_root = str(Path(__file__).resolve().parents[3])
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{repo_root}:{existing_pp}" if existing_pp else repo_root
+    proc = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True, timeout=20)
+    assert proc.returncode == 0, f"fork prewarm check failed:\nstdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
+
+
+def test_overlapping_rayon_tokenizer_env_scopes_do_not_leak(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Overlapping _rayon_tokenizer_env scopes across threads must never leak RAYON_NUM_THREADS or TOKENIZERS_PARALLELISM."""
+    for init_par, init_rayon in ((None, None), ("false", "2")):
+        if init_par is None:
+            monkeypatch.delenv("TOKENIZERS_PARALLELISM", raising=False)
+        else:
+            monkeypatch.setenv("TOKENIZERS_PARALLELISM", init_par)
+        if init_rayon is None:
+            monkeypatch.delenv("RAYON_NUM_THREADS", raising=False)
+        else:
+            monkeypatch.setenv("RAYON_NUM_THREADS", init_rayon)
+
+        t1_entered = threading.Event()
+        t2_entered = threading.Event()
+        t1_exited = threading.Event()
+        errors: list[BaseException] = []
+
+        def worker1() -> None:
+            try:
+                with fast_text_prep._rayon_tokenizer_env(8):
+                    t1_entered.set()
+                    assert t2_entered.wait(timeout=5.0)
+            except BaseException as exc:  # pragma: no cover
+                errors.append(exc)
+            finally:
+                t1_exited.set()
+
+        def worker2() -> None:
+            try:
+                assert t1_entered.wait(timeout=5.0)
+                with fast_text_prep._rayon_tokenizer_env(4):
+                    t2_entered.set()
+                    assert t1_exited.wait(timeout=5.0)
+            except BaseException as exc:  # pragma: no cover
+                errors.append(exc)
+
+        th1 = threading.Thread(target=worker1)
+        th2 = threading.Thread(target=worker2)
+        th1.start()
+        th2.start()
+        th1.join(timeout=10.0)
+        th2.join(timeout=10.0)
+        assert not errors, errors
+        assert os.environ.get("TOKENIZERS_PARALLELISM") == init_par
+        assert os.environ.get("RAYON_NUM_THREADS") == init_rayon
+
+
+def test_saved_tokenizer_truncation_disabled_in_both_rust_fallback_routes(tmp_path: Path) -> None:
+    """A saved truncation/padding setting in tokenizer.json must never silently truncate either Rust fallback route."""
+    tok = Tokenizer(models.WordLevel({"a": 0, "b": 1, "c": 2, "<pad>": 3, "<unk>": 4}, unk_token="<unk>"))
+    tok.pre_tokenizer = pre_tokenizers.Whitespace()
+    tok.enable_truncation(max_length=1)
+    tok.enable_padding(pad_id=3, pad_token="<pad>", length=5)
+    tok_json = tmp_path / "tokenizer.json"
+    tok.save(str(tok_json))
+
+    # Route 1: _encode_arrow_texts_rust with both PreTrainedTokenizerFast and FastTextTokenizer
+    hf_tok = PreTrainedTokenizerFast(tokenizer_file=str(tok_json), pad_token="<pad>")
+    assert hf_tok.backend_tokenizer.truncation is not None
+    fast_tok = fast_text_prep.FastTextTokenizer(
+        None,
+        name_or_path=str(tmp_path),
+        eos_token=None,
+        eos_token_id=None,
+        pad_token="<pad>",
+        pad_token_id=3,
+        bos_token=None,
+        bos_token_id=None,
+        tokenizer_json_path=str(tok_json),
+    )
+    fast_tok_preloaded = fast_text_prep.FastTextTokenizer(
+        Tokenizer.from_file(str(tok_json)),
+        name_or_path=str(tmp_path),
+        eos_token=None,
+        eos_token_id=None,
+        pad_token="<pad>",
+        pad_token_id=3,
+        bos_token=None,
+        bos_token_id=None,
+        tokenizer_json_path=str(tok_json),
+    )
+
+    col = pa.chunked_array([pa.array(["a b c", "a b"], type=pa.string())])
+    for candidate in (hf_tok, fast_tok, fast_tok_preloaded):
+        chunks = fast_text_prep._encode_arrow_texts_rust(
+            col,
+            candidate,
+            max_length=16,
+            append_eos=False,
+            truncate=False,
+            bfd_truncate=False,
+            num_threads=1,
+        )
+        got = pa.chunked_array(chunks).to_pylist()
+        assert got == [[0, 1, 2], [0, 1]], f"Route 1 silently truncated/padded for {type(candidate).__name__}: {got}"
+    # Caller's PreTrainedTokenizerFast backend truncation config must remain intact (not mutated in place).
+    assert hf_tok.backend_tokenizer.truncation is not None
+
+    # Route 2: native_bpe._hf_fallback_tokenize_rows (calling FastTextTokenizer.__call__ / HF __call__)
+    for candidate in (fast_tok, fast_tok_preloaded, hf_tok):
+        for bfd_trunc in (False, True):
+            rows_out, rejected = native_bpe._hf_fallback_tokenize_rows(
+                ["a b c", "a b"],
+                candidate,
+                max_length=16,
+                eos_token_id=None,
+                append_eos=False,
+                truncate=False,
+                bfd_truncate=bfd_trunc,
+            )
+            assert rows_out == [[0, 1, 2], [0, 1]], (
+                f"Route 2 silently truncated/padded for {type(candidate).__name__} (bfd={bfd_trunc}): {rows_out}"
+            )
+            assert rejected == [False, False]
+    assert fast_tok("a b c", add_special_tokens=False, truncation=False)["input_ids"] == [0, 1, 2]
 
 
 if __name__ == "__main__":
