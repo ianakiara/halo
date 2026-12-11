@@ -1,0 +1,44 @@
+{
+  "what": "one cold run of run.command, aggregates only (pod paths and per-sample logs removed)",
+  "timed_commit": "7f595adf2c4889cf0484a2dfad38afc758fcfccf",
+  "timed_commit_note": "before the rename to bounded_reft; 7f595adf..9f13de0b renames the ft_nemotron_brick scripts, the trainer and adapter modules and the recipe file, and updates imports, paths, comments and the adapter metadata trainer string",
+  "run_command_sha256": "be5f8d7a05d37b07ac16e2b4e54326a8a709d3eeb819b31a013f0de9ebdd4010",
+  "run_mode": "as_written",
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 595.112.07, 0 MiB",
+  "hf_home": "new, empty",
+  "rc": 0,
+  "status": "ok",
+  "total_s": 2279,
+  "minutes_ceil": 38,
+  "parts_s": {
+    "other": 3,
+    "train": 2276
+  },
+  "trainer_train_runtime_s": 1965.0,
+  "download_inside_train_s": 318,
+  "hf_home_bytes_final": 65859189062,
+  "run_dir_bytes": 83368552,
+  "checkpoint_bytes": {
+    "checkpoint-160": 16600677,
+    "checkpoint-240": 16641035,
+    "checkpoint-320": 16681379,
+    "checkpoint-80": 16560261
+  },
+  "brick_safetensors_bytes": 16517184,
+  "corpus_pre_staged_via_DATA_DIR": {
+    "total_bytes": 9772980,
+    "files": {
+      "train.jsonl": {
+        "bytes": 9237882,
+        "sha256": "a1fa60a5d484eaf82f9ef163b49bfaaca18e50e6ac339adc939fb4df62ac0e9d"
+      },
+      "wc_contrastive.jsonl": {
+        "bytes": 535098,
+        "sha256": "9e2ea24f4e845ae33d6838d9955928ba6f2b14361cf7dffb8c3a088a1b027433"
+      }
+    }
+  },
+  "source": "halo-103-brick_2026-12-11/cold_timing/p26o_receipt (training1, 2026-12-11T09:35:02Z..10:13:01Z)",
+  "source_SHA256SUMS_sha256": "cc723e312c18695575f975e4f1fe26115b906496ce8d86e7e3da9e05011491e8",
+  "source_summary_json_sha256": "7fae97212a179df57a70382036007e5e0b84be2ca4ecf9e587e035b341907a9b"
+}

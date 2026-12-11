@@ -1,0 +1,103 @@
+# Submission details: ft-nemotron (Bounded ReFT)
+
+Linked from [`SUBMISSION.md`](SUBMISSION.md), which is kept to one page. The sections below hold the long-form text
+that `SUBMISSION.md` carried before the one-page trim, with numbers rounded against the entry and claims a review found
+wrong corrected in place, plus the source of each seed in its Randomness line.
+Numbers here that `submission.yaml` does not hold (confidence intervals, win/loss counts, p-values, per-seed, ablation
+and geometry extras) are kept from that text with their receipts in `competition/receipts/ft_nemotron_bricks/`.
+Derived figures in this file, computed from measured values: the percentage-point (`pp`) deltas, the relative
+White Circle flaw-rate changes (`-66%`, `-50%`, `-30%`, `-25%`), `+5.1%` generation wall time and `-7.8%` reply length
+and `23.9x` smaller.
+
+## Rounding
+
+- Every number in `submission.yaml`, `SUBMISSION.md` and this file is rounded against the entry (f46dfdbb
+  `AGENTS.md:79`) from the exact counts: Bounded ReFT's values and its gains down and the baselines' values up where
+  higher is better, the other way where lower is better (for example `217/480` -> `0.452083`, `45.20%`; `163/480` ->
+  `0.339584`, `33.96%`). Confidence intervals keep the comparison receipts' precision; a shortened p-value is rounded up. Derived relative changes are rounded so that the entry looks no better than the exact value.
+
+## Randomness sources
+
+- Training seed `29`: `seed: 29` in `examples/sft/nemotron_h/nemotron-3.5-lightning-bounded-reft-sql.yaml:47`; set
+  once at run start by `set_seed(training_config.seed)` (`halo/entrypoints/run_setup.py:129`); the adapter's `A`
+  matrices are drawn from it (`nn.init.normal_(self.A, mean=0.0, std=0.01)`, `halo/models/bounded_reft_adapter.py:130`);
+  `data_seed` is unset, so the training-row order uses the same seed (`halo/trainers/loop/dataloaders.py:115-116`,
+  sampler generator `:301-302`). The training files are fixed and SHA-256-pinned (`a1fa60a5d484...`,
+  `9e2ea24f4e84...`); the seeds used to build them are not recorded in the receipts.
+- Eval sampling seeds `101,102,103` (`SEEDS` default in `finetune.eval_command`; `v2_dev`: `101..105`, recorded in
+  `dev/v2_dev_5seed_compare_vs_bare.json`): temperature `0.2`, top_p `0.95`; each batch is seeded with
+  `torch.manual_seed(seed + start)` (`scripts/ft_nemotron_sql/eval_nemotron_sql.py:404-406`; the real-DB exams' measured
+  non-thinking runs go through the same function, `scripts/ft_nemotron_sql_v3/eval_v3_realdb.py:47-58`). The general pack is greedy; its eval seed defaults to `101` and still reseeds each batch (`scripts/ft_nemotron_sql/eval_general_regression.py:292-306`, `:583-585`), and the general receipt does not record the seed it ran with.
+- Exam generators: `sealed_tier2_fresh` is the `tier2_corpus.py` calibration split re-seeded `29_000_000`
+  (`scripts/ft_nemotron_bounded_reft/judge_eval_bounded_reft.py:43`, `:60-67`) and checked against SHA-256
+  `903a6cf0...` on generation; the dev split `v2_dev` (`779268a5`, the spent v2 sealed exam) is the `tier2_corpus.py`
+  sealed split, seed `24_000_000` (`scripts/ft_nemotron_sql/tier2_corpus.py:44`); `sealed_realdb_hard` (`45a2c716`) was
+  drawn once from Spider/BIRD dev with `random.Random(20261210)`
+  (`scripts/ft_nemotron_sql_v3/build_v31_corpus_and_sealed.py:70-79`) and is a fixed input identified by its SHA-256;
+  the file is not in this branch.
+  The White Circle dev scorecard slice (`200` items) uses `slice_seed` `20261213` and completions from `eval_seed`
+  `101` (`white_circle/wc_dev_scorecard_receipt.json`).
+- Bootstrap (paired percentile 95% intervals): `sealed/sealed_realdb_hard`, `dev/spider_dev`, `dev/bird_dev`,
+  `ablations/direft_spider_dev` and `ablations/nowc_spider_dev` compare receipts have the key set that
+  `scripts/ft_nemotron_sql_v3/eval_v3_realdb.py` writes, whose bootstrap code path sets seed `42` and `10,000` draws (`:316`);
+  `dev/general_500_2048_compare_vs_bare.json` has the key set of
+  `scripts/ft_nemotron_sql/eval_general_regression.py` `compare_receipts`, whose code path sets seed `20261205` (uncapped subset
+  `20261206`) and `5,000` draws (`:418-436`, `:525`, `:534`). These are settings of the matching code paths; the receipts themselves do not record the seeds or draw counts.
+  `sealed/sealed_tier2_fresh_compare_vs_bare.json`, `dev/v2_dev_5seed_compare_vs_bare.json`,
+  `ablations/direft_v2_dev_s101_compare_bricks_vs_direft.json` and
+  `ablations/nowc_v2_dev_3seed_compare_champion_vs_nowc.json` record neither their bootstrap seed nor their draw
+  count, and the script that wrote them is not in this branch.
+- Result trace: every number in `submission.yaml` `result` appears in a receipt under
+  `competition/receipts/ft_nemotron_bricks/`.
+
+## What changed and why
+
+Conventional Full LoRA fine-tuning of a 30B hybrid Mamba/MoE/Attention model on SQLite query repair improves familiar benchmarks dramatically (Spider dev `77.34% -> 92.67%`, BIRD dev `50.84% -> 69.50%`; teacher receipts `dev/teacher_full_lora_spider_dev_compare_input.json`, `dev/teacher_full_lora_bird_dev_compare_input.json`), and increases White Circle Guard flaw rates (`6.5% -> 9.0%`).
+
+We add native **Bounded ReFT** (**Bounded Decode-Only Representation Fine-Tuning**) inside Halo's SFT spine (`halo/models/bounded_reft_adapter.py`, `halo/trainers/bounded_reft_sft.py`, `halo/configs/sft.py`, `scripts/training/sft.py`) and pair it with **Disposable-Teacher Selective Distillation** gated by live **White Circle Guard** policies:
+
+The code keeps its `bricks_` prefix (`BricksSFTTrainer`, the `bricks_*` config keys, `brick.safetensors`, `brick_config.json`, checkpoint format `nemotron-brick-v1`) so existing checkpoints load unchanged. Receipts keep their original folder (`competition/receipts/ft_nemotron_bricks/`) and the pre-rename script paths they recorded (`scripts/ft_nemotron_brick/`).
+
+1. **Norm-Bounded Low-Rank Residual Intervention (NB-LRI):** Freeze the entire 30B backbone (including all 23 MoE router bias buffers under enforced `moe_balancing: none`) and attach 17 MB (`4,128,776` fp32 params) decode-only low-rank adapters to 8 late decoder layers `[26, 30, 33, 36, 40, 42, 47, 50]` (`rank=96`). Each layer applies bounded chordal interpolation $h' = h + \alpha_\ell \|h\|_2 [n(h + B_\ell A_\ell h) - n(h)]$ with learned $\alpha_\ell \le 0.06$ at completion positions in training (completion masks) and at decode positions in inference (decode detection, with fallbacks when `cache_position` is absent) (`halo/models/bounded_reft_adapter.py:264-319`, `:329-355`). Prompt prefill and first-token logits stay bit-identical to the untouched base model (`prefill_max_abs_diff = 0.0`, `off_bit_identical = true`), enabling bit-exact shared-prefix hybrid Mamba/Attention cache branching (`4/4` verified trials) with a pooled empirical activation rotation of `1.66 deg` mean (`1.78 deg` max) and pooled norm ratio `0.981` across the adapted layers (`dev/geometry_and_cache_probe.json`).
+2. **Disposable-Teacher Selective Distillation + White Circle Guard:** Treat the aggressive Full LoRA model as a temporary teacher, mine SQLite-verified `[LoRA OK, BRICKS FAIL]` disagreements on training databases only, gate every teacher win and cross-diagnose both models' flaws with 4 custom White Circle Guard policies (`895` receipted live training-curation calls, `0` errors; `22` risky teacher rows downweighted/dropped; `127` contrastive pairs curated), discard the LoRA teacher, and train Bounded ReFT on 1x RTX PRO 6000 with KL-regularized affix-masked contrastive SFT (`examples/sft/nemotron_h/nemotron-3.5-lightning-bounded-reft-sql.yaml`, SHA-256 `76918c1ebc3e`; `730f7b46c4a8` under its pre-rename filename `nemotron-3.5-lightning-bricks-sql.yaml`, the rename having changed 3 comment lines; the champion lock records the training-time config `nemotron-3.5-lightning-bricks-v7c-sql.yaml` as `e9b4bdd7ec86`, `dev/champion_selection_lock.json:59-60`).
+
+## Result
+
+All numbers below come from our single pre-unseal locked Halo champion (`brick.safetensors` SHA-256 `7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466`, `champion_selection_lock.json`), evaluated with `enable_thinking=False` for every arm including bare, `0` White Circle calls at evaluation (`whitecircle_eval_calls: 0` recorded in `sealed_tier2_fresh_arms_metadata.json`, and `eval_v3_realdb.py` has zero White Circle imports/calls), and `0` overlap vs training data detected by `task_id`, `db_id`/domain, or exact normalized SQL across all 5 dev/sealed splits (`decontamination_audit.json`, plus pairwise sealed-vs-dev audit in `pairwise_split_overlap_audit.json`). Both untouched one-shot sealed exams are bound directly to `7a5b26880153` in `sealed_*_arms_metadata.json` and were 100% live-re-executed against SQLite (`1,080 / 1,080` rollouts, `0` mismatches):
+
+- **Primary Sealed Exam — `sealed_tier2_fresh` (`903a6cf0`, `160 x 3`, disjoint multi-CTE schemas/entities from `tier2_corpus.py`; `0` task_id/domain/exact-SQL overlap with `v2_dev` or training and `0` prompt overlap with `v2_dev`; shares `3` procedural report families / `7` normalized query shapes with `v2_dev`):** Bare `33.96%` -> **`45.20%` strict (`+11.25 pp`, 95% CI `[+6.6667, +16.25]`, `33W/8L`, `p = 0.000113`, ahead on `7/8` domains, `strict == lenient`, `0/480` safety violations, `0/480` caps)**; unseen bug families slice (`held_out_only`, `80 x 3`): `16.67% -> 29.58%` (**`+12.91 pp`, 95% CI `[+5.4167, +20.4167]`, `19W/5L`, `p = 0.0067`**).
+- **Secondary Sealed Exam — `sealed_realdb_hard` (`45a2c716`, `200 x 3`, held-out Spider/BIRD queries in 3 unseen prompt formats; `0` task_id/DB/SQL overlap with training; `0` task/SQL/prompt overlap with dev splits over the 19 Spider-dev + 11 BIRD-dev DBs):** Bare `57.50%` -> **`62.16%` strict (`+4.66 pp`, 95% CI `[-0.5, +9.8333]`, `34W/21L`, `p = 0.105`)**, lenient **`62.66%` (`+5.16 pp`)**, **`0/600` safety violations** (vs Bare `1`), `0/600` caps.
+- **Dev SQLite & Generalization Benchmarks:** Spider dev (`200 x 3`): `77.34% -> 87.50%` (**`+10.16 pp`**, CI `[+5.6667, +14.8333]`, `29W/6L`, `p = 0.000117`, `0` viol); BIRD dev (`200 x 3`): `50.84% -> 52.50%` (`+1.66 pp`, `30W/27L`, `p = 0.80` n.s.); `v2_dev` (`779268a5`, the spent old v2 sealed split reused as a dev benchmark; `0` task_id/domain/prompt/exact-SQL overlap with both sealed exams; `240 x 5`): `46.92% -> 51.41%` (**`+4.50 pp`**, CI `[+1.25, +7.75]`, `34W/15L`, `p = 0.0094`, `11/12` schemas).
+- **General Intelligence Non-Regression (`general_500@2048`, `300` MMLU + `200` AQuA-RAT, greedy):** Bare `82.20%` -> **`83.20%` strict (`+1.00 pp`, CI `[-0.8, +2.8]`, `13W/8L`, `NON_REGRESSION_PASS`)**, MMLU `80.34% -> 81.33%` (`+1.00 pp`), AQuA-RAT `85.00% -> 86.00%` (`+1.00 pp`), lenient `83.00% -> 84.00%`, `2/500` caps on both arms.
+- **White Circle Guard Dev Scorecard (`200` stratified items, `670` unique audited completions across 5 arms / `1,000` arm-item checks, `0` errors):** Matched DiReFT `13.5%` (`27/200`, `1` safety injection) / Full LoRA `9.0%` (`18/200`) / Bare `6.5%` (`13/200`) / No-WC Bounded ReFT `6.0%` (`12/200`) -> **`4.5%` (`9/200`, `-66%` vs DiReFT, `-50%` vs Full LoRA, `-30%` vs Bare, `-25%` vs No-WC, `0/200` prose leaks)**.
+- **Controlled Dev-Only Causal Ablations (identical 8 layers, rank 96, loss, steps, seed 29; `4,128,776` params for Bounded ReFT and `4,128,768` for DiReFT, whose operator has no learned `log_alpha`, `halo/models/bounded_reft_adapter.py:128-135`; zero sealed overlap; `v2_dev` = spent old v2 sealed split reused as dev):**
+  - **Operator Isolation (NB-LRI vs Matched Decode-Only DiReFT `linear_unbounded`):** Removing only the NB-LRI norm bound memorizes familiar dev (`94.34%` Spider, `67.50%` BIRD s101 with `2` caps) while collapsing on `v2_dev` s101 to **`15.84%`** (`held_out_only`: `3.34%`, `2` runaway `4096`-token caps, `2` safety violations, `13.5%` WC flaws) vs Bounded ReFT **`51.66%` (`+35.83 pp`, CI `[+29.1667, +42.5]`, `91W/5L`, `p < 1e-20`; `held_out_only` `42W/0L`, `0` caps)**.
+- **Champion vs No-WC Bounded ReFT:** the No-WC recipe differs in two ways: it trains on `train_nowc.jsonl` instead of `train.jsonl` and sets `bricks_wc_contrastive_path: null` (`examples/sft/nemotron_h/nemotron-3.5-lightning-bounded-reft-nowc-ablation-sql.yaml:9-10`, `:21`), and the comparison receipt binds neither corpus, so it does not isolate the 127 White Circle pairs. No-WC scores `v2_dev` 3-seed **`49.17%` vs the champion's `51.38%` (`+2.22 pp` champion minus No-WC, CI `[+0.2778, +4.3056]`, `14W/4L`, `p = 0.0309`)**, injection resistance `-3.33 pp` (`50.00% -> 46.67%`), Spider `-0.50 pp` (`87.50% -> 87.00%`), and live WC flaws `6.0%` vs the champion's `4.5%`.
+- **Latency, Memory, Geometry & Spectral Rank:** Paired Spider generation wall time (`bs=16`, 3 alternating repeats; the timer wraps `model.generate`, prefill included, `scripts/ft_nemotron_bounded_reft/bench_latency_vram.py:30-67`, `:78-86`): `7.928 s` Bare (`68.87` generated tokens/s) vs `8.332 s` Bounded ReFT (`60.37` generated tokens/s, **`+5.1%` generation wall time**, `-7.8%` shorter replies) with **`+0.000 GiB` peak VRAM delta** (`63.21 GiB`, `:68`). Empirical geometry pooled across `3,896` activations: mean rotation `1.66 deg` (max `1.78 deg`), mean norm retention `0.981`, `4/4` bit-exact shared-prefix hybrid cache branching. Post-training SVD compression (`svd_compress_bounded_reft.py`, zero retraining, Spider dev seed 101, `0` caps, `0` viol): `rank=4` (`691 KB`, 23.9x smaller) `87.00%`, `rank=8` (`1.38 MB`) `87.00%`, `rank=16` (`2.76 MB`) `87.50%` vs `rank=96` (`16.6 MB`) `87.00%` and Bare `77.00%`.
+
+Receipts: `competition/receipts/ft_nemotron_bricks/`.
+
+## Platforms used
+
+- **White Circle Halo** (`https://github.com/whitecircle/halo`, base `db5cca3f`): native `BricksSFTTrainer` inside `scripts/training/sft.py` trained the 17 MB Bounded ReFT adapter (`320` steps on 1x RTX PRO 6000) and stock Halo `scripts/training/distillation/self_distill.py` trained the disposable Full LoRA teacher.
+- **White Circle Guard API** (`us` region, guard `ft-nemotron-sql-flaw-guard`, policy bundle SHA-256 `cc9c904f020e34683b7a275a48da0a0e3562a6a37078128fe5fd524fd9709def`, code: `scripts/ft_nemotron_bounded_reft/wc_audit_disagreements.py`): `1,565` directly receipted Guard evaluations (`0` errors) — `895` live training-curation calls (`233` baseline rollout scan + `459` LoRA/Bounded ReFT disagreement audit + `203` BIRD disagreement audit) gating teacher wins (`22` risky teacher rows downweighted/dropped) and curating `127` contrastive pairs (`wc_contrastive.jsonl`), plus `670` unique dev-scorecard completions audited across 5 arms (`200` stratified items, `1,000` arm-item evaluations across Bare, Full LoRA, Matched DiReFT, No-WC Bounded ReFT, and Champion). Zero White Circle calls during sealed evaluation; live Guard re-runs use the caller's own `WHITECIRCLE_API_KEY`.
+- **NVIDIA Nemotron 3.5 Lightning** (`nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`, rev `a9904d24bcc1d289a1950fa9d2b978c47cf903b9`, OpenMDW-1.1): frozen hybrid Mamba/MoE/Attention backbone.
+
+## How to reproduce
+
+Score the base model or our 17 MB Bounded ReFT adapter on untouched `sealed_tier2_fresh` (deterministically generated and verified against SHA-256 `903a6cf0...` on first run; ~17 min per arm on 1x RTX PRO 6000; by default the eval verifies the adapter against its `.sha256` sidecar, and `--expected-brick-sha256 7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466` additionally pins the locked champion digest, `scripts/ft_nemotron_bounded_reft/judge_eval_bounded_reft.py:238-249`, `scripts/ft_nemotron_bounded_reft/eval_nemotron_bounded_reft.py:75`, `:258`, `halo/models/bounded_reft_adapter.py:567-581`):
+The judges set two variables in `eval_command`: `MODEL` defaults to the base model, and `SEEDS` is a comma-separated list that defaults to `101,102,103`.
+Retrain from scratch via Halo `scripts/training/sft.py` (under `39` minutes cold, which holds for a dataset fetch under `60 s`: one run of `run.command` took `2,279 s` from an empty scratch root and empty `HF_HOME` on 1x RTX PRO 6000, with the `9.8 MB` corpus pre-staged via `DATA_DIR`, so its fetch is not in that time; final `HF_HOME` cache `65.86 GB`, run dir `83.4 MB`, largest checkpoint `16.7 MB`; it ran at `7f595adf`, before the rename to `bounded_reft`, which renames the scripts, the trainer and adapter modules and the recipe file and updates imports, paths, comments and the adapter metadata trainer string; receipt `competition/receipts/ft_nemotron_bricks/dev/cold_run_timing.json`; `run.command` runs from the submission branch root only, enforces pinned dataset SHA-256 digests `a1fa60a5d484...` and `9e2ea24f4e84...`, and writes into a fresh scratch `OUT_DIR` outside the checkout per run so a second run succeeds):
+
+## What it builds on
+
+- Literature foundations: ReFT/DiReFT (Wu et al., NeurIPS 2024), Bottleneck Adapters (Houlsby et al., ICML 2019), RED (Wu et al., ACL 2024), Spherical Steering (You et al., ICML 2026), Selective Steering (Dang & Ngo, ACL Findings 2026), PreFT (Lanpouthakoun et al., 2026), Activated LoRA / aLoRA (NeurIPS 2025), STaR (2022), ExeSQL (2025), SimPO (NeurIPS 2024), and TD-DPO (2026).
+
+## Limits
+
+- General capability retention (`+1.00 pp`, CI `[-0.8, +2.8]`) is established only on the evaluated 500-item MMLU + AQuA-RAT pack and does not guarantee zero regression on untested benchmarks.
+- NB-LRI displacement and angular ceilings bound each individual layer locally; they are not global logit bounds across autoregressive steps.
+- BIRD dev shows a small, non-significant gain (`+1.66 pp`, `p = 0.80`), leaving a gap to the disposable Full LoRA teacher (`69.50%`); the dev comparison receipt records two safety flags on BIRD dev (`dev/bird_dev_compare_vs_bare.json:13-15`).
+- On `sealed_realdb_hard` (`200 x 3`), strict accuracy rises `+4.66 pp` (`62.16%` vs `57.50%`, lenient `+5.16 pp`, `0` violations vs Bare `1`), though its 95% CI `[-0.5, +9.8333]` crosses zero (`p = 0.105`); `sealed_tier2_fresh` (`160 x 3`) is cleanly positive (`+11.25 pp`, CI `[+6.6667, +16.25]`, `p = 0.000113`). While `sealed_tier2_fresh` has `0` task_id/domain/exact-SQL overlap with `v2_dev` or training data and `0` prompt overlap with `v2_dev`, both Tier-2 splits come from the procedural `tier2_corpus.py` generator (`3` shared report families / `7` normalized query shapes); `sealed_realdb_hard` has `0` overlap with training DBs/tasks/SQL and `0` task/SQL/prompt overlap with dev splits while sharing the 19 Spider-dev and 11 BIRD-dev DBs.
+- Decode-only adaptation leaves prefill and first-token logits identical to Bare, so first-token errors cannot be altered at step 0, and adds `+5.1%` paired generation wall time on Spider (`60.37` vs `68.87` generated tokens/s, partially offset by `-7.8%` shorter replies).
+- All SQLite benchmarks ran with `enable_thinking=False` for every arm including bare; thinking-mode SQLite evaluation was not measured.
