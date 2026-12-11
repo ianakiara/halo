@@ -250,9 +250,7 @@ static int encode_bytelevel_piece(
         hbpe_cache_slot_t *slot = NULL;
         if (plen <= 8) {
             memcpy(&key_or_hash, piece, plen);
-            uint64_t h = (key_or_hash ^ ((uint64_t)plen << 56)) * 0x9e3779b97f4a7c15ULL;
-            h ^= h >> 32;
-            slot = &sc->slots[h & (HBPE_CACHE_SLOTS - 1)];
+            slot = &sc->slots[hbpe_short_cache_slot(key_or_hash, plen)];
             if (slot->gen == sc->gen && slot->key_len == plen && slot->key_or_hash == key_or_hash) {
                 return cache_emit_hit(sc, slot, out);
             }
@@ -353,9 +351,7 @@ static int encode_gemma_chunk(
         hbpe_cache_slot_t *slot = NULL;
         if (clen <= 8) {
             memcpy(&key_or_hash, chunk, clen);
-            uint64_t h = (key_or_hash ^ ((uint64_t)clen << 56)) * 0x9e3779b97f4a7c15ULL;
-            h ^= h >> 32;
-            slot = &sc->slots[h & (HBPE_CACHE_SLOTS - 1)];
+            slot = &sc->slots[hbpe_short_cache_slot(key_or_hash, clen)];
             if (slot->gen == sc->gen && slot->key_len == clen && slot->key_or_hash == key_or_hash) {
                 return cache_emit_hit(sc, slot, out);
             }
