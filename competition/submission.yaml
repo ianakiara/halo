@@ -28,6 +28,7 @@ run:
 result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
   unit: rows/s
+  seed: null
   repeats: 5
   baseline: 3007.4
   value: 84817.6
