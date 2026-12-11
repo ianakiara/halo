@@ -9,6 +9,150 @@ static size_t hbpe_next_pow2(size_t v) {
     return p;
 }
 
+static size_t hbpe_table_pow2(size_t count) {
+    if (count > (SIZE_MAX - 16U) / 2U) return 0;
+    return hbpe_next_pow2(count + (count >> 1) + 16U);
+}
+
+/* Decode a ByteLevel UTF-8 vocab token back to raw bytes.
+ * Writes up to 16 raw bytes into raw16 and always returns the full raw byte length in *out_rlen.
+ * Returns 0 if the string contains any byte sequence outside the 256-entry ByteLevel image. */
+static int hbpe_decode_bytelevel_raw(
+    const int16_t inv_cp[512], const uint8_t *s, size_t slen, uint8_t raw16[16], size_t *out_rlen
+) {
+    size_t i = 0;
+    size_t o = 0;
+    while (i < slen) {
+        uint8_t b0 = s[i];
+        uint32_t cp;
+        if (b0 < 0x80U) {
+            cp = b0;
+            i += 1;
+        } else if (b0 >= 0xC2U && b0 <= 0xC5U && i + 1 < slen && (s[i + 1] & 0xC0U) == 0x80U) {
+            cp = ((uint32_t)(b0 & 0x1FU) << 6) | (uint32_t)(s[i + 1] & 0x3FU);
+            i += 2;
+        } else {
+            return 0;
+        }
+        if (cp >= 512U || inv_cp[cp] < 0) return 0;
+        if (o < 16U) raw16[o] = (uint8_t)inv_cp[cp];
+        o++;
+    }
+    *out_rlen = o;
+    return 1;
+}
+
+static int hbpe_build_direct_vocab(hbpe_tokenizer_t *tok, const hbpe_parse_state_t *st) {
+    int16_t inv_cp[512];
+    for (int i = 0; i < 512; i++) inv_cp[i] = -1;
+    for (int b = 0; b < 256; b++) {
+        uint32_t cp;
+        if (tok->byte_level_len[b] == 1) {
+            cp = tok->byte_level_utf8[b][0];
+        } else {
+            cp = ((uint32_t)(tok->byte_level_utf8[b][0] & 0x1FU) << 6) |
+                 (uint32_t)(tok->byte_level_utf8[b][1] & 0x3FU);
+        }
+        inv_cp[cp] = (int16_t)b;
+    }
+
+    size_t n8 = 0;
+    size_t n16 = 0;
+    size_t max_raw = 0;
+    uint8_t raw16[16];
+    for (size_t i = 0; i < st->vocab_len; i++) {
+        const uint8_t *vs = (const uint8_t *)(tok->vocab_arena + st->vocab[i].off);
+        size_t rlen = 0;
+        if (!hbpe_decode_bytelevel_raw(inv_cp, vs, st->vocab[i].len, raw16, &rlen)) continue;
+        if (rlen > max_raw) max_raw = rlen;
+        if (rlen == 2U && ((raw16[0] | raw16[1]) < 0x80U)) continue;
+        if (rlen >= 2U && rlen <= 8U) n8++;
+        else if (rlen >= 9U && rlen <= 16U) n16++;
+    }
+
+    size_t cap8 = hbpe_table_pow2(n8);
+    size_t cap16 = hbpe_table_pow2(n16);
+    if (!cap8 || !cap16) return 0;
+    tok->ascii2_id = (int32_t *)hbpe_malloc(HBPE_ASCII2_SLOTS * sizeof(int32_t));
+    tok->direct8 = (hbpe_direct8_slot_t *)hbpe_calloc(cap8, sizeof(hbpe_direct8_slot_t));
+    tok->direct16 = (hbpe_direct16_slot_t *)hbpe_calloc(cap16, sizeof(hbpe_direct16_slot_t));
+    if (!tok->ascii2_id || !tok->direct8 || !tok->direct16) return 0;
+    for (size_t i = 0; i < HBPE_ASCII2_SLOTS; i++) tok->ascii2_id[i] = -1;
+    tok->direct8_mask = cap8 - 1U;
+    tok->direct8_shift = (uint8_t)(64U - hbpe_ctz64((uint64_t)cap8));
+    tok->direct16_mask = cap16 - 1U;
+    tok->direct16_shift = (uint8_t)(64U - hbpe_ctz64((uint64_t)cap16));
+    tok->max_raw_vocab_len = max_raw;
+
+    int no_dups = (tok->base_vocab_size == st->vocab_len) ? 1 : 0;
+    for (size_t i = 0; i < st->vocab_len; i++) {
+        const uint8_t *vs = (const uint8_t *)(tok->vocab_arena + st->vocab[i].off);
+        size_t rlen = 0;
+        if (!hbpe_decode_bytelevel_raw(inv_cp, vs, st->vocab[i].len, raw16, &rlen)) continue;
+        int32_t id = st->vocab[i].id;
+        if (rlen == 2U && ((raw16[0] | raw16[1]) < 0x80U)) {
+            tok->ascii2_id[((size_t)raw16[0] << 7) | raw16[1]] = id;
+        } else if (rlen >= 2U && rlen <= 8U) {
+            uint64_t key = hbpe_load_le_up_to_8(raw16, rlen, 16U);
+            uint8_t klen = (uint8_t)rlen;
+            size_t idx = (size_t)(hbpe_hash_direct8(key, klen) >> tok->direct8_shift);
+            for (;;) {
+                hbpe_direct8_slot_t *s = &tok->direct8[idx];
+                if (s->len == 0 || (s->len == klen && s->key == key)) {
+                    s->key = key;
+                    s->id = id;
+                    s->len = klen;
+                    break;
+                }
+                if (no_dups && id < s->id) {
+                    uint64_t tk = s->key;
+                    int32_t tid = s->id;
+                    uint8_t tlen = s->len;
+                    s->key = key;
+                    s->id = id;
+                    s->len = klen;
+                    key = tk;
+                    id = tid;
+                    klen = tlen;
+                }
+                idx = (idx + 1U) & tok->direct8_mask;
+            }
+        } else if (rlen >= 9U && rlen <= 16U) {
+            uint64_t lo = hbpe_load_le8(raw16);
+            uint64_t hi = hbpe_load_le_up_to_8(raw16 + 8, rlen - 8U, 8U);
+            uint8_t klen = (uint8_t)rlen;
+            size_t idx = (size_t)(hbpe_hash_direct16(lo, hi, klen) >> tok->direct16_shift);
+            for (;;) {
+                hbpe_direct16_slot_t *s = &tok->direct16[idx];
+                if (s->len == 0 || (s->len == klen && s->lo == lo && s->hi == hi)) {
+                    s->lo = lo;
+                    s->hi = hi;
+                    s->id = id;
+                    s->len = klen;
+                    break;
+                }
+                if (no_dups && id < s->id) {
+                    uint64_t tlo = s->lo;
+                    uint64_t thi = s->hi;
+                    int32_t tid = s->id;
+                    uint8_t tlen = s->len;
+                    s->lo = lo;
+                    s->hi = hi;
+                    s->id = id;
+                    s->len = klen;
+                    lo = tlo;
+                    hi = thi;
+                    id = tid;
+                    klen = tlen;
+                }
+                idx = (idx + 1U) & tok->direct16_mask;
+            }
+        }
+    }
+    tok->has_direct_vocab = 1U;
+    return 1;
+}
+
 static void hbpe_init_byte_level(hbpe_tokenizer_t *tok) {
     uint8_t is_direct[256];
     memset(is_direct, 0, sizeof(is_direct));
@@ -163,6 +307,9 @@ void hbpe_free_tokenizer(hbpe_tokenizer_t *tok) {
     free(tok->vocab_arena);
     free(tok->vocab_ht);
     free(tok->merges_ht);
+    free(tok->ascii2_id);
+    free(tok->direct8);
+    free(tok->direct16);
     free(tok->added_arena);
     free(tok->added_entries);
     free(tok->added_meta_arena);
@@ -240,7 +387,7 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
     tok->vocab_arena_size = st.vocab_buf.len;
     st.vocab_buf.buf = NULL;
 
-    size_t vcap = hbpe_next_pow2(st.vocab_len * 2 + 16);
+    size_t vcap = hbpe_table_pow2(st.vocab_len);
     if (!vcap) { hbpe_free_tokenizer(tok); hbpe_free_parse_state(&st); return NULL; }
     tok->vocab_ht = (hbpe_vocab_slot_t *)hbpe_malloc(vcap * sizeof(hbpe_vocab_slot_t));
     if (!tok->vocab_ht) { hbpe_free_tokenizer(tok); hbpe_free_parse_state(&st); return NULL; }
@@ -269,7 +416,10 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
     tok->base_vocab_size = base_vocab_count;
     tok->total_vocab_size = base_vocab_count;
 
-    size_t mcap = hbpe_next_pow2(st.merges_len * 2 + 16);
+    int want_direct = (tok->ignore_merges && tok->pretok != HBPE_PRETOK_GEMMA_SPACE) ? 1 : 0;
+    int direct_built = 0;
+
+    size_t mcap = hbpe_table_pow2(st.merges_len);
     if (!mcap) { hbpe_free_tokenizer(tok); hbpe_free_parse_state(&st); return NULL; }
     tok->merges_ht = (hbpe_merge_slot_t *)hbpe_malloc(mcap * sizeof(hbpe_merge_slot_t));
     if (!tok->merges_ht) { hbpe_free_tokenizer(tok); hbpe_free_parse_state(&st); return NULL; }
@@ -286,6 +436,7 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
         if (!resolved) { hbpe_free_tokenizer(tok); hbpe_free_parse_state(&st); return NULL; }
 
         merge_resolve_ctx_t mctx = {tok, &st, resolved, eff_threads, PTHREAD_MUTEX_INITIALIZER, 0};
+        int direct_ok = 1;
         if (eff_threads == 1) {
             merge_resolve_warg_t wa = {&mctx, 0};
             merge_resolve_worker(&wa);
@@ -309,6 +460,13 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
                 }
                 spawned++;
             }
+            /* Overlap direct-vocab table construction on the main thread with parallel merge resolution:
+             * merge_resolve_worker only reads vocab_ht/vocab_arena/st.merges, while hbpe_build_direct_vocab
+             * only reads vocab_arena/byte_level/st.vocab and writes disjoint direct-table fields. */
+            if (want_direct && spawned == eff_threads) {
+                direct_ok = hbpe_build_direct_vocab(tok, &st);
+                direct_built = 1;
+            }
             for (int t = 0; t < spawned; t++) pthread_join(threads[t], NULL);
             free(threads);
             free(wargs);
@@ -316,7 +474,7 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
         }
         pthread_mutex_destroy(&mctx.lock);
 
-        if (mctx.err) {
+        if (mctx.err || !direct_ok) {
             if (mctx.err == 1 && err_buf && err_cap > 0) {
                 snprintf(err_buf, err_cap, "merge rule references missing vocab token");
             }
@@ -341,6 +499,14 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
             }
         }
         free(resolved);
+    }
+
+    if (want_direct && !direct_built) {
+        if (!hbpe_build_direct_vocab(tok, &st)) {
+            hbpe_free_tokenizer(tok);
+            hbpe_free_parse_state(&st);
+            return NULL;
+        }
     }
 
     memset(tok->fast_flag, 0, sizeof(tok->fast_flag));
