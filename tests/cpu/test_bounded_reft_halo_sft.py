@@ -13,8 +13,8 @@ from halo.configs.script_arguments import ModelArguments
 from halo.configs.sft import SFTScriptArguments
 from halo.distributed.parallelism_config import ParallelismConfig
 from halo.entrypoints.data_setup import disable_trl_dataset_prep
-from halo.models import bricks_adapter
-from halo.trainers.bricks_sft import (
+from halo.models import bounded_reft_adapter as bricks_adapter
+from halo.trainers.bounded_reft_sft import (
     BricksEncodedDataset,
     BricksSFTTrainer,
     attach_bricks_to_policy,
@@ -22,7 +22,7 @@ from halo.trainers.bricks_sft import (
     encode_bricks_rows,
     reject_unsupported_bricks_sft_options,
 )
-from scripts.ft_nemotron_brick.train_nemotron_brick import build_tiny_nemotron_model, build_tiny_sql_rows
+from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import build_tiny_nemotron_model, build_tiny_sql_rows
 
 
 def test_sft_script_arguments_bricks_defaults_and_validation() -> None:
@@ -228,7 +228,7 @@ def test_bricks_sft_trainer_disk_space_budget_sizes_adapter_not_backbone(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """BricksSFTTrainer budgets compact BRICKS checkpoint bytes instead of the frozen 30B backbone."""
-    import halo.trainers.bricks_sft as bricks_sft_mod  # noqa: PLC0415
+    import halo.trainers.bounded_reft_sft as bricks_sft_mod  # noqa: PLC0415
 
     model, tokenizer = build_tiny_nemotron_model(num_layers=4, hidden_size=48, seed=23)
     attach_bricks_to_policy(model, layers=[1, 3], rank=8, scale_mode="l2_learned", scale_alpha=0.10)

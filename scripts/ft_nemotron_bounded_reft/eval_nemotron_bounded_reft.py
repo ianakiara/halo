@@ -15,8 +15,8 @@ from typing import Any
 
 import torch
 
-from scripts.ft_nemotron_brick import brick_nemotron
-from scripts.ft_nemotron_brick.train_nemotron_brick import (
+from scripts.ft_nemotron_bounded_reft import bounded_reft_nemotron as brick_nemotron
+from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import (
     DEFAULT_MODEL,
     DEFAULT_REVISION,
     DEFAULT_SEED,

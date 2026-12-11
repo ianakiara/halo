@@ -22,9 +22,9 @@ from typing import Any
 
 import torch
 
-from halo.models import bricks_adapter
-from scripts.ft_nemotron_brick.eval_nemotron_brick import attach_and_verify_brick
-from scripts.ft_nemotron_brick.train_nemotron_brick import DEFAULT_MODEL, DEFAULT_REVISION, write_json
+from halo.models import bounded_reft_adapter as bricks_adapter
+from scripts.ft_nemotron_bounded_reft.eval_nemotron_bounded_reft import attach_and_verify_brick
+from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import DEFAULT_MODEL, DEFAULT_REVISION, write_json
 from scripts.ft_nemotron_sql.eval_nemotron_sql import ModelSource, load_model_and_tokenizer
 
 

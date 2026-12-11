@@ -13,7 +13,7 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from halo.models import bricks_adapter
+from halo.models import bounded_reft_adapter as bricks_adapter
 from halo.models.families.nemotron_h import apply_nemotron_h_patches
 
 

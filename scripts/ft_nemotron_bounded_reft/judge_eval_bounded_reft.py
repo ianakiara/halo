@@ -25,8 +25,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from scripts.ft_nemotron_brick import eval_nemotron_brick
-from scripts.ft_nemotron_brick.train_nemotron_brick import DEFAULT_MODEL, DEFAULT_REVISION
+from scripts.ft_nemotron_bounded_reft import eval_nemotron_bounded_reft as eval_nemotron_brick
+from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import DEFAULT_MODEL, DEFAULT_REVISION
 from scripts.ft_nemotron_sql.eval_nemotron_sql import ModelSource
 from scripts.ft_nemotron_sql_v3 import eval_v3_realdb
 

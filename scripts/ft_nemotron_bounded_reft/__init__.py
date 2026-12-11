@@ -1,18 +1,13 @@
-"""Thin compatibility re-export of canonical `halo.models.bricks_adapter`."""
+"""BRICKS anti-catastrophic-forgetting adapters for Nemotron-3.5-Lightning."""
 
-from __future__ import annotations
-
-from halo.models.bricks_adapter import (
+from halo.models.bounded_reft_adapter import (
     CHECKPOINT_FORMAT,
     DEFAULT_LAYERS,
     DEFAULT_RANK,
     DEFAULT_SCALE_ALPHA,
     DEFAULT_SCALE_MODE,
-    MAX_SCALE_ALPHA,
     SCALE_MODES,
     Brick,
-    _extract_cache,
-    _extract_hidden,
     attach,
     detach,
     file_sha256,
@@ -37,10 +32,7 @@ __all__ = [
     "DEFAULT_RANK",
     "DEFAULT_SCALE_ALPHA",
     "DEFAULT_SCALE_MODE",
-    "MAX_SCALE_ALPHA",
     "SCALE_MODES",
-    "_extract_cache",
-    "_extract_hidden",
     "attach",
     "detach",
     "file_sha256",

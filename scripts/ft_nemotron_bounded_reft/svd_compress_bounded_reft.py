@@ -11,7 +11,7 @@ import torch
 from safetensors import safe_open
 from safetensors.torch import save_file
 
-from halo.models.bricks_adapter import (
+from halo.models.bounded_reft_adapter import (
     CHECKPOINT_FORMAT,
     DEFAULT_SCALE_ALPHA,
     DEFAULT_SCALE_MODE,

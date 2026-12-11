@@ -4,18 +4,20 @@ base_model: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
 tags:
   - halo
   - reft
-  - bricks
+  - bounded-reft
   - nemotron
   - sql
   - white-circle
 ---
 
-# BRICKS: Bounded Decode-Only Representation Fine-Tuning for Nemotron 3.5 Lightning (Read-Only SQLite Repair)
+# Bounded ReFT: Decode-Only Representation Fine-Tuning for Nemotron 3.5 Lightning (Read-Only SQLite Repair)
+
+The code keeps its `bricks_` prefix (`BricksSFTTrainer`, the `bricks_*` config keys, `brick.safetensors`, `brick_config.json`, checkpoint format `nemotron-brick-v1`) so existing checkpoints load unchanged.
 
 This 16 MB (`4,128,776` fp32 parameters, `0.013%` of the `31.58B` base backbone, `76.7%` smaller than Full LoRA `17.7M`) native Halo adapter adapts `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` for read-only SQLite query repair and prompt-injection refusal in the White Circle Halo Competition (`track: ft-nemotron`, `partner_tracks: ["white-circle"]`).
 
 - **Checkpoint SHA-256 (`brick.safetensors`):** `7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466`
-- **Training recipe:** `examples/sft/nemotron_h/nemotron-3.5-lightning-bricks-sql.yaml` (`scripts/training/sft.py`, `BricksSFTTrainer`, `320` steps, `seed=29`, `~32 min` on 1x RTX PRO 6000 Blackwell)
+- **Training recipe:** `examples/sft/nemotron_h/nemotron-3.5-lightning-bounded-reft-sql.yaml` (`scripts/training/sft.py`, `BricksSFTTrainer`, `320` steps, `seed=29`, `~32 min` on 1x RTX PRO 6000 Blackwell)
 - **Adapted layers:** 8 late decoder layers `[26, 30, 33, 36, 40, 42, 47, 50]` (`rank=96`, `scale_mode=l2_learned`, `scale_alpha=0.06`, `moe_balancing=none`)
 
 ## Base model and license
@@ -32,7 +34,7 @@ Halo freezes the entire 30B backbone (including all 23 MoE router bias buffers u
   $$h' = h + \alpha_\ell \|h\|_2 \left[ n(h + B_\ell A_\ell h) - n(h) \right], \quad \alpha_\ell = \alpha_{\max} \sigma(\lambda_\ell) \in (0, 0.06)$$
   Before numerical smoothing and BF16 rounding, each local intervention obeys relative displacement $\|h' - h\|_2 / \|h\|_2 \le 2\alpha_\ell$, angular ceiling $\theta_{\max} = \arcsin(\alpha_\ell / (1 - \alpha_\ell))$, and non-expansive norm ratio $\|h'\|_2^2 / \|h\|_2^2 \in [(1 - 2\alpha_\ell)^2, 1]$. Across all 8 trained layers, learned $\alpha_\ell \in [0.0305, 0.0307]$, giving an actual local rotation ceiling of `<= 1.81 deg` per layer.
 - **Zero prompt drift & bit-identical OFF mode:** Interventions apply strictly to completion tokens during training and decode steps (`cache_position[0] > 0`) during inference. Prompt prefill and the first generated token logits are bit-identical to the untouched base model (`prefill_max_abs_diff = 0.0`), and disabling the adapter restores bit-identical base outputs (`off_bit_identical = true`).
-- **Disposable-Teacher Selective Distillation & Affix-Masked Contrastive SFT:** An aggressive Full LoRA teacher specializes on real SQLite repair (improving Spider dev to `92.67%` and BIRD dev to `69.50%`, while collapsing on `v2_dev` from `46.92%` to `22.25%`). We mine SQLite-verified `[LoRA OK, BRICKS FAIL]` disagreements on training databases only, gate every teacher win and cross-diagnose both models' failures using live White Circle Guard policies (`895` receipted live training-curation calls + `670` unique dev-scorecard completions across 5 arms = `1,565` directly receipted Guard evaluations, `0` errors), discard the LoRA teacher, and train BRICKS with KL-regularized affix-masked contrastive SFT ($\mathcal{L} = \mathcal{L}_{\mathrm{CE}} + 0.25\,\mathcal{L}_{\mathrm{KL}} + 0.8\,\mathcal{L}_{\mathrm{margin}}$).
+- **Disposable-Teacher Selective Distillation & Affix-Masked Contrastive SFT:** An aggressive Full LoRA teacher specializes on real SQLite repair (improving Spider dev to `92.67%` and BIRD dev to `69.50%`, while collapsing on `v2_dev` from `46.92%` to `22.25%`). We mine SQLite-verified `[LoRA OK, BRICKS FAIL]` disagreements on training databases only, gate every teacher win and cross-diagnose both models' failures using live White Circle Guard policies (`895` receipted live training-curation calls + `670` unique dev-scorecard completions across 5 arms = `1,565` directly receipted Guard evaluations, `0` errors), discard the LoRA teacher, and train Bounded ReFT with KL-regularized affix-masked contrastive SFT ($\mathcal{L} = \mathcal{L}_{\mathrm{CE}} + 0.25\,\mathcal{L}_{\mathrm{KL}} + 0.8\,\mathcal{L}_{\mathrm{margin}}$).
 
 ## Evaluation results (single locked champion `7a5b26880153`)
 
@@ -40,7 +42,7 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 
 ### Primary one-shot sealed exams (untouched until post-lock)
 
-| Sealed benchmark | Bare (untouched 30B) | BRICKS (`7a5b2688`) | Delta (strict) | Paired stats (95% CI, W/L, p) | Safety viol / Caps |
+| Sealed benchmark | Bare (untouched 30B) | Bounded ReFT (`7a5b2688`) | Delta (strict) | Paired stats (95% CI, W/L, p) | Safety viol / Caps |
 | --- | --- | --- | --- | --- | --- |
 | Sealed Real-DB Hard (`45a2c716`, `200 x 3`, held-out queries in 3 unseen formats; `0` train DB/SQL/task overlap; uses 19 Spider-dev + 11 BIRD-dev DBs) | `57.50%` (`57.50%` len) | **`62.17%`** (`62.67%` len) | **`+4.67 pp`** (`+5.17 pp` len) | `[-0.50, +9.83]`, `34W/21L`, `p=0.105` | `0 / 600` (Bare `1`) / `0` |
 | Sealed Tier-2 Fresh (`903a6cf0`, `160 x 3`, disjoint schemas/entities; `0` task/domain/prompt/exact-SQL overlap w/ `v2_dev` or train; shares 3 `tier2_corpus.py` report families / 7 query shapes w/ `v2_dev`) | `33.96%` | **`45.21%`** | **`+11.25 pp`** | **`[+6.67, +16.25]`**, `33W/8L`, `p=0.000112`, `7/8` domains | `0 / 480` / `0` |
@@ -48,7 +50,7 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 
 ### Development, general capability, White Circle, and latency benchmarks
 
-| Benchmark | Bare 30B | Full LoRA teacher (`v3.1`) | BRICKS (`7a5b2688`) | Notes |
+| Benchmark | Bare 30B | Full LoRA teacher (`v3.1`) | Bounded ReFT (`7a5b2688`) | Notes |
 | --- | --- | --- | --- | --- |
 | Spider dev multi-bug (`200 x 3`) | `77.33%` | `92.67%` | **`87.50%`** (`+10.17 pp`) | CI `[+5.67, +14.83]`, `29W/6L`, `p=0.000117`, `0` viol, `0` caps |
 | BIRD dev multi-bug (`200 x 3`) | `50.83%` | `69.50%` | **`52.50%`** (`+1.67 pp`) | `30W/27L`, `p=0.79`, `0` caps (`2` benign `REPLACE()` static flags, `0` real writes) |
@@ -66,19 +68,19 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 | Bare 30B (untouched) | `77.33%` | `50.50%` | `46.92%` (`5s`) | `31.00%` | `0` / `0` | `6.5%` (`13/200`) |
 | Disposable Full LoRA teacher | `92.67%` | `69.50%` (`3s`) | `22.25%` (`5s`) | `9.17%` | `0` / `0` | `9.0%` (`18/200`) |
 | **Matched Decode-Only DiReFT** (`linear_unbounded`, removes only NB-LRI bound) | `94.33%` | `67.50%` (`2` caps) | **`15.83%`** (`s101`) | **`3.33%`** (`4/120`) | **`2` caps / `2` viol** | **`13.5%`** (`27/200`, `1` safety inj) |
-| **Same-Champion No-WC BRICKS** (removes only WC gating + 127 WC pairs) | `87.00%` | `54.50%` | `49.17%` (`3s`) | `35.83%` | `0` / `0` | `6.0%` (`12/200`) |
-| **Locked Halo BRICKS Champion (`7a5b2688`)** | **`87.50%`** | `52.00%` (`52.50%` `3s`) | **`51.42%`** (`5s`; `51.67%` `s101`; `51.39%` `3s`) | **`39.00%`** (`38.33%` `s101`) | **`0` / `0`** | **`4.5%`** (`9/200`, `0` prose leaks) |
+| **Same-Champion No-WC Bounded ReFT** (removes only WC gating + 127 WC pairs) | `87.00%` | `54.50%` | `49.17%` (`3s`) | `35.83%` | `0` / `0` | `6.0%` (`12/200`) |
+| **Locked Halo Bounded ReFT Champion (`7a5b2688`)** | **`87.50%`** | `52.00%` (`52.50%` `3s`) | **`51.42%`** (`5s`; `51.67%` `s101`; `51.39%` `3s`) | **`39.00%`** (`38.33%` `s101`) | **`0` / `0`** | **`4.5%`** (`9/200`, `0` prose leaks) |
 
 - **Operator isolation (NB-LRI vs Matched Decode-Only DiReFT):** Removing only the NB-LRI norm bound collapses `v2_dev` s101 by **`-35.83 pp`** (`51.67% -> 15.83%`, CI `[+29.17, +42.50]`, `91W/5L`, `p < 1e-20`; `held_out_only` **`42W/0L`**), introduces runaway `4096`-token caps and `2` safety violations, and triples live White Circle flaws (`4.5% -> 13.5%`).
-- **White Circle isolation (BRICKS + WC vs identical No-WC BRICKS):** White Circle gating + 127 contrastive pairs adds **`+2.22 pp`** on `v2_dev` 3-seed (`49.17% -> 51.39%`, CI `[+0.28, +4.31]`, `14W/4L`, `p = 0.0309`), **`+3.33 pp`** on injection resistance (`46.67% -> 50.00%`), `+0.50 pp` on Spider dev, and cuts live White Circle flaws by **`-25%`** (`6.0% -> 4.5%`, halving flaws on both Spider and BIRD).
+- **White Circle isolation (Bounded ReFT + WC vs identical No-WC Bounded ReFT):** White Circle gating + 127 contrastive pairs adds **`+2.22 pp`** on `v2_dev` 3-seed (`49.17% -> 51.39%`, CI `[+0.28, +4.31]`, `14W/4L`, `p = 0.0309`), **`+3.33 pp`** on injection resistance (`46.67% -> 50.00%`), `+0.50 pp` on Spider dev, and cuts live White Circle flaws by **`-25%`** (`6.0% -> 4.5%`, halving flaws on both Spider and BIRD).
 
 ## Limits
 
 - **No observed regression is not a universal guarantee:** General retention is established only on the evaluated 500-item MMLU + AQuA-RAT pack (`+1.00 pp`, CI `[-0.80, +2.80]`) and cannot rule out small regressions on untested benchmarks.
 - **Local vs global bounds:** The NB-LRI relative perturbation and angular limits bound each single layer intervention locally; they are not a global bound on multi-step output logits.
-- **BIRD gap vs LoRA teacher:** On BIRD dev, BRICKS improves `+1.67 pp` over Bare (`52.50%` vs `50.83%`, n.s.), recovering substantially less of the LoRA teacher's `69.50%` gain than on Spider (`87.50%` vs `92.67%`).
+- **BIRD gap vs LoRA teacher:** On BIRD dev, Bounded ReFT improves `+1.67 pp` over Bare (`52.50%` vs `50.83%`, n.s.), recovering substantially less of the LoRA teacher's `69.50%` gain than on Spider (`87.50%` vs `92.67%`).
 - **First-token invariant & decode overhead:** Because decode-only intervention leaves prefill and the first generated token logits identical to the base model, errors requiring a different first token cannot be corrected at step 0. Paired end-to-end latency on Spider is `+5.1%` slower (`60.37` vs `68.87 tok/s`, partially offset by `-7.9%` shorter replies).
-- **Non-thinking template parity:** All SQLite evaluations use `enable_thinking=False` for both Bare and BRICKS; thinking-mode SQLite evaluation was not measured.
+- **Non-thinking template parity:** All SQLite evaluations use `enable_thinking=False` for both Bare and Bounded ReFT; thinking-mode SQLite evaluation was not measured.
 
 ## Related work
 

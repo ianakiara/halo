@@ -22,9 +22,9 @@ from typing import Any
 
 import torch
 
-from scripts.ft_nemotron_brick import brick_nemotron
-from scripts.ft_nemotron_brick.eval_nemotron_brick import _import_v2_eval_module
-from scripts.ft_nemotron_brick.train_nemotron_brick import DEFAULT_MODEL, DEFAULT_REVISION, write_json
+from scripts.ft_nemotron_bounded_reft import bounded_reft_nemotron as brick_nemotron
+from scripts.ft_nemotron_bounded_reft.eval_nemotron_bounded_reft import _import_v2_eval_module
+from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import DEFAULT_MODEL, DEFAULT_REVISION, write_json
 from scripts.ft_nemotron_sql.eval_nemotron_sql import ModelSource
 from scripts.ft_nemotron_sql_v3 import eval_v3_realdb
 

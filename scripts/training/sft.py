@@ -79,7 +79,7 @@ from halo.models.attention.tree import (
 from halo.runtime.collectives import barrier
 from halo.runtime.consensus import agree_probe_across_ranks
 from halo.runtime.ranks import is_global_main_process
-from halo.trainers.bricks_sft import (
+from halo.trainers.bounded_reft_sft import (
     BricksEncodedDataset,
     BricksSFTTrainer,
     attach_bricks_to_policy,

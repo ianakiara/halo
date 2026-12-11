@@ -14,7 +14,7 @@ from torch.utils.data import Dataset
 from transformers.trainer_utils import SaveStrategy, sort_checkpoints
 
 from halo.hardware import free_disk_bytes
-from halo.models import bricks_adapter
+from halo.models import bounded_reft_adapter as bricks_adapter
 from halo.runtime.consensus import reject_across_ranks
 from halo.runtime.ranks import is_global_main_process
 from halo.trainers.sft import DistributedSFTTrainer
@@ -402,7 +402,7 @@ class BricksSFTTrainer(DistributedSFTTrainer):
             unwrapped,
             save_dir / "brick.safetensors",
             metadata={
-                "trainer": "halo.trainers.bricks_sft.BricksSFTTrainer",
+                "trainer": "halo.trainers.bounded_reft_sft.BricksSFTTrainer",
                 "global_step": int(self.state.global_step),
                 "base_lora": self.bricks_base_lora or "",
             },
@@ -411,7 +411,7 @@ class BricksSFTTrainer(DistributedSFTTrainer):
         learned_alphas = {idx_s: round(b.effective_alpha(), 6) for idx_s, b in mount.bricks.items()}
         config_payload = {
             "format": bricks_adapter.CHECKPOINT_FORMAT,
-            "trainer": "halo.trainers.bricks_sft.BricksSFTTrainer",
+            "trainer": "halo.trainers.bounded_reft_sft.BricksSFTTrainer",
             "global_step": int(self.state.global_step),
             "sha256": sha,
             "layers": list(mount.layers),

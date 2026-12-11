@@ -18,9 +18,20 @@ from safetensors.torch import save_file
 from torch import nn
 from torch.utils.checkpoint import checkpoint
 
-from scripts.ft_nemotron_brick import brick_nemotron, eval_nemotron_brick, judge_eval_brick, wc_audit_disagreements
-from scripts.ft_nemotron_brick.probe_decode_only_lora import DecodeOnlyLoRAGate, verify_decode_only_lora
-from scripts.ft_nemotron_brick.train_nemotron_brick import (
+from scripts.ft_nemotron_bounded_reft import (
+    bounded_reft_nemotron as brick_nemotron,
+)
+from scripts.ft_nemotron_bounded_reft import (
+    eval_nemotron_bounded_reft as eval_nemotron_brick,
+)
+from scripts.ft_nemotron_bounded_reft import (
+    judge_eval_bounded_reft as judge_eval_brick,
+)
+from scripts.ft_nemotron_bounded_reft import (
+    wc_audit_disagreements,
+)
+from scripts.ft_nemotron_bounded_reft.probe_decode_only_lora import DecodeOnlyLoRAGate, verify_decode_only_lora
+from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import (
     build_tiny_nemotron_model,
     build_tiny_sql_rows,
     compute_example_losses,
@@ -518,7 +529,7 @@ def test_svd_compress_brick_matches_dense_rank_k_and_roundtrips(tmp_path: Path) 
     checkpoint, _ = brick_nemotron.save_brick(model, tmp_path / "brick.safetensors")
     compressed = tmp_path / "compressed" / "brick.safetensors"
     _run_module(
-        "scripts.ft_nemotron_brick.svd_compress_brick",
+        "scripts.ft_nemotron_bounded_reft.svd_compress_bounded_reft",
         ["--in-brick", str(checkpoint), "--rank", str(target_rank), "--out-brick", str(compressed), "--verify-sha256"],
         tmp_path / "svd.log",
     )
@@ -543,7 +554,7 @@ def test_svd_compress_brick_matches_dense_rank_k_and_roundtrips(tmp_path: Path) 
 def test_end_to_end_tiny_train_and_eval_smoke(tmp_path: Path) -> None:
     train_dir = tmp_path / "tiny_train"
     train_out = _run_module(
-        "scripts.ft_nemotron_brick.train_nemotron_brick",
+        "scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft",
         [
             "--tiny",
             "--steps",
@@ -586,7 +597,7 @@ def test_end_to_end_tiny_train_and_eval_smoke(tmp_path: Path) -> None:
     eval_receipt = tmp_path / "tiny_eval" / "receipt.json"
     eval_rollouts = tmp_path / "tiny_eval" / "rollouts.jsonl"
     _run_module(
-        "scripts.ft_nemotron_brick.eval_nemotron_brick",
+        "scripts.ft_nemotron_bounded_reft.eval_nemotron_bounded_reft",
         [
             "--tiny",
             "--brick",
@@ -1097,7 +1108,7 @@ def test_wc_audit_disagreements_fails_closed_before_writing_final_artifacts(
 
 
 def test_bricks_reproduce_sh_runs_twice_with_unique_output_dirs(tmp_path: Path) -> None:
-    """Running scripts/ft_nemotron_brick/reproduce.sh twice writes distinct output_dirs so run 2 never collides."""
+    """Running scripts/ft_nemotron_bounded_reft/reproduce.sh twice writes distinct output_dirs so run 2 never collides."""
     ruamel_yaml = pytest.importorskip("ruamel.yaml")
 
     data_dir = tmp_path / "data"
@@ -1139,7 +1150,7 @@ exec "{sys.executable}" "$@"
 
     bash = shutil.which("bash")
     assert bash is not None
-    script = REPO_ROOT / "scripts" / "ft_nemotron_brick" / "reproduce.sh"
+    script = REPO_ROOT / "scripts" / "ft_nemotron_bounded_reft" / "reproduce.sh"
     base_env = {
         "PATH": os.pathsep.join((str(bin_dir), "/usr/bin", "/bin")),
         "DATA_DIR": str(data_dir),
@@ -1173,7 +1184,7 @@ exec "{sys.executable}" "$@"
         assert records[0]["dataset"] == [str(data_dir / "train.jsonl")]
         assert records[0]["wc"] == str(data_dir / "wc_contrastive.jsonl")
         assert ruamel_yaml.YAML(typ="safe").load(
-            REPO_ROOT / "examples/sft/nemotron_h/nemotron-3.5-lightning-bricks-sql.yaml"
+            REPO_ROOT / "examples/sft/nemotron_h/nemotron-3.5-lightning-bounded-reft-sql.yaml"
         )
 
         # Pinned SHA-256 verification must fail closed when a local dataset file does not match.

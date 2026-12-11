@@ -31,9 +31,13 @@ from typing import Any
 
 import torch
 
-from scripts.ft_nemotron_brick.eval_nemotron_brick import attach_and_verify_brick
-from scripts.ft_nemotron_brick.synthesize_full_analytical_train import _assert_zero_leak, _load_eval_seal
-from scripts.ft_nemotron_brick.train_nemotron_brick import DEFAULT_MODEL, DEFAULT_REVISION, wrap_sql_reply
+from scripts.ft_nemotron_bounded_reft.eval_nemotron_bounded_reft import attach_and_verify_brick
+from scripts.ft_nemotron_bounded_reft.synthesize_full_analytical_train import _assert_zero_leak, _load_eval_seal
+from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import (
+    DEFAULT_MODEL,
+    DEFAULT_REVISION,
+    wrap_sql_reply,
+)
 from scripts.ft_nemotron_sql.eval_nemotron_sql import (
     ModelSource,
     audit_chat_template_parity,

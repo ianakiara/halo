@@ -925,8 +925,8 @@ def test_eval_command_takes_the_seeds_and_the_model_from_the_environment(tmp_pat
         return (tmp_path / "argv.log").read_text(encoding="utf-8").splitlines()
 
     module = (
-        ["-m", "scripts.ft_nemotron_brick.judge_eval_brick"]
-        if "scripts.ft_nemotron_brick.judge_eval_brick" in eval_command
+        ["-m", "scripts.ft_nemotron_bounded_reft.judge_eval_bounded_reft"]
+        if "scripts.ft_nemotron_bounded_reft.judge_eval_bounded_reft" in eval_command
         else ["-m", "scripts.ft_nemotron_sql.judge_eval"]
     )
     default_seeds = ",".join(str(s) for s in judge_eval.JUDGE_SEEDS)  # what judge_eval used when no --seeds was passed
@@ -953,9 +953,9 @@ def test_run_command_is_one_reproduce_script_with_the_former_steps() -> None:
     yaml = pytest.importorskip("yaml")
     run = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"]
     run_command, config = run["command"], run["config"]
-    if "scripts/ft_nemotron_brick/reproduce.sh" in run_command:
+    if "scripts/ft_nemotron_bounded_reft/reproduce.sh" in run_command:
         assert run_command == BRICK_RUN_COMMAND
-        script = REPO_ROOT / "scripts/ft_nemotron_brick/reproduce.sh"
+        script = REPO_ROOT / "scripts/ft_nemotron_bounded_reft/reproduce.sh"
         assert script.is_file()
         assert (REPO_ROOT / config).is_file()
         brick_text = script.read_text(encoding="utf-8")
@@ -1017,8 +1017,8 @@ def test_reproduce_script_runs_the_steps_in_order_and_stops_at_the_first_failure
 # or not the checkout root) it exits 1 and says so.
 REFUSAL_LINE = "run.command must run from the submission branch: scripts/ft_nemotron_sql/reproduce.sh not found (run from the checkout root)"
 RUN_COMMAND = f"if [ -f scripts/ft_nemotron_sql/reproduce.sh ]; then bash scripts/ft_nemotron_sql/reproduce.sh; else echo '{REFUSAL_LINE}' >&2; exit 1; fi"
-BRICK_REFUSAL_LINE = "run.command must run from the submission branch: scripts/ft_nemotron_brick/reproduce.sh not found (run from the checkout root)"
-BRICK_RUN_COMMAND = f"if [ -f scripts/ft_nemotron_brick/reproduce.sh ]; then bash scripts/ft_nemotron_brick/reproduce.sh; else echo '{BRICK_REFUSAL_LINE}' >&2; exit 1; fi"
+BRICK_REFUSAL_LINE = "run.command must run from the submission branch: scripts/ft_nemotron_bounded_reft/reproduce.sh not found (run from the checkout root)"
+BRICK_RUN_COMMAND = f"if [ -f scripts/ft_nemotron_bounded_reft/reproduce.sh ]; then bash scripts/ft_nemotron_bounded_reft/reproduce.sh; else echo '{BRICK_REFUSAL_LINE}' >&2; exit 1; fi"
 
 
 def test_run_command_runs_the_script_and_refuses_without_it(tmp_path: Path) -> None:
@@ -1026,11 +1026,13 @@ def test_run_command_runs_the_script_and_refuses_without_it(tmp_path: Path) -> N
     run_command = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"][
         "command"
     ]
-    is_brick = "scripts/ft_nemotron_brick/reproduce.sh" in run_command
+    is_brick = "scripts/ft_nemotron_bounded_reft/reproduce.sh" in run_command
     expected_cmd = BRICK_RUN_COMMAND if is_brick else RUN_COMMAND
     refusal_line = BRICK_REFUSAL_LINE if is_brick else REFUSAL_LINE
-    script_rel = "scripts/ft_nemotron_brick/reproduce.sh" if is_brick else "scripts/ft_nemotron_sql/reproduce.sh"
-    script_dir_rel = "scripts/ft_nemotron_brick" if is_brick else "scripts/ft_nemotron_sql"
+    script_rel = (
+        "scripts/ft_nemotron_bounded_reft/reproduce.sh" if is_brick else "scripts/ft_nemotron_sql/reproduce.sh"
+    )
+    script_dir_rel = "scripts/ft_nemotron_bounded_reft" if is_brick else "scripts/ft_nemotron_sql"
     assert run_command == expected_cmd
     bash = shutil.which("bash")
     assert bash

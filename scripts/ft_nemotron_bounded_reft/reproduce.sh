@@ -89,7 +89,7 @@ else:
 
 # Halo's YAML-mode CLI cannot override the str | list[str] dataset field.
 yaml = YAML(typ="safe")
-recipe = Path("examples/sft/nemotron_h/nemotron-3.5-lightning-bricks-sql.yaml")
+recipe = Path("examples/sft/nemotron_h/nemotron-3.5-lightning-bounded-reft-sql.yaml")
 config = yaml.load(recipe)
 config["dataset"] = [str(active_dir / train_name)]
 config["bricks_wc_contrastive_path"] = str(active_dir / wc_name)
