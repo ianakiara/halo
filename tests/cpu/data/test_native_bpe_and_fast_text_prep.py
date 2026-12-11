@@ -572,5 +572,219 @@ def test_native_c99_compiles_with_werror_in_tests_and_omits_werror_at_runtime(
     assert all("-Werror" not in cmd for cmd in seen_cmds)
 
 
+def test_short_piece_cache_slot_separates_shared_6byte_prefixes(tmp_path: Path) -> None:
+    compiler = native_bpe._find_c_compiler()
+    if compiler is None:
+        pytest.skip("no C compiler available")
+    src = tmp_path / "check_slot.c"
+    exe = tmp_path / "check_slot"
+    src.write_text(
+        '#include "hbpe_common.h"\n'
+        "static uint64_t pack_key(const char *s, size_t len) {\n"
+        "    uint64_t k = 0;\n"
+        "    memcpy(&k, s, len);\n"
+        "    return k;\n"
+        "}\n"
+        "int main(void) {\n"
+        "    const char *pairs[][2] = {\n"
+        '        {" model", " models"}, {" model", " modeled"}, {" system", " systems"},\n'
+        '        {" number", " numbers"}, {" kernel", " kernels"}, {" thread", " threads"},\n'
+        '        {" worker", " workers"}, {" tensor", " tensors"}, {" memory", " memory."},\n'
+        '        {" layer", " layers"}, {" token", " tokens"}, {" value", " values"},\n'
+        '        {" cache", " caches"}, {" block", " blocks"}, {" shard", " shards"},\n'
+        '        {" batch", " batches"},\n'
+        "    };\n"
+        "    int n = (int)(sizeof(pairs) / sizeof(pairs[0]));\n"
+        "    for (int i = 0; i < n; i++) {\n"
+        "        size_t l0 = strlen(pairs[i][0]), l1 = strlen(pairs[i][1]);\n"
+        "        uint32_t s0 = hbpe_short_cache_slot(pack_key(pairs[i][0], l0), l0);\n"
+        "        uint32_t s1 = hbpe_short_cache_slot(pack_key(pairs[i][1], l1), l1);\n"
+        "        if (s0 >= HBPE_CACHE_SLOTS || s1 >= HBPE_CACHE_SLOTS) return 2;\n"
+        "        if (s0 == s1) return 1;\n"
+        "    }\n"
+        "    /* Fixed-length 7-byte pairs differing only in byte 7. */\n"
+        "    const char *b7_pairs[][2] = {\n"
+        '        {"abcdefA", "abcdefB"}, {" modelA", " modelB"},\n'
+        '        {" systeA", " systeB"}, {" kerneA", " kerneB"},\n'
+        "    };\n"
+        "    for (int i = 0; i < (int)(sizeof(b7_pairs) / sizeof(b7_pairs[0])); i++) {\n"
+        "        uint32_t s0 = hbpe_short_cache_slot(pack_key(b7_pairs[i][0], 7), 7);\n"
+        "        uint32_t s1 = hbpe_short_cache_slot(pack_key(b7_pairs[i][1], 7), 7);\n"
+        "        if (s0 >= HBPE_CACHE_SLOTS || s1 >= HBPE_CACHE_SLOTS || s0 == s1) return 3;\n"
+        "    }\n"
+        "    /* Fixed-length 8-byte pairs differing only in byte 8. */\n"
+        "    const char *b8_pairs[][2] = {\n"
+        '        {"abcdefgA", "abcdefgB"}, {" modelsA", " modelsB"},\n'
+        '        {" systemA", " systemB"}, {" kernelA", " kernelB"},\n'
+        "    };\n"
+        "    for (int i = 0; i < (int)(sizeof(b8_pairs) / sizeof(b8_pairs[0])); i++) {\n"
+        "        uint32_t s0 = hbpe_short_cache_slot(pack_key(b8_pairs[i][0], 8), 8);\n"
+        "        uint32_t s1 = hbpe_short_cache_slot(pack_key(b8_pairs[i][1], 8), 8);\n"
+        "        if (s0 >= HBPE_CACHE_SLOTS || s1 >= HBPE_CACHE_SLOTS || s0 == s1) return 4;\n"
+        "    }\n"
+        "    /* Identical raw key with distinct lengths 6, 7, 8 must map to distinct slots. */\n"
+        '    uint64_t same_key = pack_key("abcdef", 6);\n'
+        "    uint32_t sl6 = hbpe_short_cache_slot(same_key, 6);\n"
+        "    uint32_t sl7 = hbpe_short_cache_slot(same_key, 7);\n"
+        "    uint32_t sl8 = hbpe_short_cache_slot(same_key, 8);\n"
+        "    if (sl6 == sl7 || sl6 == sl8 || sl7 == sl8) return 5;\n"
+        "    return 0;\n"
+        "}\n"
+    )
+    proc = native_bpe.subprocess.run(
+        [
+            compiler,
+            "-std=c99",
+            "-O2",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            f"-I{native_bpe._CSRC_DIR}",
+            str(src),
+            "-o",
+            str(exe),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    run = native_bpe.subprocess.run([str(exe)], capture_output=True, text=True, check=False)
+    assert run.returncode == 0
+
+
+def test_multithread_worker_local_vectors_match_single_thread_and_hf(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert native_bpe.is_native_available(), "C99 compiler required for native_bpe tests"
+    extra = [AddedToken("<lstrip>", lstrip=True, special=True)]
+    model_dir = _build_family_tokenizer(tmp_path / "tok_mt_prefix", "cl100k", extra_added=extra)
+    hf_tok = PreTrainedTokenizerFast.from_pretrained(model_dir)
+    ntok = native_bpe.load_tokenizer(model_dir / "tokenizer.json")
+    assert ntok is not None
+
+    # 1,024 rows across 64 Parquet row groups (row_group_size=16) and >= 4 Arrow 256-row work claims,
+    # including periodic fallback-trigger rows so worker-local fb_byte_vec_t paths are exercised.
+    rows: list[str] = []
+    for i in range(1024):
+        if i % 32 == 0:
+            rows.append("")
+        elif i % 17 == 0:
+            rows.append(f"hello   <lstrip> world model models modeled system systems row {i}")
+        else:
+            rows.append(
+                f" model models modeled system systems kernel kernels thread threads worker workers "
+                f"tensor tensors cache caches block blocks shard shards row {i}"
+            )
+
+    pq_path = tmp_path / "prefix_rows_64rg.parquet"
+    pq.write_table(pa.table({"text": pa.array(rows, type=pa.string())}), pq_path, row_group_size=16)
+    assert pq.ParquetFile(pq_path).num_row_groups == 64
+
+    fb_counts: list[int] = []
+    orig_extract_fb = native_bpe._extract_fb_texts_from_ptrs
+
+    def _spy_extract_fb(pa_mod, fb_offsets, fb_data, n_fb, fb_data_bytes):
+        texts = orig_extract_fb(pa_mod, fb_offsets, fb_data, n_fb, fb_data_bytes)
+        fb_counts.append(len(texts))
+        return texts
+
+    monkeypatch.setattr(native_bpe, "_extract_fb_texts_from_ptrs", _spy_extract_fb)
+
+    expected_trunc = _ref_encode(hf_tok, rows, max_length=32, append_eos=True, truncate=True, bfd_truncate=False)
+
+    # 1. Native Parquet unpacked path (64 row groups -> all 8 workers active, including fallback bytes).
+    pq_1 = native_bpe.tokenize_parquet_native(
+        ntok,
+        pq_path,
+        hf_tokenizer=hf_tok,
+        text_column="text",
+        max_length=32,
+        eos_token_id=hf_tok.eos_token_id,
+        append_eos=True,
+        truncate=True,
+        num_threads=1,
+        drop_rejected=True,
+        include_attention_mask=True,
+    )
+    assert pq_1 is not None
+    assert len(fb_counts) == 1 and fb_counts[-1] > 0
+    pq_8 = native_bpe.tokenize_parquet_native(
+        ntok,
+        pq_path,
+        hf_tokenizer=hf_tok,
+        text_column="text",
+        max_length=32,
+        eos_token_id=hf_tok.eos_token_id,
+        append_eos=True,
+        truncate=True,
+        num_threads=8,
+        drop_rejected=True,
+        include_attention_mask=True,
+    )
+    assert pq_8 is not None
+    assert len(fb_counts) == 2 and fb_counts[-1] == fb_counts[0]
+    assert pq_8.column("input_ids").to_pylist() == pq_1.column("input_ids").to_pylist()
+    assert pq_8.column("input_ids").to_pylist() == expected_trunc
+
+    # 2. Native fused Parquet + BFD packing path: compare both input_ids and seq_lengths.
+    bfd_1 = native_bpe.tokenize_and_pack_parquet_bfd_native(
+        pq_path,
+        "text",
+        ntok,
+        hf_tok,
+        seq_length=32,
+        eos_token_id=hf_tok.eos_token_id,
+        append_eos=True,
+        num_threads=1,
+    )
+    assert bfd_1 is not None
+    assert len(fb_counts) == 3 and fb_counts[-1] == fb_counts[0]
+    bfd_8 = native_bpe.tokenize_and_pack_parquet_bfd_native(
+        pq_path,
+        "text",
+        ntok,
+        hf_tok,
+        seq_length=32,
+        eos_token_id=hf_tok.eos_token_id,
+        append_eos=True,
+        num_threads=8,
+    )
+    assert bfd_8 is not None
+    assert len(fb_counts) == 4 and fb_counts[-1] == fb_counts[0]
+    assert bfd_8.column("input_ids").to_pylist() == bfd_1.column("input_ids").to_pylist()
+    assert bfd_8.column("seq_lengths").to_pylist() == bfd_1.column("seq_lengths").to_pylist()
+
+    # 3. Native Arrow batch path (1,024 rows = 4 full 256-row work claims across 8 threads).
+    arr = pa.array(rows, type=pa.string())
+    arrow_1 = native_bpe.tokenize_arrow_batch(
+        ntok,
+        arr,
+        hf_tokenizer=hf_tok,
+        max_length=32,
+        eos_token_id=hf_tok.eos_token_id,
+        append_eos=True,
+        truncate=True,
+        num_threads=1,
+        drop_rejected=True,
+        include_attention_mask=True,
+    )
+    arrow_8 = native_bpe.tokenize_arrow_batch(
+        ntok,
+        arr,
+        hf_tokenizer=hf_tok,
+        max_length=32,
+        eos_token_id=hf_tok.eos_token_id,
+        append_eos=True,
+        truncate=True,
+        num_threads=8,
+        drop_rejected=True,
+        include_attention_mask=True,
+    )
+    assert arrow_1 is not None and arrow_8 is not None
+    assert arrow_8.column("input_ids").to_pylist() == arrow_1.column("input_ids").to_pylist()
+    assert arrow_8.column("input_ids").to_pylist() == expected_trunc
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
