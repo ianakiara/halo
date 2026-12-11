@@ -11,7 +11,27 @@ from torch.nn.modules.module import register_module_forward_hook
 from torch.utils._python_dispatch import TorchDispatchMode
 from torch.utils.checkpoint import checkpoint
 
-from halo.kernels.lora_addmm import _LoRAAddmm, install_fast_peft_lora, lora_addmm
+from halo.kernels.lora_addmm import (
+    _apply_lora_b_slices,
+    _grad_h_and_wb,
+    _LoRAAddmm,
+    apply_lora_b_slices,
+    cublas_2d,
+    grad_h_and_wb,
+    has_module_call_hooks,
+    install_fast_peft_lora,
+    is_noop_dropout,
+    is_philox_dropout,
+    lora_addmm,
+    packed_lora_linear,
+    packed_lora_projection,
+)
+from halo.kernels.lora_philox import (
+    _unpack_philox_seed,
+    mix_philox_seed,
+    next_philox_seed,
+    philox_graph_seed_context,
+)
 
 
 class _ScaleProbe(TorchDispatchMode):
@@ -203,6 +223,300 @@ def test_installed_peft_preserves_dropout_and_checkpoint_gradients(eligible_devi
     for name, param in layer.named_parameters():
         original, version = parameters[name]
         assert param is original and param._version == version
+
+
+class _SliceDispatchProbe(TorchDispatchMode):
+    def __init__(self):
+        self.addmm_inplace = 0
+        self.addmm_out = 0
+        self.copy_inplace = 0
+        self.clones = 0
+        self.cats = 0
+        self.sums = 0
+        self.to_copies = 0
+
+    def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+        kwargs = kwargs or {}
+        if func is torch.ops.aten.addmm_.default:
+            self.addmm_inplace += 1
+        elif func is torch.ops.aten.addmm.out:
+            self.addmm_out += 1
+        elif func is torch.ops.aten.copy_.default:
+            self.copy_inplace += 1
+        elif func is torch.ops.aten.clone.default:
+            self.clones += 1
+        elif func is torch.ops.aten.cat.default:
+            self.cats += 1
+        elif func is torch.ops.aten.sum.dim_IntList:
+            self.sums += 1
+        elif func is torch.ops.aten._to_copy.default:
+            self.to_copies += 1
+        return func(*args, **kwargs)
+
+
+def _available_devices() -> list[str]:
+    devices = ["cpu"]
+    if torch.backends.mps.is_available():
+        devices.append("mps")
+    if torch.cuda.is_available():
+        devices.append("cuda")
+    return devices
+
+
+@pytest.mark.parametrize("device_name", _available_devices())
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16, torch.float32])
+@pytest.mark.parametrize("inplace", [True, False])
+@pytest.mark.parametrize("tail", [0, 7])
+def test_apply_lora_b_slices_bitwise_parity_and_zero_self_copy(eligible_device, device_name, dtype, inplace, tail):
+    device = torch.device(device_name)
+    rng = torch.Generator().manual_seed(101)
+    widths = (16, 8, 8)
+    ranks = (4, 4, 6)
+    scales = (2.0, -0.5, 1.25)
+    rows = 12
+    base_init = torch.randn((rows, sum(widths) + tail), generator=rng).to(device=device, dtype=dtype)
+    h_slices = tuple(torch.randn((rows, r), generator=rng).to(device=device, dtype=dtype) for r in ranks)
+    w_b_list = tuple(
+        torch.randn((w, r), generator=rng).to(device=device, dtype=dtype) for w, r in zip(widths, ranks, strict=True)
+    )
+
+    expected = base_init.clone()
+    offset = 0
+    for width, h, wb, scale in zip(widths, h_slices, w_b_list, scales, strict=True):
+        dst = expected.narrow(-1, offset, width)
+        torch.addmm(dst, h, wb.t(), beta=1.0, alpha=scale, out=dst)
+        offset += width
+
+    base_arg = base_init.clone()
+    base_ptr = base_arg.data_ptr()
+    with _SliceDispatchProbe() as probe:
+        actual = apply_lora_b_slices(base_arg, h_slices, w_b_list, widths, scales, inplace=inplace)
+
+    torch.testing.assert_close(actual, expected, atol=0, rtol=0)
+    assert probe.addmm_inplace == len(widths)
+    assert probe.addmm_out == 0
+    assert probe.copy_inplace == 0
+    if inplace:
+        assert actual is base_arg and actual.data_ptr() == base_ptr and probe.clones == 0
+    else:
+        assert actual is not base_arg and probe.clones == 1
+        torch.testing.assert_close(base_arg, base_init, atol=0, rtol=0)
+
+
+@pytest.mark.parametrize("expanded", [False, True])
+def test_apply_lora_b_slices_autograd_safe_with_multiple_slices(eligible_device, expanded):
+    rng = torch.Generator().manual_seed(202)
+    widths = (5, 7, 4)
+    ranks = (3, 3, 2)
+    scales = (2.0, 0.5, -1.5)
+    rows = 6
+    if expanded:
+        base_leaf = torch.randn((1, sum(widths) + 3), dtype=torch.float32, generator=rng, requires_grad=True)
+        base_in = base_leaf.expand(rows, -1)
+    else:
+        base_leaf = torch.randn((rows, sum(widths) + 3), dtype=torch.float32, generator=rng, requires_grad=True)
+        base_in = base_leaf
+    h_slices = tuple(torch.randn((rows, r), dtype=torch.float32, generator=rng, requires_grad=True) for r in ranks)
+    w_b_list = tuple(
+        torch.randn((w, r), dtype=torch.float32, generator=rng, requires_grad=True)
+        for w, r in zip(widths, ranks, strict=True)
+    )
+    grad_out = torch.randn((rows, sum(widths) + 3), dtype=torch.float32, generator=rng)
+
+    actual = _apply_lora_b_slices(base_in, h_slices, w_b_list, widths, scales, inplace=False)
+    ref_parts = []
+    offset = 0
+    for width, h, wb, scale in zip(widths, h_slices, w_b_list, scales, strict=True):
+        ref_parts.append(base_in.narrow(-1, offset, width) + (h @ wb.t()) * scale)
+        offset += width
+    ref_parts.append(base_in.narrow(-1, offset, 3))
+    expected = torch.cat(ref_parts, dim=-1)
+
+    torch.testing.assert_close(actual, expected)
+    inputs = (base_leaf, *h_slices, *w_b_list)
+    torch.testing.assert_close(
+        torch.autograd.grad(actual, inputs, grad_out), torch.autograd.grad(expected, inputs, grad_out)
+    )
+
+
+@pytest.mark.parametrize("split_outputs", [False, True])
+@pytest.mark.parametrize("inplace_base", [False, True])
+@pytest.mark.parametrize("save_output", [False, True])
+@pytest.mark.parametrize("tail", [0, 4])
+@pytest.mark.parametrize("widths,ranks", [((16, 8, 8), (4, 4, 4)), ((12,), (4,))])
+def test_packed_lora_linear_parity_and_zero_cat_backward(
+    eligible_device, split_outputs, inplace_base, save_output, tail, widths, ranks
+):
+    torch.manual_seed(303)
+    in_features = 10
+    adapters = []
+    for w, r in zip(widths, ranks, strict=True):
+        base = nn.Linear(in_features, w, bias=False).requires_grad_(False)
+        layer = LoraLinear(
+            base, "default", LoraConfig(lora_dropout=0.0, init_lora_weights=False), r=r, lora_alpha=2 * r
+        )
+        adapters.append((layer, "default"))
+    tail_weight = torch.randn((tail, in_features)) if tail else None
+    packed_weight = torch.cat(
+        [m.base_layer.weight.detach() for m, _ in adapters] + ([tail_weight] if tail_weight is not None else []), dim=0
+    )
+    x = torch.randn(2, 5, in_features, requires_grad=True)
+    x_ref = x.detach().clone().requires_grad_()
+    ref_modules = [copy.deepcopy(m) for m, _ in adapters]
+    ref_outs = [m(x_ref) for m in ref_modules]
+    if tail_weight is not None:
+        ref_outs.append(F.linear(x_ref, tail_weight))
+    expected = tuple(ref_outs) if split_outputs else torch.cat(ref_outs, dim=-1)
+
+    actual = packed_lora_linear(
+        x,
+        packed_weight,
+        tuple(adapters),
+        split_outputs=split_outputs,
+        inplace_base=inplace_base,
+        save_output=save_output,
+        frozen_tail_width=tail,
+    )
+    assert actual is not None
+    if split_outputs:
+        grad_outs = tuple(torch.randn_like(t) for t in expected)
+        for act_t, exp_t in zip(actual, expected, strict=True):
+            torch.testing.assert_close(act_t, exp_t)
+        loss_act = sum((a * g).sum() for a, g in zip(actual, grad_outs, strict=True))
+        loss_exp = sum((e * g).sum() for e, g in zip(expected, grad_outs, strict=True))
+    else:
+        grad_out = torch.randn_like(expected)
+        torch.testing.assert_close(actual, expected)
+        loss_act = (actual * grad_out).sum()
+        loss_exp = (expected * grad_out).sum()
+
+    with _SliceDispatchProbe() as bwd_probe:
+        loss_act.backward()
+    loss_exp.backward()
+    if not split_outputs:
+        assert bwd_probe.cats == 0
+    torch.testing.assert_close(x.grad, x_ref.grad)
+    for (m_act, name), m_ref in zip(adapters, ref_modules, strict=True):
+        torch.testing.assert_close(m_act.lora_A[name].weight.grad, m_ref.lora_A[name].weight.grad)
+        torch.testing.assert_close(m_act.lora_B[name].weight.grad, m_ref.lora_B[name].weight.grad)
+
+
+def test_packed_lora_partial_need_h_and_weight_data_mutation(eligible_device):
+    torch.manual_seed(404)
+    in_features = 8
+    adapters = []
+    for idx, (w, r) in enumerate(((12, 4), (10, 6))):
+        base = nn.Linear(in_features, w, bias=False).requires_grad_(False)
+        layer = LoraLinear(
+            base, "default", LoraConfig(lora_dropout=0.0, init_lora_weights=False), r=r, lora_alpha=2 * r
+        )
+        if idx == 0:
+            layer.lora_A["default"].weight.requires_grad_(False)
+        adapters.append((layer, "default"))
+    packed_weight = torch.cat([m.base_layer.weight.detach() for m, _ in adapters], dim=0)
+    x = torch.randn(4, in_features, requires_grad=False)
+    ref_modules = [copy.deepcopy(m) for m, _ in adapters]
+
+    actual = packed_lora_linear(x, packed_weight, tuple(adapters), split_outputs=False)
+    expected = torch.cat([m(x) for m in ref_modules], dim=-1)
+    torch.testing.assert_close(actual, expected)
+    grad = torch.randn_like(expected)
+    actual.backward(grad)
+    expected.backward(grad)
+    assert adapters[0][0].lora_A["default"].weight.grad is None
+    torch.testing.assert_close(
+        adapters[1][0].lora_A["default"].weight.grad, ref_modules[1].lora_A["default"].weight.grad
+    )
+    # In-place .data mutation without bumping _version must immediately take effect (no stale weight cache).
+    for m, name in adapters:
+        m.lora_A[name].weight.data.zero_()
+    out_zero = packed_lora_linear(x, packed_weight, tuple(adapters), split_outputs=False)
+    torch.testing.assert_close(out_zero, F.linear(x, packed_weight), atol=0, rtol=0)
+
+
+def test_packed_lora_projection_opcheck():
+    torch.manual_seed(505)
+    x_2d = torch.randn(4, 8)
+    packed_weight = torch.randn(14, 8)
+    h_slices = [torch.randn(4, 3), torch.randn(4, 2)]
+    w_b_list = [torch.randn(6, 3), torch.randn(8, 2)]
+    torch.library.opcheck(packed_lora_projection, (x_2d, packed_weight, h_slices, w_b_list, [6, 8], [2.0, 0.5]))
+
+
+def test_grad_h_and_wb_fake_tensor_and_d_h_out(eligible_device):
+    from torch._subclasses.fake_tensor import FakeTensorMode  # noqa: PLC0415
+
+    with FakeTensorMode():
+        d_slices = (torch.empty(4, 8, dtype=torch.bfloat16), torch.empty(4, 6, dtype=torch.bfloat16))
+        h_slices = (torch.empty(4, 3, dtype=torch.bfloat16), torch.empty(4, 5, dtype=torch.bfloat16))
+        w_b_list = (torch.empty(8, 3, dtype=torch.bfloat16), torch.empty(6, 5, dtype=torch.bfloat16))
+        d_h_out = torch.empty(4, 8, dtype=torch.bfloat16)
+        with torch.no_grad():
+            d_hs, d_wbs = grad_h_and_wb(
+                d_slices, h_slices, w_b_list, (2.0, 1.5), (True, True), (True, True), d_h_out=d_h_out
+            )
+        assert [t.shape for t in d_hs] == [(4, 3), (4, 5)]
+        assert [t.shape for t in d_wbs] == [(8, 3), (6, 5)]
+
+
+def test_philox_graph_seed_context_and_mix():
+    cpu = torch.device("cpu")
+    buf1 = torch.tensor([12345], dtype=torch.int32)
+    buf2 = torch.tensor([67890], dtype=torch.int32)
+    assert isinstance(next_philox_seed(cpu), int)
+    with philox_graph_seed_context(buf1, start_salt=10):
+        assert next_philox_seed(cpu) == (buf1, 10)
+        assert next_philox_seed(cpu) == (buf1, 11)
+        with philox_graph_seed_context(buf2):
+            assert next_philox_seed(cpu) == (buf2, 0)
+        assert next_philox_seed(cpu) == (buf1, 12)
+        if torch.backends.mps.is_available():
+            assert isinstance(next_philox_seed(torch.device("mps")), int)
+    assert isinstance(next_philox_seed(cpu), int)
+    with pytest.raises(RuntimeError), philox_graph_seed_context(buf1):
+        raise RuntimeError("boom")
+    assert isinstance(next_philox_seed(cpu), int)
+    with pytest.raises(ValueError):
+        with philox_graph_seed_context(torch.zeros(2, dtype=torch.int32)):
+            pass
+    with pytest.raises(ValueError):
+        with philox_graph_seed_context(torch.zeros(1, dtype=torch.float32)):
+            pass
+    target = torch.zeros((2, 2))
+    assert _unpack_philox_seed(42, target) == (target, 42, False)
+    assert _unpack_philox_seed((buf1, 7), target) == (buf1, 7, True)
+    mixed = {mix_philox_seed(987654321, salt) for salt in range(1000)}
+    assert len(mixed) == 1000 and all(0 <= v <= 0x7FFFFFFF for v in mixed)
+
+
+def test_philox_incremental_dx_bit_identity_and_fused_split_sum():
+    rng = torch.Generator().manual_seed(606)
+    d0, d1, d2 = (torch.randn((32, 64), dtype=torch.float32, generator=rng) for _ in range(3))
+    m0, m1, m2 = (torch.rand((32, 64), generator=rng) >= 0.05 for _ in range(3))
+    orig = torch.where(m0, d0, 0.0) + torch.where(m1, d1, 0.0) + torch.where(m2, d2, 0.0)
+    inc = torch.where(m0, d0, 0.0)
+    inc = inc + torch.where(m1, d1, 0.0)
+    inc = inc + torch.where(m2, d2, 0.0)
+    torch.testing.assert_close(inc, orig, atol=0, rtol=0)
+
+    h_buf = torch.randn((3, 4, 16, 64), dtype=torch.float32, generator=rng)
+    with _SliceDispatchProbe() as probe:
+        out = h_buf.sum(dim=1, dtype=torch.bfloat16).unbind(0)
+    assert probe.sums == 1 and probe.to_copies == 0
+    assert len(out) == 3 and all(t.dtype == torch.bfloat16 and t.shape == (16, 64) for t in out)
+
+
+def test_public_helper_exports(monkeypatch):
+    assert apply_lora_b_slices is _apply_lora_b_slices
+    assert grad_h_and_wb is _grad_h_and_wb
+    mat = torch.randn(4, 6).t()
+    assert cublas_2d(mat, 6, 4).data_ptr() == mat.data_ptr()
+    ident = nn.Identity()
+    assert is_noop_dropout(ident) and not has_module_call_hooks(ident)
+    monkeypatch.setattr(nn.Identity, "forward", lambda self, x: x)
+    assert not is_noop_dropout(ident)
+    drop = nn.Dropout(0.05).train()
+    assert is_philox_dropout(drop) and not is_noop_dropout(drop)
 
 
 if __name__ == "__main__":

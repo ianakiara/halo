@@ -8,7 +8,9 @@
 from __future__ import annotations
 
 import functools
-from contextlib import nullcontext
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager, nullcontext
 
 import torch
 
@@ -25,6 +27,70 @@ except ImportError:
 _PHILOX_ROUNDS = 7
 _SUPPORTED_RANKS = frozenset({16, 32, 64, 128})
 _SUPPORTED_DTYPES = (torch.bfloat16, torch.float16)
+_SEED_BUF_DTYPES = (torch.int32, torch.uint32, torch.int64)
+_graph_seed_local = threading.local()
+
+PhiloxSeed = int | tuple[torch.Tensor, int]
+
+
+def mix_philox_seed(base: int, salt: int) -> int:
+    """Mix a 32-bit step seed and per-call salt into a 31-bit Philox seed matching the Triton device-seed mixer."""
+    h = ((base & 0xFFFFFFFF) * 0x27D4EB2D + (salt & 0xFFFFFFFF) * 0x165667B1 + 0x45D9F3B) & 0xFFFFFFFF
+    h = ((h ^ (h >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+    h = ((h ^ (h >> 16)) * 0x45D9F3B) & 0xFFFFFFFF
+    return (h ^ (h >> 16)) & 0x7FFFFFFF
+
+
+@contextmanager
+def philox_graph_seed_context(step_seed_buf: torch.Tensor, *, start_salt: int = 0) -> Iterator[None]:
+    """Route :func:`next_philox_seed` to a 1-element device seed buffer plus monotonic per-call salt.
+
+    Updating ``step_seed_buf`` once per step before ``graph.replay()`` produces fresh independent Philox masks across
+    every captured LoRA site with zero host RNG offset access during CUDA Graph capture and identical forward/backward
+    masks within each step.
+    """
+    if not isinstance(step_seed_buf, torch.Tensor) or step_seed_buf.numel() != 1:
+        raise ValueError("step_seed_buf must be a 1-element torch.Tensor")
+    if step_seed_buf.dtype not in _SEED_BUF_DTYPES:
+        raise ValueError(f"step_seed_buf dtype must be one of {_SEED_BUF_DTYPES}, got {step_seed_buf.dtype}")
+    previous = getattr(_graph_seed_local, "state", None)
+    _graph_seed_local.state = [step_seed_buf, int(start_salt)]
+    try:
+        yield
+    finally:
+        _graph_seed_local.state = previous
+
+
+def next_philox_seed(device: torch.device) -> PhiloxSeed:
+    """Draw a Philox seed: ``(step_seed_buf, salt)`` inside :func:`philox_graph_seed_context`, else a host ``int``."""
+    state = getattr(_graph_seed_local, "state", None)
+    if state is not None:
+        step_seed_buf, salt = state[0], state[1]
+        if step_seed_buf.device == device:
+            state[1] = salt + 1
+            return (step_seed_buf, salt)
+    if device.type == "cuda":
+        # Draw from the device's CUDA Philox generator state in host memory: ~0.5 us, zero GPU sync,
+        # respects torch.manual_seed / torch.cuda.manual_seed, and is saved/restored by checkpoint(preserve_rng_state=True).
+        idx = device.index if device.index is not None else torch.cuda.current_device()
+        gen = torch.cuda.default_generators[idx]
+        base = gen.initial_seed()
+        off = gen.get_offset()
+        gen.set_offset(off + 4)
+        x = (base ^ ((off + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF)) & 0xFFFFFFFFFFFFFFFF
+        x = ((x ^ (x >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+        x = ((x ^ (x >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+        return int((x ^ (x >> 31)) & 0x7FFFFFFF)
+    return int(torch.randint(0, 1 << 31, (), generator=torch.default_generator).item())
+
+
+def _unpack_philox_seed(seed: PhiloxSeed, target: torch.Tensor) -> tuple[torch.Tensor, int, bool]:
+    if isinstance(seed, tuple):
+        seed_buf, salt = seed
+        if seed_buf.device != target.device:
+            raise ValueError(f"Philox seed buffer device {seed_buf.device} != tensor device {target.device}")
+        return seed_buf, int(salt), True
+    return target, int(seed), False
 
 
 @functools.lru_cache(maxsize=16)
@@ -56,6 +122,22 @@ def _select_split_m(m: int, k: int, bm: int, bk: int, num_sms: int) -> int:
 
 if HAS_TRITON:
 
+    @triton.jit
+    def _resolve_philox_seed(SEED_PTR, seed, USE_SEED_PTR: tl.constexpr):
+        if USE_SEED_PTR:
+            base = tl.load(SEED_PTR).to(tl.uint32)
+            salt = seed.to(tl.uint32)
+            c0 = tl.full((), 0x27D4EB2D, tl.uint32)
+            c1 = tl.full((), 0x165667B1, tl.uint32)
+            c2 = tl.full((), 0x45D9F3B, tl.uint32)
+            u16 = tl.full((), 16, tl.uint32)
+            mask31 = tl.full((), 0x7FFFFFFF, tl.uint32)
+            h = base * c0 + salt * c1 + c2
+            h = (h ^ (h >> u16)) * c2
+            h = (h ^ (h >> u16)) * c2
+            return ((h ^ (h >> u16)) & mask31).to(tl.uint32)
+        return seed.to(tl.uint32)
+
     @triton.jit(do_not_specialize=["M", "seed", "thresh16", "scale"])
     def _philox_lora_a_fwd_kernel(
         X,
@@ -73,6 +155,7 @@ if HAS_TRITON:
         stride_wk,
         stride_hm,
         stride_hr,
+        SEED_PTR,
         seed,
         thresh16,
         scale,
@@ -82,6 +165,7 @@ if HAS_TRITON:
         BK: tl.constexpr,
         SPLIT_K: tl.constexpr,
         N_ROUNDS: tl.constexpr,
+        USE_SEED_PTR: tl.constexpr,
     ):
         """Compute ``h_g = (dropout(x, seed, g, p)) @ W_a_g^T`` for ``g in 0..G-1`` in one read of ``x``."""
         pid_m = tl.program_id(0)
@@ -99,7 +183,7 @@ if HAS_TRITON:
         acc1 = tl.zeros((BM, R), dtype=tl.float32)
         acc2 = tl.zeros((BM, R), dtype=tl.float32)
 
-        s_u32 = seed.to(tl.uint32)
+        s_u32 = _resolve_philox_seed(SEED_PTR, seed, USE_SEED_PTR)
         t16 = thresh16.to(tl.uint32)
         BK8: tl.constexpr = BK // 8
         BK4: tl.constexpr = BK // 4
@@ -216,6 +300,7 @@ if HAS_TRITON:
         stride_hr,
         stride_wr,
         stride_wk,
+        SEED_PTR,
         seed,
         thresh16,
         scale,
@@ -224,6 +309,7 @@ if HAS_TRITON:
         BM: tl.constexpr,
         BK: tl.constexpr,
         N_ROUNDS: tl.constexpr,
+        USE_SEED_PTR: tl.constexpr,
     ):
         """In-place ``dx += sum_g (gh_g @ W_a_g) * mask_g(seed) * scale`` reading & writing ``dx`` once."""
         pid_m = tl.program_id(0)
@@ -236,36 +322,44 @@ if HAS_TRITON:
         k_mask = offs_k < K
         mk_mask = m_mask[:, None] & k_mask[None, :]
 
-        s_u32 = seed.to(tl.uint32)
+        s_u32 = _resolve_philox_seed(SEED_PTR, seed, USE_SEED_PTR)
         t16 = thresh16.to(tl.uint32)
         BK8: tl.constexpr = BK // 8
         BK4: tl.constexpr = BK // 4
         BK2: tl.constexpr = BK // 2
-
-        gh0 = tl.load(GH0 + offs_m[:, None] * stride_hm + offs_r[None, :] * stride_hr, mask=m_mask[:, None], other=0.0)
-        w0 = tl.load(WA0 + offs_r[:, None] * stride_wr + offs_k[None, :] * stride_wk, mask=k_mask[None, :], other=0.0)
-        d0 = tl.dot(gh0, w0)
 
         if G == 1:
             c8 = (offs_m[:, None] * (K // 8) + (k0 // 8) + tl.arange(0, BK8)[None, :]).to(tl.uint32)
             r0, r1, r2, r3 = tl.randint4x(s_u32, c8, n_rounds=N_ROUNDS)
             u = tl.reshape(tl.join(tl.join(r0, r1), tl.join(r2, r3)), (BM, BK2)).to(tl.uint32, bitcast=True)
             m0 = tl.reshape(tl.join(u & 0xFFFF, u >> 16), (BM, BK)) >= t16
-            acc = tl.where(m0, d0, 0.0)
+            gh0 = tl.load(
+                GH0 + offs_m[:, None] * stride_hm + offs_r[None, :] * stride_hr, mask=m_mask[:, None], other=0.0
+            )
+            w0 = tl.load(
+                WA0 + offs_r[:, None] * stride_wr + offs_k[None, :] * stride_wk, mask=k_mask[None, :], other=0.0
+            )
+            acc = tl.where(m0, tl.dot(gh0, w0), 0.0)
         elif G == 2:
             c4 = (offs_m[:, None] * (K // 4) + (k0 // 4) + tl.arange(0, BK4)[None, :]).to(tl.uint32)
             r0, r1, r2, r3 = tl.randint4x(s_u32, c4, n_rounds=N_ROUNDS)
             u = tl.reshape(tl.join(tl.join(r0, r1), tl.join(r2, r3)), (BM, BK)).to(tl.uint32, bitcast=True)
             m0 = (u & 0xFFFF) >= t16
             m1 = (u >> 16) >= t16
+            gh0 = tl.load(
+                GH0 + offs_m[:, None] * stride_hm + offs_r[None, :] * stride_hr, mask=m_mask[:, None], other=0.0
+            )
+            w0 = tl.load(
+                WA0 + offs_r[:, None] * stride_wr + offs_k[None, :] * stride_wk, mask=k_mask[None, :], other=0.0
+            )
+            acc = tl.where(m0, tl.dot(gh0, w0), 0.0)
             gh1 = tl.load(
                 GH1 + offs_m[:, None] * stride_hm + offs_r[None, :] * stride_hr, mask=m_mask[:, None], other=0.0
             )
             w1 = tl.load(
                 WA1 + offs_r[:, None] * stride_wr + offs_k[None, :] * stride_wk, mask=k_mask[None, :], other=0.0
             )
-            d1 = tl.dot(gh1, w1)
-            acc = tl.where(m0, d0, 0.0) + tl.where(m1, d1, 0.0)
+            acc = acc + tl.where(m1, tl.dot(gh1, w1), 0.0)
         else:
             c2 = (offs_m[:, None] * (K // 2) + (k0 // 2) + tl.arange(0, BK2)[None, :]).to(tl.uint32)
             r0, r1, r2, r3 = tl.randint4x(s_u32, c2, n_rounds=N_ROUNDS)
@@ -276,21 +370,27 @@ if HAS_TRITON:
             m0 = tl.reshape(tl.join(u0 & 0xFFFF, u2 & 0xFFFF), (BM, BK)) >= t16
             m1 = tl.reshape(tl.join(u0 >> 16, u2 >> 16), (BM, BK)) >= t16
             m2 = tl.reshape(tl.join(u1 & 0xFFFF, u3 & 0xFFFF), (BM, BK)) >= t16
+            gh0 = tl.load(
+                GH0 + offs_m[:, None] * stride_hm + offs_r[None, :] * stride_hr, mask=m_mask[:, None], other=0.0
+            )
+            w0 = tl.load(
+                WA0 + offs_r[:, None] * stride_wr + offs_k[None, :] * stride_wk, mask=k_mask[None, :], other=0.0
+            )
+            acc = tl.where(m0, tl.dot(gh0, w0), 0.0)
             gh1 = tl.load(
                 GH1 + offs_m[:, None] * stride_hm + offs_r[None, :] * stride_hr, mask=m_mask[:, None], other=0.0
             )
             w1 = tl.load(
                 WA1 + offs_r[:, None] * stride_wr + offs_k[None, :] * stride_wk, mask=k_mask[None, :], other=0.0
             )
-            d1 = tl.dot(gh1, w1)
+            acc = acc + tl.where(m1, tl.dot(gh1, w1), 0.0)
             gh2 = tl.load(
                 GH2 + offs_m[:, None] * stride_hm + offs_r[None, :] * stride_hr, mask=m_mask[:, None], other=0.0
             )
             w2 = tl.load(
                 WA2 + offs_r[:, None] * stride_wr + offs_k[None, :] * stride_wk, mask=k_mask[None, :], other=0.0
             )
-            d2 = tl.dot(gh2, w2)
-            acc = tl.where(m0, d0, 0.0) + tl.where(m1, d1, 0.0) + tl.where(m2, d2, 0.0)
+            acc = acc + tl.where(m2, tl.dot(gh2, w2), 0.0)
 
         dx = tl.load(DX + offs_m[:, None] * stride_xm + offs_k[None, :] * stride_xk, mask=mk_mask, other=0.0).to(
             tl.float32
@@ -317,6 +417,7 @@ if HAS_TRITON:
         stride_xk,
         stride_hm,
         stride_hr,
+        SEED_PTR,
         seed,
         thresh16,
         scale,
@@ -326,6 +427,7 @@ if HAS_TRITON:
         BK: tl.constexpr,
         SPLIT_M: tl.constexpr,
         N_ROUNDS: tl.constexpr,
+        USE_SEED_PTR: tl.constexpr,
     ):
         """Compute ``dW_a_g = gh_g^T @ (x * mask_g(seed) * scale)`` for ``g in 0..G-1`` in one read of ``x``."""
         pid_k = tl.program_id(0)
@@ -344,7 +446,7 @@ if HAS_TRITON:
         acc1 = tl.zeros((R, BK), dtype=tl.float32)
         acc2 = tl.zeros((R, BK), dtype=tl.float32)
 
-        s_u32 = seed.to(tl.uint32)
+        s_u32 = _resolve_philox_seed(SEED_PTR, seed, USE_SEED_PTR)
         t16 = thresh16.to(tl.uint32)
         BK8: tl.constexpr = BK // 8
         BK4: tl.constexpr = BK // 4
@@ -439,7 +541,7 @@ def supports_philox_lora(
 
 
 def philox_lora_a_fwd(
-    x_2d: torch.Tensor, w_a_list: tuple[torch.Tensor, ...], seed: int, p: float
+    x_2d: torch.Tensor, w_a_list: tuple[torch.Tensor, ...], seed: PhiloxSeed, p: float
 ) -> tuple[torch.Tensor, ...]:
     """Compute ``h_g = dropout(x_2d, seed, g, p) @ w_a_g^T`` for ``1 <= G <= 3`` adapters in one read of ``x_2d``."""
     g = len(w_a_list)
@@ -447,6 +549,7 @@ def philox_lora_a_fwd(
     r = w_a_list[0].size(0)
     scale = 1.0 / (1.0 - p)
     thresh16 = _philox_thresh16(p)
+    seed_ptr, seed_val, use_seed_ptr = _unpack_philox_seed(seed, x_2d)
     w_c = tuple(w if w.is_contiguous() else w.contiguous() for w in w_a_list)
     wa0 = w_c[0]
     wa1 = w_c[1] if g >= 2 else wa0
@@ -478,7 +581,8 @@ def philox_lora_a_fwd(
                 wa0.stride(1),
                 r,
                 1,
-                seed,
+                seed_ptr,
+                seed_val,
                 thresh16,
                 scale,
                 G=g,
@@ -487,6 +591,7 @@ def philox_lora_a_fwd(
                 BK=bk,
                 SPLIT_K=1,
                 N_ROUNDS=_PHILOX_ROUNDS,
+                USE_SEED_PTR=use_seed_ptr,
                 num_warps=4,
                 num_stages=3,
             )
@@ -511,7 +616,8 @@ def philox_lora_a_fwd(
             wa0.stride(1),
             r,
             1,
-            seed,
+            seed_ptr,
+            seed_val,
             thresh16,
             scale,
             G=g,
@@ -520,17 +626,18 @@ def philox_lora_a_fwd(
             BK=bk,
             SPLIT_K=sk,
             N_ROUNDS=_PHILOX_ROUNDS,
+            USE_SEED_PTR=use_seed_ptr,
             num_warps=4,
             num_stages=3,
         )
-        return h_buf.sum(dim=1).to(x_2d.dtype).unbind(0)
+        return h_buf.sum(dim=1, dtype=x_2d.dtype).unbind(0)
 
 
 def philox_lora_dx_add_(
     dx_2d: torch.Tensor,
     gh_list: tuple[torch.Tensor, ...],
     w_a_list: tuple[torch.Tensor, ...],
-    seed: int,
+    seed: PhiloxSeed,
     p: float,
 ) -> torch.Tensor:
     """In-place ``dx_2d += sum_g (gh_g @ w_a_g) * mask_g(seed) * scale`` reading and writing ``dx_2d`` once."""
@@ -539,6 +646,7 @@ def philox_lora_dx_add_(
     r = w_a_list[0].size(0)
     scale = 1.0 / (1.0 - p)
     thresh16 = _philox_thresh16(p)
+    seed_ptr, seed_val, use_seed_ptr = _unpack_philox_seed(seed, dx_2d)
     gh_c = tuple(t if t.is_contiguous() else t.contiguous() for t in gh_list)
     w_c = tuple(w if w.is_contiguous() else w.contiguous() for w in w_a_list)
     gh0 = gh_c[0]
@@ -567,7 +675,8 @@ def philox_lora_dx_add_(
             gh0.stride(1),
             wa0.stride(0),
             wa0.stride(1),
-            seed,
+            seed_ptr,
+            seed_val,
             thresh16,
             scale,
             G=g,
@@ -575,6 +684,7 @@ def philox_lora_dx_add_(
             BM=bm,
             BK=bk,
             N_ROUNDS=_PHILOX_ROUNDS,
+            USE_SEED_PTR=use_seed_ptr,
             num_warps=4,
             num_stages=2,
         )
@@ -582,7 +692,7 @@ def philox_lora_dx_add_(
 
 
 def philox_lora_dwa(
-    x_2d: torch.Tensor, gh_list: tuple[torch.Tensor, ...], seed: int, p: float
+    x_2d: torch.Tensor, gh_list: tuple[torch.Tensor, ...], seed: PhiloxSeed, p: float
 ) -> tuple[torch.Tensor, ...]:
     """Compute ``dW_a_g = gh_g^T @ dropout(x_2d, seed, g, p)`` for ``1 <= G <= 3`` adapters in one read of ``x_2d``."""
     g = len(gh_list)
@@ -590,6 +700,7 @@ def philox_lora_dwa(
     r = gh_list[0].size(1)
     scale = 1.0 / (1.0 - p)
     thresh16 = _philox_thresh16(p)
+    seed_ptr, seed_val, use_seed_ptr = _unpack_philox_seed(seed, x_2d)
     gh_c = tuple(t if t.is_contiguous() else t.contiguous() for t in gh_list)
     gh0 = gh_c[0]
     gh1 = gh_c[1] if g >= 2 else gh0
@@ -618,7 +729,8 @@ def philox_lora_dwa(
                 x_2d.stride(1),
                 gh0.stride(0),
                 gh0.stride(1),
-                seed,
+                seed_ptr,
+                seed_val,
                 thresh16,
                 scale,
                 G=g,
@@ -627,6 +739,7 @@ def philox_lora_dwa(
                 BK=bk,
                 SPLIT_M=1,
                 N_ROUNDS=_PHILOX_ROUNDS,
+                USE_SEED_PTR=use_seed_ptr,
                 num_warps=4,
                 num_stages=3,
             )
@@ -649,7 +762,8 @@ def philox_lora_dwa(
             x_2d.stride(1),
             gh0.stride(0),
             gh0.stride(1),
-            seed,
+            seed_ptr,
+            seed_val,
             thresh16,
             scale,
             G=g,
@@ -658,7 +772,8 @@ def philox_lora_dwa(
             BK=bk,
             SPLIT_M=sm,
             N_ROUNDS=_PHILOX_ROUNDS,
+            USE_SEED_PTR=use_seed_ptr,
             num_warps=4,
             num_stages=3,
         )
-        return dw_buf.sum(dim=1).to(x_2d.dtype).unbind(0)
+        return dw_buf.sum(dim=1, dtype=x_2d.dtype).unbind(0)

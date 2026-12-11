@@ -15,6 +15,7 @@ from halo.kernels.lora_philox import (
     HAS_TRITON as _HAS_TRITON,
 )
 from halo.kernels.lora_philox import (
+    next_philox_seed,
     philox_lora_a_fwd,
     philox_lora_dwa,
     philox_lora_dx_add_,
@@ -39,20 +40,6 @@ def _cached_zero_scalar(device: torch.device, dtype: torch.dtype) -> torch.Tenso
     return zero
 
 
-def _next_philox_seed(device: torch.device) -> int:
-    # Draw from the device's CUDA Philox generator state in host memory: ~0.5 us, zero GPU sync,
-    # respects torch.manual_seed / torch.cuda.manual_seed, and is saved/restored by checkpoint(preserve_rng_state=True).
-    idx = device.index if device.index is not None else torch.cuda.current_device()
-    gen = torch.cuda.default_generators[idx]
-    base = gen.initial_seed()
-    off = gen.get_offset()
-    gen.set_offset(off + 4)
-    x = (base ^ ((off + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF)) & 0xFFFFFFFFFFFFFFFF
-    x = ((x ^ (x >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
-    x = ((x ^ (x >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
-    return int((x ^ (x >> 31)) & 0x7FFFFFFF)
-
-
 def _is_philox_dropout(dropout: nn.Module) -> bool:
     return (
         type(dropout) is nn.Dropout
@@ -64,6 +51,9 @@ def _is_philox_dropout(dropout: nn.Module) -> bool:
         and dropout._compiled_call_impl is None
         and not has_module_call_hooks(dropout)
     )
+
+
+is_philox_dropout = _is_philox_dropout
 
 
 # Set by ``halo.models.selective_recompute`` when it is imported (kernels may not import models). Until then no
@@ -99,11 +89,11 @@ class _SingleLoRALinearPhilox(torch.autograd.Function):
     ):
         rows = math.prod(x.shape[:-1])
         x_2d = x.reshape(rows, x.shape[-1]).contiguous()
-        seed = _next_philox_seed(x_2d.device)
+        seed = next_philox_seed(x_2d.device)
         base_out = torch.mm(x_2d, base_weight.t())
         h = philox_lora_a_fwd(x_2d, (w_a,), seed, p)[0]
         if inplace_base:
-            torch.addmm(base_out, h, w_b.t(), beta=1.0, alpha=scale, out=base_out)
+            base_out.addmm_(h, w_b.t(), beta=1.0, alpha=scale)
             out = base_out
         else:
             out = torch.addmm(base_out, h, w_b.t(), beta=1.0, alpha=scale)
@@ -390,6 +380,9 @@ def _cublas_2d(tensor: torch.Tensor, rows: int, cols: int) -> torch.Tensor:
     return mat.contiguous()
 
 
+cublas_2d = _cublas_2d
+
+
 def _apply_lora_b_slices(
     base_out: torch.Tensor,
     h_slices: tuple[torch.Tensor, ...],
@@ -399,20 +392,21 @@ def _apply_lora_b_slices(
     *,
     inplace: bool,
 ) -> torch.Tensor:
-    out = base_out if inplace else torch.empty_like(base_out)
-    lora_width = sum(widths)
-    lora_base = base_out[:, :lora_width] if lora_width < base_out.size(-1) else base_out
-    lora_out = out[:, :lora_width] if lora_width < out.size(-1) else out
-    for base, dst, h, wb, scale in zip(
-        lora_base.split(widths, dim=-1), lora_out.split(widths, dim=-1), h_slices, w_b_list, scales, strict=True
-    ):
-        if base.is_cuda:
-            torch.addmm(base, h, wb.t(), beta=1.0, alpha=scale, out=dst)
+    out = base_out if inplace else base_out.clone()
+    is_cuda = out.is_cuda
+    offset = 0
+    for width, h, wb, scale in zip(widths, h_slices, w_b_list, scales, strict=True):
+        dst = out.narrow(-1, offset, width)
+        if is_cuda:
+            # In-place addmm_ keeps self and result as the same TensorImpl so ATen skips the D2D self-copy.
+            dst.addmm_(h, wb.t(), beta=1.0, alpha=scale)
         else:
-            dst.copy_(base + torch.mm(h, wb.t()) * scale)
-    if not inplace and lora_width < base_out.size(-1):
-        out[:, lora_width:].copy_(base_out[:, lora_width:])
+            dst.copy_(dst + torch.mm(h, wb.t()) * scale)
+        offset += width
     return out
+
+
+apply_lora_b_slices = _apply_lora_b_slices
 
 
 @torch.library.custom_op("halo::packed_lora_projection", mutates_args=())
@@ -449,6 +443,8 @@ def _grad_h_and_wb(
     scales: tuple[float, ...],
     need_h: tuple[bool, ...],
     need_wb: tuple[bool, ...],
+    *,
+    d_h_out: torch.Tensor | None = None,
 ) -> tuple[list[torch.Tensor | None], list[torch.Tensor | None]]:
     d_hs: list[torch.Tensor | None] = [None] * len(d_slices)
     d_wbs: list[torch.Tensor | None] = [None] * len(d_slices)
@@ -456,22 +452,36 @@ def _grad_h_and_wb(
     rows = first_d.size(0)
     can_addmm = (
         not torch.is_grad_enabled()
+        and type(first_d) is torch.Tensor
         and first_d.is_cuda
         and not torch.is_autocast_enabled(first_d.device.type)
         and first_d.dtype in _ADDMM_DTYPES
     )
     zero = _cached_zero_scalar(first_d.device, first_d.dtype) if can_addmm else None
+    h_offset = 0
     for idx, (d_i, h_i, wb, scale, want_h, want_wb) in enumerate(
         zip(d_slices, h_slices, w_b_list, scales, need_h, need_wb, strict=True)
     ):
         magnitude = abs(scale)
         use_addmm = can_addmm and _ALPHA_LIMITS.tiny <= magnitude <= _ALPHA_LIMITS.max
         if want_h:
-            if use_addmm and d_i.dtype == wb.dtype:
-                bias = zero.expand(rows, wb.size(1))
+            rank = wb.size(1)
+            if d_h_out is not None:
+                dst = d_h_out.narrow(-1, h_offset, rank)
+                if use_addmm and d_i.dtype == wb.dtype == d_h_out.dtype:
+                    bias = zero.expand(rows, rank)
+                    torch.addmm(bias, d_i, wb, beta=0.0, alpha=scale, out=dst)
+                else:
+                    dst.copy_(torch.mm(d_i.to(wb.dtype), wb) * scale)
+                d_hs[idx] = dst
+            elif use_addmm and d_i.dtype == wb.dtype:
+                bias = zero.expand(rows, rank)
                 d_hs[idx] = torch.addmm(bias, d_i, wb, beta=0.0, alpha=scale)
             else:
                 d_hs[idx] = torch.mm(d_i.to(wb.dtype), wb) * scale
+            h_offset += rank
+        elif d_h_out is not None:
+            h_offset += wb.size(1)
         if want_wb:
             if use_addmm and h_i.dtype == d_i.dtype:
                 bias = zero.expand(d_i.size(1), h_i.size(1))
@@ -479,6 +489,9 @@ def _grad_h_and_wb(
             else:
                 d_wbs[idx] = torch.mm(d_i.t().to(h_i.dtype), h_i) * scale
     return d_hs, d_wbs
+
+
+grad_h_and_wb = _grad_h_and_wb
 
 
 def _fused_dx_packed(
@@ -573,15 +586,14 @@ class _PackedLoRALinearFusedA(torch.autograd.Function):
         d_slices = d_all_slices[:count]
         h_slices = h_cat.split(ranks, dim=-1) if h_cat is not None else (None,) * count
         need_h = tuple(need_x or nw for nw in need_wa)
-        d_hs, d_wbs = _grad_h_and_wb(d_slices, h_slices, tuple(w_b_list), scales, need_h, need_wb)
-        d_h_cat = (
-            torch.cat(
-                [dh if dh is not None else d_slices[0].new_zeros(rows, r) for dh, r in zip(d_hs, ranks, strict=True)],
-                dim=-1,
+        if any(need_h) and len(ranks) > 1:
+            d_h_cat = (
+                d_slices[0].new_empty(rows, sum(ranks)) if all(need_h) else d_slices[0].new_zeros(rows, sum(ranks))
             )
-            if any(need_h)
-            else None
-        )
+            d_hs, d_wbs = _grad_h_and_wb(d_slices, h_slices, tuple(w_b_list), scales, need_h, need_wb, d_h_out=d_h_cat)
+        else:
+            d_hs, d_wbs = _grad_h_and_wb(d_slices, h_slices, tuple(w_b_list), scales, need_h, need_wb)
+            d_h_cat = d_hs[0] if any(need_h) else None
         dx = _fused_dx_packed(d_packed, packed_weight, d_h_cat, w_a_cat).view(x_shape) if need_x else None
         if any(need_wa):
             d_wa_all = torch.mm(d_h_cat.t().to(x_2d.dtype), x_2d).split(ranks, dim=0)
@@ -613,7 +625,7 @@ class _PackedLoRALinearPhilox(torch.autograd.Function):
         w_b_list = params[count:]
         rows = math.prod(x.shape[:-1])
         x_2d = x.reshape(rows, x.shape[-1]).contiguous()
-        seed = _next_philox_seed(x_2d.device)
+        seed = next_philox_seed(x_2d.device)
         h_list = philox_lora_a_fwd(x_2d, w_a_list, seed, p)
         if save_output:
             out = packed_lora_projection(x_2d, packed_weight, list(h_list), list(w_b_list), list(widths), list(scales))
@@ -745,9 +757,13 @@ class _PackedLoRALinearWithH(torch.autograd.Function):
 
 
 def _is_noop_dropout(dropout: nn.Module) -> bool:
-    return (type(dropout) is nn.Identity or (type(dropout) is nn.Dropout and dropout.p == 0.0)) and not (
-        has_module_call_hooks(dropout) or "forward" in vars(dropout) or dropout._compiled_call_impl is not None
-    )
+    return (
+        (type(dropout) is nn.Identity and nn.Identity.forward is _IDENTITY_FORWARD)
+        or (type(dropout) is nn.Dropout and dropout.p == 0.0)
+    ) and not (has_module_call_hooks(dropout) or "forward" in vars(dropout) or dropout._compiled_call_impl is not None)
+
+
+is_noop_dropout = _is_noop_dropout
 
 
 def packed_lora_linear(
