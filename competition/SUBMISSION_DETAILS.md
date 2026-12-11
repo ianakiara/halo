@@ -2,17 +2,22 @@
 
 Linked from [`SUBMISSION.md`](SUBMISSION.md), which is kept to one page. The sections below hold the long-form text
 that `SUBMISSION.md` carried before the one-page trim, with claims a review found wrong corrected in place, plus the
-source of each seed in its Randomness line. Derived figures, computed by the kit's judging and reporting code
-(`scripts/benchmarks/reference/judging.py`, `compare.py`) from the measured per-point throughputs in
-`results/muse-glimmer-30b-sft-lora-1gpu/result.json`: the two geomean throughputs (`1371.5`, `2895.7`), the
-`2.1113x (+111.13%)` gain and the per-point speedups (`1.940x` ... `2.225x`).
+source of each seed in its Randomness line. Derived figures, computed by
+`scripts/competition/opt_meta/derive_headline.py` from the measured per-point throughputs in
+`results/muse-glimmer-30b-sft-lora-1gpu/result.json` and rounded as in Rounding below: the two geomean throughputs over
+the points both sides fit (`1371.6`, `2895.7`; the geometric mean as `scripts/benchmarks/reference/judging.py`
+`geometric_mean` computes it), the kit's `2.1112x (+111.12%)` gain (`verdict.gain`) and the kit's per-point speedups
+(`1.940x` ... `2.224x`).
 
 ## Rounding
 
-- The numbers here are the locked manifest's, unchanged in this delta (director 2026-12-11: the optimization entries'
-  values are rounded when their manifests refresh). At that refresh every value is rounded against the entry (f46dfdbb
-  `AGENTS.md:79`): the entry's values down where higher is better and up where lower is better, the baselines the
-  other way.
+- This text rounds every measured value against the entry (`AGENTS.md:79`): throughputs and speedups, where higher is
+  better, the entry's down and the base's up; peak GiB, where lower is better, the entry's up and the base's down.
+  `scripts/competition/opt_meta/derive_headline.py` computes them from `results/muse-glimmer-30b-sft-lora-1gpu/result.json`
+  into `scripts/competition/opt_meta/receipts/headline_derived.json`, with the exact geomeans and gain.
+- The `result:` block in `submission.yaml` is the kit's printout (`judging.build_result_block`), unchanged as
+  `README.md:181` requires, so it keeps the kit's nearest rounding: the gain at 4 decimals and its percentage at 2,
+  throughputs, GiB and seconds at 1.
 
 ## Randomness sources
 
@@ -67,19 +72,19 @@ Halo's family-aware loader installs the Muse Glimmer patches (`apply_muse_glimme
 
 Measured with the official reference kit (`scripts/benchmarks/reference/compare.py`) on `muse-glimmer-30b-sft-lora-1gpu` (1x RTX 6000 PRO, 25 steps, seed 42, 1 discarded warm-up + 3 interleaved repeats per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, measured commit `6f95505aedf2699ad5673686f6d91d431ca2b019`; relative to it, the submitted tree adds the import-layering change (`halo/entrypoints/muse_glimmer_sft.py` moved from `halo/models/families/`, the frozen-GEMM probe registered by `halo/models/selective_recompute.py`, the import path in `scripts/training/sft.py`, two CPU tests updated, and one CPU test added that checks the probe registration), updates to `competition/`, and the receipt under `results/`; SFT forwards still get the same frozen-GEMM probe, now registered at import time (`halo/models/families/muse_glimmer.py:66-74`, `halo/models/selective_recompute.py:129-136`); the receipt measures `6f95505a`):
 
-- **Headline (geomean over all base-fitting points):** `1371.5 -> 2895.7 tokens/s/GPU` = **`2.1113x (+111.13%)`**, `7 of 7` points outside noise.
+- **Headline (geomean over all base-fitting points):** `1371.6 -> 2895.7 tokens/s/GPU` = **`2.1112x (+111.12%)`**, `7 of 7` points outside noise.
 - **All seven checks passed at each of the 7 paired points:** `finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok`.
-- `seq 1k, batch 1`: `1433.8 -> 2867.7 tokens/s/GPU` (`2.000x`, `61.0 -> 64.0 GiB`)
-- `seq 1k, largest base batch the kit found (8)`: `1361.3 -> 2992.4 tokens/s/GPU` (`2.198x`, `84.7 -> 77.0 GiB`)
-- `seq 2k, batch 1`: `1511.7 -> 2933.3 tokens/s/GPU` (`1.940x`, `64.4 -> 76.3 GiB`)
-- `seq 2k, largest base batch the kit found (5)`: `1321.8 -> 2940.6 tokens/s/GPU` (`2.225x`, `91.5 -> 77.0 GiB`)
-- `seq 4k, batch 1`: `1347.7 -> 2904.8 tokens/s/GPU` (`2.155x`, `71.2 -> 79.5 GiB`)
-- `seq 4k, largest base batch the kit found (2)`: `1332.9 -> 2911.5 tokens/s/GPU` (`2.184x`, `84.7 -> 79.1 GiB`)
-- `seq 8k, batch 1`: `1303.1 -> 2727.2 tokens/s/GPU` (`2.093x`, `84.7 -> 85.8 GiB`)
-- `seq 8k, largest base batch the kit found (1)`: `1303.1 -> 2727.2 tokens/s/GPU` (`2.093x`, `84.7 -> 85.8 GiB`)
-- `seq 16k, batch 1` (unlocked; OOM on base): `2277.1 tokens/s/GPU` (`78.2 GiB` allocated)
+- `seq 1k, batch 1`: `1433.9 -> 2867.7 tokens/s/GPU` (`2.000x`, `61.0 -> 64.1 GiB`)
+- `seq 1k, largest base batch the kit found (8)`: `1361.4 -> 2992.4 tokens/s/GPU` (`2.198x`, `84.6 -> 77.1 GiB`)
+- `seq 2k, batch 1`: `1511.8 -> 2933.3 tokens/s/GPU` (`1.940x`, `64.3 -> 76.3 GiB`)
+- `seq 2k, largest base batch the kit found (5)`: `1321.9 -> 2940.5 tokens/s/GPU` (`2.224x`, `91.4 -> 77.1 GiB`)
+- `seq 4k, batch 1`: `1347.7 -> 2904.8 tokens/s/GPU` (`2.155x`, `71.1 -> 79.6 GiB`)
+- `seq 4k, largest base batch the kit found (2)`: `1333.0 -> 2911.5 tokens/s/GPU` (`2.184x`, `84.6 -> 79.1 GiB`)
+- `seq 8k, batch 1`: `1303.1 -> 2727.1 tokens/s/GPU` (`2.092x`, `84.6 -> 85.8 GiB`)
+- `seq 8k, largest base batch the kit found (1)`: `1303.1 -> 2727.1 tokens/s/GPU` (`2.092x`, `84.6 -> 85.8 GiB`)
+- `seq 16k, batch 1` (unlocked; OOM on base): `2277.0 tokens/s/GPU` (`78.3 GiB` allocated)
 - `seq 16k, largest batch`: the same run as `seq 16k, batch 1` (the base failed the batch-1 probe, so the kit resolves `batch: max` to batch 1 and skips a head maximum search; head only, no paired checks)
-- `seq 32k, batch 1` (unlocked; OOM on base): `1817.0 tokens/s/GPU` (`77.3 GiB` allocated)
+- `seq 32k, batch 1` (unlocked; OOM on base): `1816.9 tokens/s/GPU` (`77.3 GiB` allocated)
 - `seq 32k, largest batch`: the same run as `seq 32k, batch 1` (the base failed the batch-1 probe, so the kit resolves `batch: max` to batch 1 and skips a head maximum search; head only, no paired checks)
 - **Full raw kit receipt:** `results/muse-glimmer-30b-sft-lora-1gpu/result.json`
 - **Model:** `meta-models/Muse-Glimmer-30B`, revision `1297fd7dfeac4598948a5d15886968435c81c2b7` (recorded in `result.json`).

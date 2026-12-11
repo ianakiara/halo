@@ -1,0 +1,81 @@
+{
+  "headline": {
+    "base_geomean": {
+      "exact": 1371.539906777098,
+      "rounded": "1371.6"
+    },
+    "gain": {
+      "exact": 2.111295933340707,
+      "percent_rounded": "111.12",
+      "rounded": "2.1112"
+    },
+    "head_geomean": {
+      "exact": 2895.7266275929765,
+      "rounded": "2895.7"
+    },
+    "points_both_fit": 7
+  },
+  "points": {
+    "1024x1": {
+      "base_peak_allocated_gib": "61.0",
+      "base_rate": "1433.9",
+      "head_peak_allocated_gib": "64.1",
+      "head_rate": "2867.7",
+      "speedup": "2.000"
+    },
+    "1024x8": {
+      "base_peak_allocated_gib": "84.6",
+      "base_rate": "1361.4",
+      "head_peak_allocated_gib": "77.1",
+      "head_rate": "2992.4",
+      "speedup": "2.198"
+    },
+    "16384x1": {
+      "head_peak_allocated_gib": "78.3",
+      "head_rate": "2277.0"
+    },
+    "2048x1": {
+      "base_peak_allocated_gib": "64.3",
+      "base_rate": "1511.8",
+      "head_peak_allocated_gib": "76.3",
+      "head_rate": "2933.3",
+      "speedup": "1.940"
+    },
+    "2048x5": {
+      "base_peak_allocated_gib": "91.4",
+      "base_rate": "1321.9",
+      "head_peak_allocated_gib": "77.1",
+      "head_rate": "2940.5",
+      "speedup": "2.224"
+    },
+    "32768x1": {
+      "head_peak_allocated_gib": "77.3",
+      "head_rate": "1816.9"
+    },
+    "4096x1": {
+      "base_peak_allocated_gib": "71.1",
+      "base_rate": "1347.7",
+      "head_peak_allocated_gib": "79.6",
+      "head_rate": "2904.8",
+      "speedup": "2.155"
+    },
+    "4096x2": {
+      "base_peak_allocated_gib": "84.6",
+      "base_rate": "1333.0",
+      "head_peak_allocated_gib": "79.1",
+      "head_rate": "2911.5",
+      "speedup": "2.184"
+    },
+    "8192x1": {
+      "base_peak_allocated_gib": "84.6",
+      "base_rate": "1303.1",
+      "head_peak_allocated_gib": "85.8",
+      "head_rate": "2727.1",
+      "speedup": "2.092"
+    }
+  },
+  "source": {
+    "results/muse-glimmer-30b-sft-lora-1gpu/result.json": "9aba484c6d7b59d358173e92bf79939a783ebb7320d5b3b63d3361c7741c5856"
+  },
+  "what": "the writeup's figures from the kit's result.json, rounded against the entry (AGENTS.md:79): throughputs and speedups the entry's down and the base's up, peak GiB the entry's up and the base's down; the yaml result: block stays the kit's printout (README.md:181). scripts/competition/opt_meta/derive_headline.py rebuilds this file byte for byte"
+}
