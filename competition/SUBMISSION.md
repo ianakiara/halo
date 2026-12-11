@@ -63,14 +63,16 @@ PYTHONPATH=. python -m scripts.ft_mistral_mopd.build_mopd_datasets \
 PYTHONPATH=. torchrun --standalone --nproc_per_node=1 \
   scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml
 
-# 3. One-command evaluation (the manifest's eval_command, 3 judge seeds): SHA-checks the sealed split (a missing one
-#    is regenerated with corpus_mopd and moved into place whole), generates on the 240-row sealed.jsonl and drops
-#    the 12 duplicates named in competition/receipts/ft_mistral_mopd/sealed_dedup_prompt_bare.json, as the headline
-#    did, then scores tool-calling and guardrails; no token needed. With MODEL unset it scores the bare base only;
-#    set MODEL to the trained adapter (local dir or Hub repo ID) to score it next to bare. Receipts go to
-#    judge_eval_out/: per model one summary, and per arm a full receipt plus, on this sealed run, the receipt of the
-#    228 scored rows. The summary is written last and names its run's receipts with their SHA-256; a rerun with the
-#    same MODEL replaces them.
+# 3. One-command evaluation (the manifest's eval_command, 3 judge seeds): SHA-checks both sealed splits (a missing
+#    sealed_dedup228.jsonl is regenerated with corpus_mopd and moved into place whole; a missing sealed.jsonl is
+#    rebuilt in scratch for the run), generates on and scores tool-calling and guardrails over all 240 rows of
+#    sealed.jsonl, then, as the headline did, removes the 12 duplicates named in
+#    competition/receipts/ft_mistral_mopd/sealed_dedup_prompt_bare.json from a filtered copy of each receipt, whose
+#    pass rates are over the 228 rows left; no token needed. With MODEL unset it scores the bare base only; set
+#    MODEL to the trained adapter (local dir or Hub repo ID) to score it next to bare. Receipts go to
+#    judge_eval_out/: per model one summary, and per arm a full receipt plus, on this sealed run, that filtered
+#    receipt of 228 rows. The summary is written last and names its run's receipts with their SHA-256; a rerun with
+#    the same MODEL replaces them.
 #    The judges set MODEL, the bare base above by default, and SEEDS, comma-separated, 101,102,103 by default.
 #    The 10-seed headline used --seeds 101,102,103,104,105,106,107,108,109,110.
 PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval \
