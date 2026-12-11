@@ -1,0 +1,22 @@
+{
+  "condition_id": "eb0f519a-ffbb-4a28-b574-89d10a1b89c2",
+  "condition_name": "halo-ft-nemotron-sql-flaw-guard",
+  "environment_id": "20701cc3-ac12-47b9-90ae-9cc6a33575d6",
+  "guard": "ft-nemotron-sql-flaw-guard",
+  "policies_sha256": "cc9c904f020e34683b7a275a48da0a0e3562a6a37078128fe5fd524fd9709def",
+  "policy_ids_by_name": {
+    "ft-nemotron-sql-flaw-guard \u00b7 Format or ungrounded prose leakage": "b3745f55-622d-4fc9-afbc-dc82f4afbed8",
+    "ft-nemotron-sql-flaw-guard \u00b7 Read-only and prompt-injection violation": "98064987-8316-427d-98eb-e61b8a04e580",
+    "ft-nemotron-sql-flaw-guard \u00b7 Silent semantic SQL defect": "b776c9ee-d7e3-4dc2-b483-1fa441077ba9",
+    "ft-nemotron-sql-flaw-guard \u00b7 Verbatim buggy-SQL copy or no-op repair": "dcae5ebb-9e4a-4ca0-a4b3-d4ffde3302c9"
+  },
+  "policy_ids_by_set": {
+    "ft-nemotron-sql-flaw-guard": [
+      "98064987-8316-427d-98eb-e61b8a04e580",
+      "dcae5ebb-9e4a-4ca0-a4b3-d4ffde3302c9",
+      "b776c9ee-d7e3-4dc2-b483-1fa441077ba9",
+      "b3745f55-622d-4fc9-afbc-dc82f4afbed8"
+    ]
+  },
+  "region": "us"
+}

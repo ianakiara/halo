@@ -1,0 +1,81 @@
+{
+  "bare": {
+    "median_gen_tok_per_sec": 68.87,
+    "median_peak_vram_gb": 63.21,
+    "median_wall_seconds": 7.928,
+    "repeats": 3,
+    "runs": [
+      {
+        "batch_size": 16,
+        "gen_tok_per_sec": 68.5,
+        "mean_gen_tokens": 34.12,
+        "peak_vram_gb": 63.21,
+        "prompt_tokens_padded": 1060,
+        "total_gen_tokens": 546,
+        "wall_seconds": 7.971
+      },
+      {
+        "batch_size": 16,
+        "gen_tok_per_sec": 68.87,
+        "mean_gen_tokens": 34.12,
+        "peak_vram_gb": 63.21,
+        "prompt_tokens_padded": 1060,
+        "total_gen_tokens": 546,
+        "wall_seconds": 7.928
+      },
+      {
+        "batch_size": 16,
+        "gen_tok_per_sec": 69.07,
+        "mean_gen_tokens": 34.12,
+        "peak_vram_gb": 63.21,
+        "prompt_tokens_padded": 1060,
+        "total_gen_tokens": 546,
+        "wall_seconds": 7.905
+      }
+    ]
+  },
+  "brick_sha256": "7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466",
+  "brick_trainable_params": 4128776,
+  "bricks": {
+    "median_gen_tok_per_sec": 60.37,
+    "median_peak_vram_gb": 63.21,
+    "median_wall_seconds": 8.332,
+    "repeats": 3,
+    "runs": [
+      {
+        "batch_size": 16,
+        "gen_tok_per_sec": 60.27,
+        "mean_gen_tokens": 31.44,
+        "peak_vram_gb": 63.21,
+        "prompt_tokens_padded": 1060,
+        "total_gen_tokens": 503,
+        "wall_seconds": 8.345
+      },
+      {
+        "batch_size": 16,
+        "gen_tok_per_sec": 60.43,
+        "mean_gen_tokens": 31.44,
+        "peak_vram_gb": 63.21,
+        "prompt_tokens_padded": 1060,
+        "total_gen_tokens": 503,
+        "wall_seconds": 8.323
+      },
+      {
+        "batch_size": 16,
+        "gen_tok_per_sec": 60.37,
+        "mean_gen_tokens": 31.44,
+        "peak_vram_gb": 63.21,
+        "prompt_tokens_padded": 1060,
+        "total_gen_tokens": 503,
+        "wall_seconds": 8.332
+      }
+    ]
+  },
+  "bricks_vs_bare_tok_s_ratio": 0.8766,
+  "bricks_vs_bare_vram_delta_gb": 0.0,
+  "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "max_new_tokens": 128,
+  "model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "n_prompts": 16,
+  "revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
+}

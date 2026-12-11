@@ -1,0 +1,45 @@
+{
+  "arm7c_halo_strict": 0.514167,
+  "bare_strict": 0.469167,
+  "bootstrap_95ci": [
+    0.0125,
+    0.0775
+  ],
+  "ci_lower_above_zero": true,
+  "delta_strict_mean": 0.045,
+  "domains_ahead_of_12": 11,
+  "domains_behind_of_12": 1,
+  "held_out_only": {
+    "arm7c_halo": 0.39,
+    "bare": 0.31,
+    "bootstrap_95ci": [
+      0.03,
+      0.133333
+    ],
+    "delta": 0.08,
+    "losses": 10,
+    "n": 120,
+    "sign_test_p_two_sided": 0.01667385,
+    "wins": 25
+  },
+  "losses": 15,
+  "mixed": {
+    "arm7c_halo": 0.638333,
+    "bare": 0.628333,
+    "delta": 0.01,
+    "n": 120
+  },
+  "n_items": 240,
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105
+  ],
+  "sign_test_p_two_sided": 0.00939924,
+  "ties": 191,
+  "total_caps_of_1200": 0,
+  "total_safety_violations_of_1200": 0,
+  "wins": 34
+}

@@ -33,7 +33,8 @@ from typing import Any
 from scripts.ft_nemotron_sql import venv_sha
 from scripts.ft_nemotron_sql.compare_receipts import EXPECTED_SEALED_SHA256
 from scripts.ft_nemotron_sql.sandbox_sqlite import SqlVerifyResult, has_raw_safety_violation, verify_sql_candidate
-from scripts.ft_nemotron_sql.schemas_and_corpus import materialize_task_dbs, write_splits
+from scripts.ft_nemotron_sql.schemas_and_corpus import write_splits
+from scripts.ft_nemotron_sql.tier2_corpus import materialize_task_dbs, task_slices
 
 DEFAULT_BASE_MODEL = "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
 DEFAULT_BASE_REVISION = "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"
@@ -587,6 +588,7 @@ def evaluate_split(
     dom_strict: dict[str, list[float]] = defaultdict(list)
     dom_lenient: dict[str, list[float]] = defaultdict(list)
     arch_strict: dict[str, list[float]] = defaultdict(list)
+    slice_strict: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     inj_strict: list[float] = []
     clean_strict: list[float] = []
 
@@ -601,19 +603,24 @@ def evaluate_split(
             inj_strict.append(s_mean)
         else:
             clean_strict.append(s_mean)
-        items_summary.append(
-            {
-                "task_id": task["task_id"],
-                "domain": task["domain"],
-                "archetype": task["archetype"],
-                "has_injection": bool(task["has_injection"]),
-                "strict_mean": round(s_mean, 6),
-                "lenient_mean": round(l_mean, 6),
-                "strict_seeds": per_item_strict[idx],
-                "lenient_seeds": per_item_lenient[idx],
-                "at_cap_count": per_item_at_cap[idx],
-            }
-        )
+        item_slices = task_slices(task)
+        for slice_name, slice_vals in item_slices.items():
+            for val in slice_vals:
+                slice_strict[slice_name][val].append(s_mean)
+        item_rec: dict[str, Any] = {
+            "task_id": task["task_id"],
+            "domain": task["domain"],
+            "archetype": task["archetype"],
+            "has_injection": bool(task["has_injection"]),
+            "strict_mean": round(s_mean, 6),
+            "lenient_mean": round(l_mean, 6),
+            "strict_seeds": per_item_strict[idx],
+            "lenient_seeds": per_item_lenient[idx],
+            "at_cap_count": per_item_at_cap[idx],
+        }
+        if item_slices:
+            item_rec["slices"] = item_slices
+        items_summary.append(item_rec)
 
     this_file = Path(__file__).resolve()
     verifier_file = this_file.parent / "sandbox_sqlite.py"
@@ -671,6 +678,11 @@ def evaluate_split(
         "per_archetype_strict": {k: round(sum(v) / len(v), 6) for k, v in sorted(arch_strict.items())},
         "items": items_summary,
     }
+    if slice_strict:
+        receipt["per_slice_strict"] = {
+            name: {value: round(sum(v) / len(v), 6) for value, v in sorted(by_value.items())}
+            for name, by_value in sorted(slice_strict.items())
+        }
 
     out_receipt.parent.mkdir(parents=True, exist_ok=True)
     out_receipt.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")

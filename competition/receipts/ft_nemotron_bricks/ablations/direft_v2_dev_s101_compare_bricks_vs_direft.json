@@ -1,0 +1,43 @@
+{
+  "bootstrap_95ci": [
+    0.291667,
+    0.425
+  ],
+  "bricks_nblri_v2_dev_s101_caps": 0,
+  "bricks_nblri_v2_dev_s101_mean_tok": 252.87,
+  "bricks_nblri_v2_dev_s101_strict": 0.516667,
+  "delta_bricks_minus_direft": 0.358334,
+  "direft_bird_dev_s101": {
+    "at_cap_count": 2,
+    "mean_gen_tokens": 138.64,
+    "safety_violation_count": 0,
+    "strict_pass_rate": 0.675,
+    "wall_seconds": 1183.31
+  },
+  "direft_unbounded_v2_dev_s101_caps": 2,
+  "direft_unbounded_v2_dev_s101_lenient": 0.158333,
+  "direft_unbounded_v2_dev_s101_mean_tok": 291.9,
+  "direft_unbounded_v2_dev_s101_safety_violations": 2,
+  "direft_unbounded_v2_dev_s101_strict": 0.158333,
+  "direft_unbounded_v2_dev_s101_wall_seconds": 2092.44,
+  "held_out_only": {
+    "bootstrap_95ci": [
+      0.266667,
+      0.433333
+    ],
+    "bricks_nblri": 0.383333,
+    "delta_bricks_minus_direft": 0.35,
+    "direft_unbounded": 0.033333,
+    "losses_bricks": 0,
+    "sign_test_p_two_sided": 0.0,
+    "wins_bricks": 42
+  },
+  "losses_bricks": 5,
+  "n_items": 240,
+  "seeds": [
+    101
+  ],
+  "sign_test_p_two_sided": 0.0,
+  "ties": 144,
+  "wins_bricks": 91
+}

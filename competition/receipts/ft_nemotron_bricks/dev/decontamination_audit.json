@@ -1,0 +1,58 @@
+{
+  "eval_splits": {
+    "bird_dev": {
+      "db_id_or_domain_overlap": 0,
+      "exact_normalized_sql_overlap": 0,
+      "rows": 200,
+      "sha256": "3035cb09e659bd211ee8f9710e77394700f9dad4ca75b572513734b6e62b0607",
+      "sql_12gram_overlap": 2,
+      "task_id_overlap": 0
+    },
+    "sealed_realdb_hard": {
+      "db_id_or_domain_overlap": 0,
+      "exact_normalized_sql_overlap": 0,
+      "rows": 200,
+      "sha256": "45a2c71685e500e191dd52d2e89a3bd6bbb74f2f79a57b341b7fd0485027b63a",
+      "sql_12gram_overlap": 1,
+      "task_id_overlap": 0
+    },
+    "sealed_tier2_fresh": {
+      "db_id_or_domain_overlap": 0,
+      "exact_normalized_sql_overlap": 0,
+      "rows": 160,
+      "sha256": "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668",
+      "sql_12gram_overlap": 0,
+      "task_id_overlap": 0
+    },
+    "spider_dev": {
+      "db_id_or_domain_overlap": 0,
+      "exact_normalized_sql_overlap": 0,
+      "rows": 200,
+      "sha256": "bac3754183360f30855f286a5edf77154d2df817438eba0c0f6655cb73a9ab91",
+      "sql_12gram_overlap": 1,
+      "task_id_overlap": 0
+    },
+    "v2_dev": {
+      "db_id_or_domain_overlap": 0,
+      "exact_normalized_sql_overlap": 0,
+      "rows": 240,
+      "sha256": "779268a547f5b134863d8a121a678dfc6da0e46ca0c90a1b7d3d27192be0419b",
+      "sql_12gram_overlap": 0,
+      "task_id_overlap": 0
+    }
+  },
+  "method": "exact task_id, db_id/domain, normalized SQL (gold/buggy/assistant), and 12-token SQL n-gram check",
+  "train_files": {
+    "train.jsonl": {
+      "rows": 2490,
+      "sha256": "a1fa60a5d484eaf82f9ef163b49bfaaca18e50e6ac339adc939fb4df62ac0e9d"
+    },
+    "wc_contrastive.jsonl": {
+      "rows": 127,
+      "sha256": "9e2ea24f4e845ae33d6838d9955928ba6f2b14361cf7dffb8c3a088a1b027433"
+    }
+  },
+  "zero_db_or_domain_overlap_all_splits": true,
+  "zero_exact_sql_overlap_all_splits": true,
+  "zero_task_id_overlap_all_splits": true
+}

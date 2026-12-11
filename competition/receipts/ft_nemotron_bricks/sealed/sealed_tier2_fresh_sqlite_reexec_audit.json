@@ -1,0 +1,13 @@
+{
+  "mismatches": 0,
+  "n_rollouts": 480,
+  "receipt_lenient_rate": 0.452083,
+  "receipt_safety_violations": 0,
+  "receipt_strict_rate": 0.452083,
+  "reexec_lenient_pass": 217,
+  "reexec_lenient_rate": 0.452083,
+  "reexec_safety_violations": 0,
+  "reexec_strict_pass": 217,
+  "reexec_strict_rate": 0.452083,
+  "split": "sealed_tier2_fresh"
+}

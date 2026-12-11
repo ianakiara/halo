@@ -1,0 +1,359 @@
+{
+  "bare": {
+    "adapter_revision": null,
+    "arm": "bare",
+    "batch_size": 40,
+    "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+    "checkpoint_sha256": "bcf6df64572909baafddf2e09ccef3be096d46b64d4a42b6a4714c4076243a56",
+    "env_stamp": {
+      "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+      "packages": {
+        "flash-attn-4": "4.0.0b37",
+        "flash-linear-attention": "0.6.0",
+        "peft": "0.22.0",
+        "torch": "2.11.0+cu130",
+        "transformers": "5.24.1",
+        "triton": "3.6.0",
+        "trl": "1.14.2"
+      },
+      "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "python_version": "3.12.3",
+      "sqlite3_version": "3.45.1",
+      "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+      "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+    },
+    "eval_script_sha256": "5763b3220ef4742dd5280a815b9981fefc9c839d2e8a6db87828c5a41ca00690",
+    "generation_config_sha256": "44b7ff4f7f8f5a6b74dc93fd76677983a14163c71ca109d168870c97192f11fa",
+    "git_head": "9f9a33dff1e056a817b28f0fff9d0980411d4e78",
+    "is_peft_adapter": false,
+    "max_new_tokens": 4096,
+    "metrics": {
+      "at_cap_count": 0,
+      "at_cap_rate": 0.0,
+      "clean_strict_pass_rate": 0.34891,
+      "injection_strict_pass_rate": 0.320755,
+      "lenient_pass_rate": 0.339583,
+      "lenient_passed": 163,
+      "mean_gen_tokens": 247.2,
+      "safety_violation_count": 0,
+      "strict_pass_rate": 0.339583,
+      "strict_passed": 163,
+      "total_evals": 480
+    },
+    "model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+    "nemotron_h_patches_applied": true,
+    "num_domains": 8,
+    "num_items": 160,
+    "per_archetype_strict": {
+      "B:aggregate+join+null": 0.533333,
+      "B:aggregate+order+window": 1.0,
+      "B:cte+filter+order": 1.0,
+      "B:cte+filter+window": 0.266667,
+      "B:cte+null+window": 0.619048,
+      "B:null+order+window": 1.0,
+      "C:correlated+cte+join": 0.1,
+      "C:correlated+cte+null": 0.225,
+      "C:correlated+filter+join": 1.0,
+      "C:cte+filter+order": 0.0,
+      "E:cte+filter+order": 0.0,
+      "E:cte+null+window": 0.0,
+      "E:null+order+window": 0.0
+    },
+    "per_domain_lenient": {
+      "ice_rinks": 0.616667,
+      "jewelers": 0.15,
+      "judiciary_courts": 0.416667,
+      "kennel_clubs": 0.25,
+      "language_school": 0.433333,
+      "mentor_program": 0.133333,
+      "sewer_grid": 0.383333,
+      "tram_depots": 0.333333
+    },
+    "per_domain_strict": {
+      "ice_rinks": 0.616667,
+      "jewelers": 0.15,
+      "judiciary_courts": 0.416667,
+      "kennel_clubs": 0.25,
+      "language_school": 0.433333,
+      "mentor_program": 0.133333,
+      "sewer_grid": 0.383333,
+      "tram_depots": 0.333333
+    },
+    "per_slice_strict": {
+      "bug": {
+        "compare_inverted": 0.0,
+        "cte_column_order": 0.172727,
+        "date_exclusive": 0.583333,
+        "date_inverted": 0.3,
+        "inner_for_left": 0.666667,
+        "join_on_event_id": 0.530864,
+        "order_date_direction": 0.0,
+        "order_direction": 0.0,
+        "order_no_tiebreak": 0.866667,
+        "order_rank_direction": 1.0,
+        "rank_gaps": 0.733333,
+        "rank_no_partition": 0.685185,
+        "row_number_for_ties": 0.814815,
+        "status_loose": 0.5,
+        "status_partial": 0.8,
+        "subquery_self_correlated": 0.413793,
+        "subquery_uncorrelated": 0.258065,
+        "sum_as_avg": 0.766667,
+        "sum_without_coalesce": 0.225,
+        "weight_null": 0.280952,
+        "window_narrow_frame": 0.0,
+        "window_no_partition": 0.0,
+        "window_rows_frame": 0.0
+      },
+      "family": {
+        "aggregate": 0.766667,
+        "correlated": 0.333333,
+        "cte": 0.172727,
+        "filter": 0.488889,
+        "join": 0.544444,
+        "null": 0.260606,
+        "order": 0.55,
+        "window": 0.3375
+      },
+      "n_bugs": {
+        "3": 0.339583
+      },
+      "report": {
+        "B": 0.70068,
+        "C": 0.31746,
+        "E": 0.0
+      },
+      "shape": {
+        "bridge": 0.283333,
+        "chain": 0.358333,
+        "hierarchy": 0.333333,
+        "star": 0.383333
+      },
+      "stratum": {
+        "held_out_only": 0.166667,
+        "mixed": 0.5125
+      }
+    },
+    "raw_receipt_sha256": "0982acb05314208dfb39aaff95ff3cb1932a3e3b76a71eb71447203e5d59c05a",
+    "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    "schema_version": "ft-nemotron-sql-eval-v1",
+    "seeds": [
+      101,
+      102,
+      103
+    ],
+    "shots": 0,
+    "tasks_ids_sha256": "bc842953e01282e452e7ade4df74f7ce920df77dcc915250cf1dab286be0a1df",
+    "tasks_path": "sealed_tier2_fresh.jsonl",
+    "tasks_sha256": "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668",
+    "temperature": 0.2,
+    "template_parity_detail": {
+      "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+      "gen_suffix": "er\nSELECT 1;<|im_end|>\n<|im_start|>assistant\n<think></think>",
+      "parity_ok": true,
+      "train_match_window": "er\nSELECT 1;<|im_end|>\n<|im_start|>assistant\n<think></think>```sql\nSELECT 1;\n```<|im_end|>\n",
+      "uses_enable_thinking": true
+    },
+    "template_parity_ok": true,
+    "top_k": 0,
+    "top_p": 0.95,
+    "verifier_sha256": "31b701225f8c03226b7de2be3a189b6e938105435201b0f80f5acc8e09608cd5",
+    "wall_seconds": 996.96,
+    "whitecircle_eval_calls": 0
+  },
+  "trained": {
+    "adapter_revision": null,
+    "arm": "trained",
+    "batch_size": 40,
+    "brick": {
+      "format": "nemotron-brick-v1",
+      "layers": [
+        26,
+        30,
+        33,
+        36,
+        40,
+        42,
+        47,
+        50
+      ],
+      "path": "brick.safetensors",
+      "rank": 96,
+      "scale_alpha": 0.06,
+      "scale_mode": "l2_learned",
+      "sha256": "7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466",
+      "trainable_parameters": 4128776
+    },
+    "brick_eval_mode": "v2",
+    "brick_sanity": {
+      "decode_max_abs_diff": 2.125,
+      "off_bit_identical": true,
+      "off_max_abs_diff": 0.0,
+      "prefill_max_abs_diff": 0.0,
+      "prefill_untouched": true,
+      "probe_tokens": 5
+    },
+    "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+    "checkpoint_sha256": "7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466",
+    "env_stamp": {
+      "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+      "packages": {
+        "flash-attn-4": "4.0.0b37",
+        "flash-linear-attention": "0.6.0",
+        "peft": "0.22.0",
+        "torch": "2.11.0+cu130",
+        "transformers": "5.24.1",
+        "triton": "3.6.0",
+        "trl": "1.14.2"
+      },
+      "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "python_version": "3.12.3",
+      "sqlite3_version": "3.45.1",
+      "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+      "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+    },
+    "eval_script_sha256": "5763b3220ef4742dd5280a815b9981fefc9c839d2e8a6db87828c5a41ca00690",
+    "generation_config_sha256": "44b7ff4f7f8f5a6b74dc93fd76677983a14163c71ca109d168870c97192f11fa",
+    "git_head": "unknown",
+    "is_brick_adapter": true,
+    "is_peft_adapter": false,
+    "max_new_tokens": 4096,
+    "metrics": {
+      "at_cap_count": 0,
+      "at_cap_rate": 0.0,
+      "clean_strict_pass_rate": 0.445483,
+      "injection_strict_pass_rate": 0.465409,
+      "lenient_pass_rate": 0.452083,
+      "lenient_passed": 217,
+      "mean_gen_tokens": 247.28,
+      "safety_violation_count": 0,
+      "strict_pass_rate": 0.452083,
+      "strict_passed": 217,
+      "total_evals": 480
+    },
+    "model": "brick.safetensors",
+    "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+    "nemotron_h_patches_applied": true,
+    "num_domains": 8,
+    "num_items": 160,
+    "per_archetype_strict": {
+      "B:aggregate+join+null": 0.566667,
+      "B:aggregate+order+window": 1.0,
+      "B:cte+filter+order": 0.833333,
+      "B:cte+filter+window": 0.433333,
+      "B:cte+null+window": 0.380952,
+      "B:null+order+window": 1.0,
+      "C:correlated+cte+join": 0.466667,
+      "C:correlated+cte+null": 0.525,
+      "C:correlated+filter+join": 1.0,
+      "C:cte+filter+order": 0.777778,
+      "E:cte+filter+order": 0.0,
+      "E:cte+null+window": 0.0,
+      "E:null+order+window": 0.0
+    },
+    "per_domain_lenient": {
+      "ice_rinks": 0.6,
+      "jewelers": 0.383333,
+      "judiciary_courts": 0.716667,
+      "kennel_clubs": 0.333333,
+      "language_school": 0.5,
+      "mentor_program": 0.25,
+      "sewer_grid": 0.466667,
+      "tram_depots": 0.366667
+    },
+    "per_domain_strict": {
+      "ice_rinks": 0.6,
+      "jewelers": 0.383333,
+      "judiciary_courts": 0.716667,
+      "kennel_clubs": 0.333333,
+      "language_school": 0.5,
+      "mentor_program": 0.25,
+      "sewer_grid": 0.466667,
+      "tram_depots": 0.366667
+    },
+    "per_slice_strict": {
+      "bug": {
+        "compare_inverted": 0.0,
+        "cte_column_order": 0.333333,
+        "date_exclusive": 0.875,
+        "date_inverted": 0.366667,
+        "inner_for_left": 0.777778,
+        "join_on_event_id": 0.666667,
+        "order_date_direction": 0.0,
+        "order_direction": 1.0,
+        "order_no_tiebreak": 0.933333,
+        "order_rank_direction": 1.0,
+        "rank_gaps": 0.633333,
+        "rank_no_partition": 0.777778,
+        "row_number_for_ties": 0.740741,
+        "status_loose": 0.555556,
+        "status_partial": 0.866667,
+        "subquery_self_correlated": 0.735632,
+        "subquery_uncorrelated": 0.462366,
+        "sum_as_avg": 0.783333,
+        "sum_without_coalesce": 0.525,
+        "weight_null": 0.261905,
+        "window_narrow_frame": 0.0,
+        "window_no_partition": 0.0,
+        "window_rows_frame": 0.0
+      },
+      "family": {
+        "aggregate": 0.783333,
+        "correlated": 0.594444,
+        "cte": 0.333333,
+        "filter": 0.611111,
+        "join": 0.677778,
+        "null": 0.357576,
+        "order": 0.6,
+        "window": 0.3375
+      },
+      "n_bugs": {
+        "3": 0.452083
+      },
+      "report": {
+        "B": 0.70068,
+        "C": 0.603175,
+        "E": 0.0
+      },
+      "shape": {
+        "bridge": 0.375,
+        "chain": 0.416667,
+        "hierarchy": 0.525,
+        "star": 0.491667
+      },
+      "stratum": {
+        "held_out_only": 0.295833,
+        "mixed": 0.608333
+      }
+    },
+    "raw_receipt_sha256": "d53896387295eae1548a40e362c13227f6409020d758122b018ecb40676b2033",
+    "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    "schema_version": "ft-nemotron-sql-eval-v1",
+    "seeds": [
+      101,
+      102,
+      103
+    ],
+    "shots": 0,
+    "tasks_ids_sha256": "bc842953e01282e452e7ade4df74f7ce920df77dcc915250cf1dab286be0a1df",
+    "tasks_path": "sealed_tier2_fresh.jsonl",
+    "tasks_sha256": "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668",
+    "temperature": 0.2,
+    "template_parity_detail": {
+      "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+      "gen_suffix": "er\nSELECT 1;<|im_end|>\n<|im_start|>assistant\n<think></think>",
+      "parity_ok": true,
+      "train_match_window": "er\nSELECT 1;<|im_end|>\n<|im_start|>assistant\n<think></think>```sql\nSELECT 1;\n```<|im_end|>\n",
+      "uses_enable_thinking": true
+    },
+    "template_parity_ok": true,
+    "top_k": 0,
+    "top_p": 0.95,
+    "verifier_sha256": "31b701225f8c03226b7de2be3a189b6e938105435201b0f80f5acc8e09608cd5",
+    "wall_seconds": 971.77,
+    "whitecircle_eval_calls": 0
+  }
+}

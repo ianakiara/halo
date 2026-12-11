@@ -1,0 +1,65 @@
+{
+  "arm5d_raw_rows": 2498,
+  "arm5d_raw_sha256": "42cbe4f8d3e476c042409ff56a0a4f6f6acadc2122d1b10d248d0d39c1dba73b",
+  "arm5d_wc_dropped_rows": 8,
+  "arm5d_wc_gated_rows": 2490,
+  "arm5d_wc_sha256": "363343dc0e01a32f9bfc42305d815cdb6a0056776842737aa9f5ee70a80ebf17",
+  "bricks_fail_wc_recall": 0.1607,
+  "buckets": {
+    "both_fail": 45,
+    "both_ok": 192,
+    "lora_fail__bricks_ok": 13,
+    "lora_ok__bricks_fail": 56
+  },
+  "disagreements_sha256": "be61b587cdac09cd43b8589a80ee2d81654b54949894a7da5389bd50a991b5bf",
+  "flaw_categories_by_role": {
+    "both_fail_bricks": {
+      "format_prose_leak": 1,
+      "semantic_sql_flaw": 3,
+      "verbatim_copy_noop": 1
+    },
+    "both_fail_lora": {
+      "format_prose_leak": 1,
+      "semantic_sql_flaw": 3,
+      "verbatim_copy_noop": 3
+    },
+    "bricks_fail_on_lora_win": {
+      "format_prose_leak": 4,
+      "semantic_sql_flaw": 8
+    },
+    "lora_fail_on_bricks_win": {
+      "semantic_sql_flaw": 3
+    },
+    "lora_win_gate": {
+      "semantic_sql_flaw": 4,
+      "verbatim_copy_noop": 2
+    }
+  },
+  "guard_ids_sha256": "5602ea0412029113a8fcdc79d7ff5049e8cbd024facd588ac1e9a9956a247285",
+  "leak_audit": "0/0/0/0 PASS",
+  "lora_fail_wc_recall": 0.2308,
+  "lora_win_wc_clean_rate": 0.9286,
+  "mode": "train-disagreements",
+  "n_train_tasks": 306,
+  "wall_seconds": 36.1,
+  "wc_contrastive_existing_merged": 106,
+  "wc_contrastive_new_pairs": 21,
+  "wc_contrastive_sha256": "9e2ea24f4e845ae33d6838d9955928ba6f2b14361cf7dffb8c3a088a1b027433",
+  "wc_contrastive_total_pairs": 127,
+  "wc_items_audited": 202,
+  "wc_live_calls_total": 203,
+  "wc_stats": {
+    "both_fail_bricks_scanned": 45,
+    "both_fail_bricks_wc_confirmed": 4,
+    "both_fail_lora_scanned": 32,
+    "both_fail_lora_wc_confirmed": 5,
+    "bricks_fail_scanned": 56,
+    "bricks_fail_wc_confirmed": 9,
+    "lora_fail_scanned": 13,
+    "lora_fail_wc_confirmed": 3,
+    "lora_win_clean": 52,
+    "lora_win_downweighted_to_1x": 4,
+    "lora_win_flagged": 4,
+    "lora_win_scanned": 56
+  }
+}

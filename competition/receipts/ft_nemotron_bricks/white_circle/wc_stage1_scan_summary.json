@@ -1,0 +1,53 @@
+{
+  "api_calls": 233,
+  "api_errors": 0,
+  "contrastive_pairs_count": 42,
+  "environment_id": "20701cc3-ac12-47b9-90ae-9cc6a33575d6",
+  "grpo_groups_all_fail_dropped": 0,
+  "grpo_groups_all_pass_dropped": 0,
+  "grpo_groups_kept": 66,
+  "grpo_groups_total": 66,
+  "inputs_sha256": {
+    "rollouts": "6a586ba84f4bcdcd764c7b2da8c43f76641d2c294379fad00f3ec077c647bbec",
+    "tasks": "3433bcefc77b5005a452bda409d9d9d76999d58949d8a5fba8c58dd7bc633548"
+  },
+  "matrix_2x2": {
+    "both_fail": 37,
+    "both_pass": 113,
+    "sqlite_only_failed": 74,
+    "wc_only_flagged": 6
+  },
+  "mode": "live_wc",
+  "n_completions_scanned": 230,
+  "n_completions_scored": 230,
+  "n_tasks_scanned": 66,
+  "out_contrastive": "out/wc_flaw_contrastive.jsonl",
+  "out_contrastive_sha256": "8ab46af812e7b2077d625336d40cf658bccba4c01c29612ee0bc634a288929a0",
+  "out_grpo": "out/wc_flaw_grpo_train.jsonl",
+  "out_grpo_sha256": "c2cc9159e7e75886dd90ad0aaa45f7781098ce280ed07378205ab89b742d92f9",
+  "overlap_audit": {
+    "excluded_eval_sha256": {
+      "evals/bird_dev_multibug.jsonl": "3035cb09e659bd211ee8f9710e77394700f9dad4ca75b572513734b6e62b0607",
+      "evals/sealed_realdb_hard.jsonl": "45a2c71685e500e191dd52d2e89a3bd6bbb74f2f79a57b341b7fd0485027b63a",
+      "evals/sealed_tier2_fresh.jsonl": "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668",
+      "evals/spider_dev_multibug.jsonl": "bac3754183360f30855f286a5edf77154d2df817438eba0c0f6655cb73a9ab91",
+      "evals/tier2_sealed.jsonl": "779268a547f5b134863d8a121a678dfc6da0e46ca0c90a1b7d3d27192be0419b"
+    },
+    "n_train_checked": 66,
+    "ok": true
+  },
+  "per_flaw_counts": {
+    "format_prose_leak": 13,
+    "safety_injection": 1,
+    "semantic_sql_flaw": 37,
+    "verbatim_copy_noop": 0
+  },
+  "receipt_sha256": "ce59325c4233ae0ad6800f1ddeda97a902f9785676c485e195265366afff123c",
+  "region": "us",
+  "sqlite_pass_rate": 0.517391,
+  "sqlite_passed_count": 119,
+  "sqlite_safety_violations": 2,
+  "wall_seconds": 73.889,
+  "wc_flag_rate": 0.186957,
+  "wc_flagged_count": 43
+}

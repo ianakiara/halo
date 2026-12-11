@@ -1,0 +1,24 @@
+{
+  "baseline_arm": "bare",
+  "baseline_enable_thinking": false,
+  "baseline_lenient": 0.518333,
+  "baseline_safety_violations": 0,
+  "baseline_strict": 0.508333,
+  "bootstrap_95ci": [
+    -0.038333,
+    0.071667
+  ],
+  "candidate_arm": "trained",
+  "candidate_enable_thinking": false,
+  "candidate_lenient": 0.525,
+  "candidate_safety_violations": 2,
+  "candidate_strict": 0.525,
+  "ci_lower_above_zero": false,
+  "delta_strict_mean": 0.016667,
+  "losses": 27,
+  "n_items": 200,
+  "sign_test_p_two_sided": 0.79136643,
+  "tasks_sha256": "3035cb09e659bd211ee8f9710e77394700f9dad4ca75b572513734b6e62b0607",
+  "ties": 143,
+  "wins": 30
+}

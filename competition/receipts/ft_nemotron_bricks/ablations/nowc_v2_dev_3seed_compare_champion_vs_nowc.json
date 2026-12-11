@@ -1,0 +1,33 @@
+{
+  "ablation_nowc_strict": 0.491667,
+  "bootstrap_95ci": [
+    0.002778,
+    0.043056
+  ],
+  "champion_injection": 0.5,
+  "champion_with_wc_strict": 0.513889,
+  "delta_wc_minus_nowc": 0.022222,
+  "held_out_only": {
+    "ablation_nowc": 0.358333,
+    "bootstrap_95ci": [
+      -0.002778,
+      0.066667
+    ],
+    "champion_with_wc": 0.388889,
+    "delta_wc_minus_nowc": 0.030556,
+    "losses_wc": 3,
+    "sign_test_p_two_sided": 0.09228516,
+    "wins_wc": 10
+  },
+  "losses_wc": 4,
+  "n_items": 240,
+  "nowc_injection": 0.466667,
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "sign_test_p_two_sided": 0.03088379,
+  "ties": 222,
+  "wins_wc": 14
+}

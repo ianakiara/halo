@@ -1,0 +1,42 @@
+{
+  "bare_caps": 0,
+  "bare_lenient": 0.339583,
+  "bare_safety_violations": 0,
+  "bare_strict": 0.339583,
+  "bootstrap_95ci": [
+    0.066667,
+    0.1625
+  ],
+  "champion_caps": 0,
+  "champion_lenient": 0.452083,
+  "champion_safety_violations": 0,
+  "champion_strict": 0.452083,
+  "ci_lower_above_zero": true,
+  "delta_strict_mean": 0.1125,
+  "domains_ahead": 7,
+  "domains_total": 8,
+  "held_out_only": {
+    "bare": 0.166667,
+    "bootstrap_95ci": [
+      0.054167,
+      0.204167
+    ],
+    "champion": 0.295833,
+    "delta": 0.129167,
+    "losses": 5,
+    "n": 80,
+    "sign_test_p_two_sided": 0.00661075,
+    "wins": 19
+  },
+  "losses": 8,
+  "n_items": 160,
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "sign_test_p_two_sided": 0.00011222,
+  "tasks_sha256": "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668",
+  "ties": 119,
+  "wins": 33
+}

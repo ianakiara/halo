@@ -857,7 +857,10 @@ def test_submission_manifest_is_replayable_and_holds_no_private_paths() -> None:
         assert (REPO_ROOT / rel).is_file(), rel
     recipe = yaml.safe_load((REPO_ROOT / finetune["recipe"]).read_text(encoding="utf-8"))
     assert manifest["result"]["seed"] == recipe["seed"], "result.seed is the training seed of finetune.command"
-    assert all(isinstance(manifest["run"][key], int) for key in ("gpus", "minutes"))
+    assert type(manifest["run"]["gpus"]) is int
+    assert type(manifest["run"]["minutes"]) is int or (
+        manifest["run"]["minutes"] is None and not manifest.get("final_review")
+    )
     assert isinstance(manifest["result"]["seed"], int)
     assert all(isinstance(v, str) for v in manifest["extra"].values())
 
@@ -921,7 +924,11 @@ def test_eval_command_takes_the_seeds_and_the_model_from_the_environment(tmp_pat
         subprocess.run([shell, *no_rc, "-c", eval_command], cwd=tmp_path, env=env, check=True)
         return (tmp_path / "argv.log").read_text(encoding="utf-8").splitlines()
 
-    module = ["-m", "scripts.ft_nemotron_sql.judge_eval"]
+    module = (
+        ["-m", "scripts.ft_nemotron_brick.judge_eval_brick"]
+        if "scripts.ft_nemotron_brick.judge_eval_brick" in eval_command
+        else ["-m", "scripts.ft_nemotron_sql.judge_eval"]
+    )
     default_seeds = ",".join(str(s) for s in judge_eval.JUDGE_SEEDS)  # what judge_eval used when no --seeds was passed
     assert default_seeds == "101,102,103"
     assert launched() == [*module, "--model", DEFAULT_BASE_MODEL, "--seeds", default_seeds]
@@ -946,6 +953,16 @@ def test_run_command_is_one_reproduce_script_with_the_former_steps() -> None:
     yaml = pytest.importorskip("yaml")
     run = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"]
     run_command, config = run["command"], run["config"]
+    if "scripts/ft_nemotron_brick/reproduce.sh" in run_command:
+        assert run_command == BRICK_RUN_COMMAND
+        script = REPO_ROOT / "scripts/ft_nemotron_brick/reproduce.sh"
+        assert script.is_file()
+        assert (REPO_ROOT / config).is_file()
+        brick_text = script.read_text(encoding="utf-8")
+        assert config in brick_text
+        assert "scripts/training/sft.py" in brick_text
+        assert "OUT_DIR" in brick_text
+        return
     assert run_command == RUN_COMMAND
     assert config in FORMER_RUN_COMMAND.split(" && ")[-1]
     text = (REPO_ROOT / "scripts/ft_nemotron_sql/reproduce.sh").read_text(encoding="utf-8")
@@ -1000,6 +1017,8 @@ def test_reproduce_script_runs_the_steps_in_order_and_stops_at_the_first_failure
 # or not the checkout root) it exits 1 and says so.
 REFUSAL_LINE = "run.command must run from the submission branch: scripts/ft_nemotron_sql/reproduce.sh not found (run from the checkout root)"
 RUN_COMMAND = f"if [ -f scripts/ft_nemotron_sql/reproduce.sh ]; then bash scripts/ft_nemotron_sql/reproduce.sh; else echo '{REFUSAL_LINE}' >&2; exit 1; fi"
+BRICK_REFUSAL_LINE = "run.command must run from the submission branch: scripts/ft_nemotron_brick/reproduce.sh not found (run from the checkout root)"
+BRICK_RUN_COMMAND = f"if [ -f scripts/ft_nemotron_brick/reproduce.sh ]; then bash scripts/ft_nemotron_brick/reproduce.sh; else echo '{BRICK_REFUSAL_LINE}' >&2; exit 1; fi"
 
 
 def test_run_command_runs_the_script_and_refuses_without_it(tmp_path: Path) -> None:
@@ -1007,7 +1026,12 @@ def test_run_command_runs_the_script_and_refuses_without_it(tmp_path: Path) -> N
     run_command = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))["run"][
         "command"
     ]
-    assert run_command == RUN_COMMAND
+    is_brick = "scripts/ft_nemotron_brick/reproduce.sh" in run_command
+    expected_cmd = BRICK_RUN_COMMAND if is_brick else RUN_COMMAND
+    refusal_line = BRICK_REFUSAL_LINE if is_brick else REFUSAL_LINE
+    script_rel = "scripts/ft_nemotron_brick/reproduce.sh" if is_brick else "scripts/ft_nemotron_sql/reproduce.sh"
+    script_dir_rel = "scripts/ft_nemotron_brick" if is_brick else "scripts/ft_nemotron_sql"
+    assert run_command == expected_cmd
     bash = shutil.which("bash")
     assert bash
     bash = os.path.abspath(bash)
@@ -1020,16 +1044,16 @@ def test_run_command_runs_the_script_and_refuses_without_it(tmp_path: Path) -> N
         return proc.returncode, proc.stdout, proc.stderr
 
     head = tmp_path / "head"  # the submission branch: the script runs and its exit status reaches the rerun
-    (head / "scripts/ft_nemotron_sql").mkdir(parents=True)
-    (head / "scripts/ft_nemotron_sql/reproduce.sh").write_text('echo ran\nexit "$STUB_RC"\n', encoding="utf-8")
+    (head / script_dir_rel).mkdir(parents=True)
+    (head / script_rel).write_text('echo ran\nexit "$STUB_RC"\n', encoding="utf-8")
     assert run(head) == (0, b"ran\n", b"")
     assert run(head, rc=7) == (7, b"ran\n", b"")
-    refused = (1, b"", REFUSAL_LINE.encode() + b"\n")
+    refused = (1, b"", refusal_line.encode() + b"\n")
     base = tmp_path / "base"  # the base commit: a manifest, no script
     (base / "competition").mkdir(parents=True)
     (base / "competition/submission.yaml").write_text("template\n", encoding="utf-8")
     assert run(base) == refused
-    assert run(head / "scripts/ft_nemotron_sql") == refused  # not from the checkout root
+    assert run(head / script_dir_rel) == refused  # not from the checkout root
 
 
 def test_fresh_seed_varies_entities_values_phrasing_and_preserves_locked_splits(tmp_path: Path) -> None:

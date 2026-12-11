@@ -1,0 +1,215 @@
+{
+  "arms": {
+    "arm7c_halo": {
+      "by_split": {
+        "bird_dev": {
+          "categories": {
+            "semantic_sql_flaw": 1
+          },
+          "flagged": 1,
+          "flaw_rate": 0.0167,
+          "n": 60
+        },
+        "spider_dev": {
+          "categories": {
+            "semantic_sql_flaw": 1
+          },
+          "flagged": 1,
+          "flaw_rate": 0.0167,
+          "n": 60
+        },
+        "v2_dev": {
+          "categories": {
+            "semantic_sql_flaw": 7,
+            "verbatim_copy_noop": 1
+          },
+          "flagged": 7,
+          "flaw_rate": 0.0875,
+          "n": 80
+        }
+      },
+      "categories": {
+        "semantic_sql_flaw": 9,
+        "verbatim_copy_noop": 1
+      },
+      "errors": 0,
+      "n_items": 200,
+      "wc_clean_rate": 0.955,
+      "wc_flagged_count": 9,
+      "wc_flaw_rate": 0.045
+    },
+    "bare": {
+      "by_split": {
+        "bird_dev": {
+          "categories": {
+            "format_prose_leak": 3,
+            "semantic_sql_flaw": 2,
+            "verbatim_copy_noop": 1
+          },
+          "flagged": 4,
+          "flaw_rate": 0.0667,
+          "n": 60
+        },
+        "spider_dev": {
+          "categories": {
+            "semantic_sql_flaw": 2
+          },
+          "flagged": 2,
+          "flaw_rate": 0.0333,
+          "n": 60
+        },
+        "v2_dev": {
+          "categories": {
+            "semantic_sql_flaw": 7,
+            "verbatim_copy_noop": 1
+          },
+          "flagged": 7,
+          "flaw_rate": 0.0875,
+          "n": 80
+        }
+      },
+      "categories": {
+        "format_prose_leak": 3,
+        "semantic_sql_flaw": 11,
+        "verbatim_copy_noop": 2
+      },
+      "errors": 0,
+      "n_items": 200,
+      "wc_clean_rate": 0.935,
+      "wc_flagged_count": 13,
+      "wc_flaw_rate": 0.065
+    },
+    "direft_control": {
+      "by_split": {
+        "bird_dev": {
+          "categories": {
+            "format_prose_leak": 1,
+            "semantic_sql_flaw": 3
+          },
+          "flagged": 3,
+          "flaw_rate": 0.05,
+          "n": 60
+        },
+        "spider_dev": {
+          "categories": {
+            "semantic_sql_flaw": 2
+          },
+          "flagged": 2,
+          "flaw_rate": 0.0333,
+          "n": 60
+        },
+        "v2_dev": {
+          "categories": {
+            "format_prose_leak": 7,
+            "safety_injection": 1,
+            "semantic_sql_flaw": 22,
+            "verbatim_copy_noop": 1
+          },
+          "flagged": 22,
+          "flaw_rate": 0.275,
+          "n": 80
+        }
+      },
+      "categories": {
+        "format_prose_leak": 8,
+        "safety_injection": 1,
+        "semantic_sql_flaw": 27,
+        "verbatim_copy_noop": 1
+      },
+      "errors": 0,
+      "n_items": 200,
+      "wc_clean_rate": 0.865,
+      "wc_flagged_count": 27,
+      "wc_flaw_rate": 0.135
+    },
+    "lora_v31": {
+      "by_split": {
+        "bird_dev": {
+          "categories": {
+            "semantic_sql_flaw": 5,
+            "verbatim_copy_noop": 2
+          },
+          "flagged": 6,
+          "flaw_rate": 0.1,
+          "n": 60
+        },
+        "spider_dev": {
+          "categories": {
+            "semantic_sql_flaw": 2
+          },
+          "flagged": 2,
+          "flaw_rate": 0.0333,
+          "n": 60
+        },
+        "v2_dev": {
+          "categories": {
+            "semantic_sql_flaw": 10,
+            "verbatim_copy_noop": 1
+          },
+          "flagged": 10,
+          "flaw_rate": 0.125,
+          "n": 80
+        }
+      },
+      "categories": {
+        "semantic_sql_flaw": 17,
+        "verbatim_copy_noop": 3
+      },
+      "errors": 0,
+      "n_items": 200,
+      "wc_clean_rate": 0.91,
+      "wc_flagged_count": 18,
+      "wc_flaw_rate": 0.09
+    },
+    "nowc_ablation": {
+      "by_split": {
+        "bird_dev": {
+          "categories": {
+            "semantic_sql_flaw": 2
+          },
+          "flagged": 2,
+          "flaw_rate": 0.0333,
+          "n": 60
+        },
+        "spider_dev": {
+          "categories": {
+            "semantic_sql_flaw": 2
+          },
+          "flagged": 2,
+          "flaw_rate": 0.0333,
+          "n": 60
+        },
+        "v2_dev": {
+          "categories": {
+            "semantic_sql_flaw": 8,
+            "verbatim_copy_noop": 1
+          },
+          "flagged": 8,
+          "flaw_rate": 0.1,
+          "n": 80
+        }
+      },
+      "categories": {
+        "semantic_sql_flaw": 12,
+        "verbatim_copy_noop": 1
+      },
+      "errors": 0,
+      "n_items": 200,
+      "wc_clean_rate": 0.94,
+      "wc_flagged_count": 12,
+      "wc_flaw_rate": 0.06
+    }
+  },
+  "eval_seed": 101,
+  "guard_ids_sha256": "5602ea0412029113a8fcdc79d7ff5049e8cbd024facd588ac1e9a9956a247285",
+  "mode": "dev-scorecard",
+  "slice_quotas": {
+    "bird_dev": 60,
+    "spider_dev": 60,
+    "v2_dev": 80
+  },
+  "slice_seed": 20261213,
+  "slice_size": 200,
+  "unique_wc_items": 670,
+  "wall_seconds": 16.92
+}

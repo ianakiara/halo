@@ -1,0 +1,68 @@
+{
+  "base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "base_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+  "brick_path": "runs/halo_sft_bricks_v7c_8L_late_r96_a006_kl025_onpolicy_wc2x/brick.safetensors",
+  "brick_sha256": "7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466",
+  "champion_arm": "BRICKS locked champion (native Halo BricksSFTTrainer)",
+  "decision": "LOCK_SINGLE_HALO_CHAMPION_PRE_UNSEAL",
+  "dev_selection_receipts": {
+    "bird_dev_compare_sha256": "b06cff8bff599a0f09557907d1ddc2125e67ac2fed273d07f1f7a21b637e58d3",
+    "general_500_2048_compare_sha256": "cf6ceeed008315bc261c83d04a507daa385a145e74fc3d8b8c87cd73ccbf8aac",
+    "spider_dev_compare_sha256": "45cb7dba7885d954adf7b7bd64aa31d5f2936ae23193f670d1522219ca36a041",
+    "v2_dev_5seed_compare_sha256": "0d4b9ce6a06e9efe3900d9d55bfdd1fe8f5b94f24d95afc25972765d1536129d"
+  },
+  "dev_selection_summary": {
+    "bird_dev_3seed": {
+      "bare": 0.508333,
+      "champion": 0.525,
+      "delta_pp": 1.67,
+      "losses": 27,
+      "p": 0.79136643,
+      "wins": 30
+    },
+    "general_500_2048": {
+      "aqua_rat_delta_pp": 1.0,
+      "bare": 0.822,
+      "caps": "2/500",
+      "champion": 0.832,
+      "decision": "NON_REGRESSION_PASS",
+      "delta_pp": 1.0,
+      "mmlu_delta_pp": 1.0
+    },
+    "live_wc_dev_scorecard": {
+      "api_errors": 0,
+      "bare_flaw_rate": 0.065,
+      "champion_flaw_rate": 0.045,
+      "lora_v31_flaw_rate": 0.09
+    },
+    "spider_dev_3seed": {
+      "bare": 0.773333,
+      "champion": 0.875,
+      "delta_pp": 10.17,
+      "losses": 6,
+      "p": 0.00011684,
+      "wins": 29
+    },
+    "v2_dev_5seed": {
+      "bare": 0.469167,
+      "champion": 0.514167,
+      "delta_pp": 4.5,
+      "domains_ahead": "11/12",
+      "held_out_only_delta_pp": 8.0,
+      "held_out_only_p": 0.01667385,
+      "losses": 15,
+      "p": 0.00939924,
+      "wins": 34
+    }
+  },
+  "locked_at_utc": "2026-12-11T02:15:38Z",
+  "recipe_path": "examples/sft/nemotron_h/nemotron-3.5-lightning-bricks-v7c-sql.yaml",
+  "recipe_sha256": "e9b4bdd7ec86e0325a1718ab761e4df9fdf32572c8f5a39472f9cedd56303605",
+  "train_dataset_sha256": "a1fa60a5d484eaf82f9ef163b49bfaaca18e50e6ac339adc939fb4df62ac0e9d",
+  "untouched_sealed_splits_to_run_once": {
+    "prior_champion_sealed_runs": 0,
+    "sealed_realdb_hard_sha256": "45a2c71685e500e191dd52d2e89a3bd6bbb74f2f79a57b341b7fd0485027b63a",
+    "sealed_tier2_fresh_sha256": "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668"
+  },
+  "wc_contrastive_sha256": "9e2ea24f4e845ae33d6838d9955928ba6f2b14361cf7dffb8c3a088a1b027433"
+}

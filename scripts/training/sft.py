@@ -2,6 +2,7 @@
 """Distributed SFT (text or VLM): the model class follows the checkpoint, the data path the run."""
 
 import logging
+from pathlib import Path
 
 from trl import SFTConfig
 
@@ -78,6 +79,15 @@ from halo.models.attention.tree import (
 from halo.runtime.collectives import barrier
 from halo.runtime.consensus import agree_probe_across_ranks
 from halo.runtime.ranks import is_global_main_process
+from halo.trainers.bricks_sft import (
+    BricksEncodedDataset,
+    BricksSFTTrainer,
+    attach_bricks_to_policy,
+    bricks_collate_fn,
+    encode_bricks_rows,
+    load_wc_contrastive_rows,
+    reject_unsupported_bricks_sft_options,
+)
 from halo.trainers.sft import DistributedSFTTrainer
 from halo.trainers.sft_rules import (
     reject_unsupported_mtp_options,
@@ -357,14 +367,15 @@ def main():
                 keeps_packed_rows=dist_args.pipeline_parallel_size > 1,
                 varlen_rows=False,
             )
+    reject_unsupported_bricks_sft_options(args, sft_config, model_config, dist_args, token_run=token_run)
     context = init_training_script(
         args,
         sft_config,
         model_config,
         dist_args,
-        script_prefix=f"sft{'-vlm' if is_vlm_checkpoint and not args.text_only_model else ''}",
-        trainer_cls=DistributedSFTTrainer,
-        supports_init_from_scratch=True,
+        script_prefix=f"sft{'-bricks' if args.bricks_enabled else ''}{'-vlm' if is_vlm_checkpoint and not args.text_only_model else ''}",
+        trainer_cls=BricksSFTTrainer if args.bricks_enabled else DistributedSFTTrainer,
+        supports_init_from_scratch=not args.bricks_enabled,
     )
     parallelism_config = context.parallelism_config
     if args.tree_packing:
@@ -443,7 +454,24 @@ def main():
     processing_class = install_resolved_tokenizer(policy.processing_class, tokenizer)
     apply_text_path_padding_side(tokenizer, is_vlm)
 
-    peft_config = configure_adapter_training(args, model, model_config, "CAUSAL_LM")
+    if args.bricks_enabled:
+        if is_vlm:
+            raise ValueError("Halo SFT with bricks_enabled=True supports text checkpoints only.")
+        model, _ = attach_bricks_to_policy(
+            model,
+            layers=args.bricks_layers,
+            rank=args.bricks_rank,
+            scale_mode=args.bricks_scale_mode,
+            scale_alpha=args.bricks_scale_alpha,
+            base_lora=args.bricks_base_lora,
+        )
+        peft_config = None
+        if sft_config.gradient_checkpointing:
+            if hasattr(model, "config") and hasattr(model.config, "use_cache"):
+                model.config.use_cache = False
+            sft_config.gradient_checkpointing_kwargs = {"use_reentrant": False}
+    else:
+        peft_config = configure_adapter_training(args, model, model_config, "CAUSAL_LM")
     apply_vision_options(args, model, model_config, processing_class, is_vlm=is_vlm)
     log_model_info(model, tokenizer)
     if args.tree_packing:
@@ -452,7 +480,25 @@ def main():
             model, dtype=resolve_training_dtype(sft_config), full_form=args.tree_full_attention
         )
 
-    if token_run:
+    if args.bricks_enabled:
+        raw_rows = [dict(r) for r in ds["train"]]
+        if args.bricks_wc_contrastive_path:
+            wc_rows = load_wc_contrastive_rows(Path(args.bricks_wc_contrastive_path))
+            raw_rows = [*raw_rows, *(wc_rows * args.bricks_wc_upsample)]
+        examples, enc_stats = encode_bricks_rows(
+            tokenizer,
+            raw_rows,
+            max_seq_len=sft_config.max_length,
+            include_buggy=args.bricks_buggy_margin_weight > 0.0,
+        )
+        if is_global_main_process():
+            logger.info("BRICKS dataset encoded: %s", enc_stats)
+        train_dataset = BricksEncodedDataset(examples)
+        eval_dataset = None
+        generate_dataset = None
+        collator = bricks_collate_fn
+        sft_config.remove_unused_columns = False
+    elif token_run:
         verify_token_sources_fit_model(
             token_mix, token_eval, model.config.get_text_config().vocab_size, tokenizer.name_or_path
         )
@@ -523,18 +569,45 @@ def main():
 
     barrier()
 
-    trainer = DistributedSFTTrainer(
-        model=model,
-        args=sft_config,
-        train_dataset=train_dataset,
-        eval_dataset=eval_dataset,
-        processing_class=processing_class,
-        peft_config=peft_config,
-        data_collator=collator,
-        callbacks=callbacks,
-        **distributed_trainer_kwargs(args, parallelism_config, dataset_presharded=dataset_presharded),
-    )
-    run_trainer(trainer, context, method_name="SFT", extra_start_log=[f"modality: {'vlm' if is_vlm else 'text'}"])
+    if args.bricks_enabled:
+        trainer = BricksSFTTrainer(
+            model=model,
+            args=sft_config,
+            train_dataset=train_dataset,
+            eval_dataset=eval_dataset,
+            processing_class=processing_class,
+            peft_config=None,
+            data_collator=collator,
+            callbacks=callbacks,
+            bricks_kl_beta=args.bricks_kl_beta,
+            bricks_buggy_margin_weight=args.bricks_buggy_margin_weight,
+            bricks_buggy_margin=args.bricks_buggy_margin,
+            bricks_base_lora=args.bricks_base_lora,
+            **distributed_trainer_kwargs(args, parallelism_config, dataset_presharded=dataset_presharded),
+        )
+        run_trainer(
+            trainer,
+            context,
+            method_name="SFT-BRICKS",
+            extra_start_log=[
+                f"bricks: layers={args.bricks_layers} rank={args.bricks_rank} "
+                f"scale_mode={args.bricks_scale_mode} alpha={args.bricks_scale_alpha} kl_beta={args.bricks_kl_beta}"
+            ],
+        )
+        trainer.save_model(sft_config.output_dir)
+    else:
+        trainer = DistributedSFTTrainer(
+            model=model,
+            args=sft_config,
+            train_dataset=train_dataset,
+            eval_dataset=eval_dataset,
+            processing_class=processing_class,
+            peft_config=peft_config,
+            data_collator=collator,
+            callbacks=callbacks,
+            **distributed_trainer_kwargs(args, parallelism_config, dataset_presharded=dataset_presharded),
+        )
+        run_trainer(trainer, context, method_name="SFT", extra_start_log=[f"modality: {'vlm' if is_vlm else 'text'}"])
 
 
 if __name__ == "__main__":

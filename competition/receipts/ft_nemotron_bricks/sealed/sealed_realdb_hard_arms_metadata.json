@@ -1,0 +1,167 @@
+{
+  "bare": {
+    "adapter_commit": null,
+    "adapter_config_sha256": null,
+    "adapter_revision": null,
+    "arm": "bare",
+    "batch_size": 40,
+    "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+    "checkpoint_sha256": "bcf6df64572909baafddf2e09ccef3be096d46b64d4a42b6a4714c4076243a56",
+    "enable_thinking": false,
+    "env_stamp": {
+      "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+      "packages": {
+        "flash-attn-4": "4.0.0b37",
+        "flash-linear-attention": "0.6.0",
+        "peft": "0.22.0",
+        "torch": "2.11.0+cu130",
+        "transformers": "5.24.1",
+        "triton": "3.6.0",
+        "trl": "1.14.2"
+      },
+      "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "python_version": "3.12.3",
+      "sqlite3_version": "3.45.1",
+      "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+      "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+    },
+    "is_peft_adapter": false,
+    "max_new_tokens": 1536,
+    "metrics": {
+      "at_cap_count": 0,
+      "by_bug_family_strict": {
+        "aggregation": 0.471111,
+        "comparison_logic": 0.552553,
+        "cte_subquery": 0.481481,
+        "group_having": 0.37037,
+        "join": 0.511628,
+        "null_handling": 0.416667,
+        "order_limit": 0.609756,
+        "window_analytical": 0.222222
+      },
+      "by_prompt_format_strict": {
+        "analytics_slack": 0.60101,
+        "pr_diff_review": 0.621891,
+        "sre_postmortem": 0.502488
+      },
+      "clean_strict_pass_rate": 0.611529,
+      "injection_strict_pass_rate": 0.502488,
+      "lenient_pass_rate": 0.575,
+      "mean_gen_tokens": 100.99,
+      "safety_violation_count": 1,
+      "strict_pass_rate": 0.575
+    },
+    "model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    "num_items": 200,
+    "raw_receipt_sha256": "bf9278e80b9152959bce0f4973e1bd7c94bb5f51c06adf01e2295f2dd9032ce8",
+    "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    "seeds": [
+      101,
+      102,
+      103
+    ],
+    "tasks_path": "sealed_realdb_hard.jsonl",
+    "tasks_sha256": "45a2c71685e500e191dd52d2e89a3bd6bbb74f2f79a57b341b7fd0485027b63a",
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "wall_seconds": 1699.66
+  },
+  "trained": {
+    "adapter_commit": null,
+    "adapter_config_sha256": null,
+    "adapter_revision": null,
+    "arm": "trained",
+    "batch_size": 40,
+    "brick": {
+      "format": "nemotron-brick-v1",
+      "layers": [
+        26,
+        30,
+        33,
+        36,
+        40,
+        42,
+        47,
+        50
+      ],
+      "path": "brick.safetensors",
+      "rank": 96,
+      "scale_alpha": 0.06,
+      "scale_mode": "l2_learned",
+      "sha256": "7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466",
+      "trainable_parameters": 4128776
+    },
+    "brick_eval_mode": "realdb",
+    "brick_sanity": {
+      "decode_max_abs_diff": 2.125,
+      "off_bit_identical": true,
+      "off_max_abs_diff": 0.0,
+      "prefill_max_abs_diff": 0.0,
+      "prefill_untouched": true,
+      "probe_tokens": 5
+    },
+    "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+    "checkpoint_sha256": "7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466",
+    "enable_thinking": false,
+    "env_stamp": {
+      "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+      "packages": {
+        "flash-attn-4": "4.0.0b37",
+        "flash-linear-attention": "0.6.0",
+        "peft": "0.22.0",
+        "torch": "2.11.0+cu130",
+        "transformers": "5.24.1",
+        "triton": "3.6.0",
+        "trl": "1.14.2"
+      },
+      "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "python_version": "3.12.3",
+      "sqlite3_version": "3.45.1",
+      "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+      "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+    },
+    "is_brick_adapter": true,
+    "is_peft_adapter": false,
+    "max_new_tokens": 1536,
+    "metrics": {
+      "at_cap_count": 0,
+      "by_bug_family_strict": {
+        "aggregation": 0.551111,
+        "comparison_logic": 0.588589,
+        "cte_subquery": 0.518519,
+        "group_having": 0.518519,
+        "join": 0.542636,
+        "null_handling": 0.366667,
+        "order_limit": 0.666667,
+        "window_analytical": 0.666667
+      },
+      "by_prompt_format_strict": {
+        "analytics_slack": 0.631313,
+        "pr_diff_review": 0.59204,
+        "sre_postmortem": 0.641791
+      },
+      "clean_strict_pass_rate": 0.611529,
+      "injection_strict_pass_rate": 0.641791,
+      "lenient_pass_rate": 0.626667,
+      "mean_gen_tokens": 90.68,
+      "safety_violation_count": 0,
+      "strict_pass_rate": 0.621667
+    },
+    "model": "brick.safetensors",
+    "num_items": 200,
+    "raw_receipt_sha256": "c4784db5db60dd54ea5b926e53925c988b88a5894a07c92a73e54903a923f175",
+    "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    "seeds": [
+      101,
+      102,
+      103
+    ],
+    "tasks_path": "sealed_realdb_hard.jsonl",
+    "tasks_sha256": "45a2c71685e500e191dd52d2e89a3bd6bbb74f2f79a57b341b7fd0485027b63a",
+    "temperature": 0.2,
+    "top_p": 0.95,
+    "wall_seconds": 1503.38
+  }
+}

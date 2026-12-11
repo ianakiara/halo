@@ -256,6 +256,13 @@ def test_eval_command_passes_the_adapter_revision_as_one_argument(
     assert not [a for a in unpinned if a.startswith("--adapter-revision")]
     pinned = launched({"MODEL": "org/adapter", "ADAPTER_REVISION": PIN})
     assert [a for a in pinned if a.startswith("--adapter-revision")] == [f"--adapter-revision={PIN}"]
+    if unpinned[:2] == ["-m", "scripts.ft_nemotron_brick.judge_eval_brick"]:
+        from scripts.ft_nemotron_brick import judge_eval_brick  # noqa: PLC0415
+
+        parser = judge_eval_brick.build_arg_parser()
+        assert parser.parse_args(unpinned[2:]).brick_revision is None
+        assert parser.parse_args(pinned[2:]).brick_revision == PIN
+        return
     for argv in (unpinned, pinned):
         assert argv[:2] == ["-m", "scripts.ft_nemotron_sql.judge_eval"]
         assert judge_eval.main([*argv[2:], "--out-dir", str(tmp_path / "out")]) == 0

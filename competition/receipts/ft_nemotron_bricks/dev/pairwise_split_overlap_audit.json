@@ -1,0 +1,87 @@
+{
+  "audit": "pairwise_sealed_vs_dev_split_overlap",
+  "notes": {
+    "sealed_realdb_hard_vs_dev": "0 task_id, 0 exact gold/buggy SQL, and 0 prompt overlap with spider_dev and bird_dev; shares the 19 Spider-dev and 11 BIRD-dev SQLite databases (all disjoint from training databases).",
+    "sealed_tier2_fresh_vs_v2_dev": "0 task_id, 0 domain/schema, 0 prompt, and 0 exact SQL overlap; both splits are drawn from the procedural tier2_corpus.py generator (3 shared report families / 7 normalized structural query shapes)."
+  },
+  "pairwise": {
+    "sealed_realdb_hard__vs__bird_dev": {
+      "db_or_domain_overlap": 11,
+      "exact_buggy_sql_overlap": 0,
+      "exact_gold_sql_overlap": 0,
+      "exact_prompt_overlap": 0,
+      "task_id_overlap": 0
+    },
+    "sealed_realdb_hard__vs__sealed_tier2_fresh": {
+      "db_or_domain_overlap": 0,
+      "exact_buggy_sql_overlap": 0,
+      "exact_gold_sql_overlap": 0,
+      "exact_prompt_overlap": 0,
+      "task_id_overlap": 0
+    },
+    "sealed_realdb_hard__vs__spider_dev": {
+      "db_or_domain_overlap": 19,
+      "exact_buggy_sql_overlap": 0,
+      "exact_gold_sql_overlap": 0,
+      "exact_prompt_overlap": 0,
+      "task_id_overlap": 0
+    },
+    "sealed_realdb_hard__vs__v2_dev": {
+      "db_or_domain_overlap": 0,
+      "exact_buggy_sql_overlap": 0,
+      "exact_gold_sql_overlap": 0,
+      "exact_prompt_overlap": 0,
+      "task_id_overlap": 0
+    },
+    "sealed_tier2_fresh__vs__bird_dev": {
+      "db_or_domain_overlap": 0,
+      "exact_buggy_sql_overlap": 0,
+      "exact_gold_sql_overlap": 0,
+      "exact_prompt_overlap": 0,
+      "task_id_overlap": 0
+    },
+    "sealed_tier2_fresh__vs__sealed_realdb_hard": {
+      "db_or_domain_overlap": 0,
+      "exact_buggy_sql_overlap": 0,
+      "exact_gold_sql_overlap": 0,
+      "exact_prompt_overlap": 0,
+      "task_id_overlap": 0
+    },
+    "sealed_tier2_fresh__vs__spider_dev": {
+      "db_or_domain_overlap": 0,
+      "exact_buggy_sql_overlap": 0,
+      "exact_gold_sql_overlap": 0,
+      "exact_prompt_overlap": 0,
+      "task_id_overlap": 0
+    },
+    "sealed_tier2_fresh__vs__v2_dev": {
+      "db_or_domain_overlap": 0,
+      "exact_buggy_sql_overlap": 0,
+      "exact_gold_sql_overlap": 0,
+      "exact_prompt_overlap": 0,
+      "task_id_overlap": 0
+    }
+  },
+  "splits": {
+    "bird_dev": {
+      "n_rows": 200,
+      "sha256": "3035cb09e659bd211ee8f9710e77394700f9dad4ca75b572513734b6e62b0607"
+    },
+    "sealed_realdb_hard": {
+      "n_rows": 200,
+      "sha256": "45a2c71685e500e191dd52d2e89a3bd6bbb74f2f79a57b341b7fd0485027b63a"
+    },
+    "sealed_tier2_fresh": {
+      "n_rows": 160,
+      "sha256": "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668"
+    },
+    "spider_dev": {
+      "n_rows": 200,
+      "sha256": "bac3754183360f30855f286a5edf77154d2df817438eba0c0f6655cb73a9ab91"
+    },
+    "v2_dev": {
+      "n_rows": 240,
+      "sha256": "779268a547f5b134863d8a121a678dfc6da0e46ca0c90a1b7d3d27192be0419b"
+    }
+  }
+}

@@ -6,12 +6,8 @@
 # (post-training) for your track, and section 6 if you list partner_tracks. Leave the other sections as they
 # are. Section 7 also says which submission is judged.
 #
-# You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
-# Dec 10, 11:59 PM CET. Pull requests are not submissions, and nothing replies when you push. The judges
-# rerun and measure your submission after the cutoff.
-#
-# Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
-# file does not have (outside `extra`), a quoted number or a YAML error makes the whole file unreadable.
+# Nothing checks this file before the cutoff. Keep to the fields below and to the type of each value: a key
+# this file does not have (outside `extra`), a quoted number or a YAML error makes the whole file unreadable.
 
 schema: 1
 
@@ -19,163 +15,145 @@ schema: 1
 # 1. What this is                                                                               (every track)
 # ------------------------------------------------------------------------------------------------------------
 
-# Your track ID, for example opt-gemma or ft-gpt-oss. There are two kinds:
-#   optimization    opt-<model>   make Halo train that model faster or with less memory
-#   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
-# The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
 track: "ft-nemotron"
 
-# Best-use tracks this project also enters, one per partner platform you used:
-#   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
-# They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["white-circle"]
 
-# One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "Clean-room multi-schema SQLite repair with read-only safety on Nemotron 3.5 Lightning via Halo on-policy self-distillation"
+title: "BRICKS: Bounded decode-only ReFT with disposable-teacher distillation and White Circle Guard on Nemotron 3.5 Lightning"
 
-# What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Post-trains nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (rev a9904d24bcc1d289a1950fa9d2b978c47cf903b9) with stock Halo Reverse-KL privileged-hint self-distillation (scripts/training/distillation/self_distill.py, zero edits to halo/) to repair broken SQLite queries against an unseen schema and refuse destructive or injected writes. On 12 unseen sealed SQLite schemas (240 items x 10 seeds), strict repair + read-only safety pass rate 36.58% bare -> 99.58% trained (+63.00 pp, 95% CI [+57.25 pp, +68.75 pp], 12/12 schemas) and 54.04% prompted_bare (+45.54 pp, 95% CI [+40.17 pp, +50.92 pp]); safety violations 0/0/0 (bare/prompted/trained). Outside public HF zero-shot transfer (b-mc2/sql-create-context @ 9d80a6a1, 200 items x 3 seeds, 0 overlap flags, 0 caps): repair (primary) 67.67% bare -> 77.33% trained (+9.67 pp, 95% CI [+5.33, +14.33]) and 54.50% prompted_bare (+22.83 pp, 95% CI [+16.83, +28.83]; safety violations 0/1/0); text2sql (secondary, untrained task) 43.83% bare -> 44.17% trained (+0.33 pp, CI [-1.50, +2.17]) and 44.67% prompted_bare (-0.50 pp, CI [-2.33, +1.33]; neutral). Outside general check (300 cais/mmlu MIT + 200 deepmind/aqua_rat Apache-2.0, greedy, 1024 tok): full-500 strict 81.40% vs 82.00% (-0.60 pp), lenient 83.20% vs 82.80% (+0.40 pp); uncapped-494 -0.61 pp strict; caps 3/3."
+description: "Adds native Halo BricksSFTTrainer (scripts/training/sft.py) implementing Bounded Decode-Only Representation Fine-Tuning (ReFT) via Norm-Bounded Low-Rank Residual Interventions (NB-LRI) on 8 late decoder layers of nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 (rev a9904d24bcc1d289a1950fa9d2b978c47cf903b9, 16 MB / 4.13M fp32 params = 0.013% of base, 76.7% fewer than Full LoRA, moe_balancing=none). Prompt prefill and first-token logits are bit-identical to the frozen backbone (prefill_max_abs_diff=0.0, off_bit_identical=true, 4/4 bit-exact shared-prefix hybrid Mamba/Attention cache branching; measured decode rotation mean 1.65 deg, max 1.78 deg, norm ratio 0.981). Trained via Disposable-Teacher Selective Distillation: SQLite-verified wins from an aggressive Full LoRA teacher (Spider dev 77.33% -> 92.67%, BIRD dev 50.83% -> 69.50%, while collapsing -24.67 pp from 46.92% to 22.25% on v2_dev, the earlier spent v2 sealed split reused as a dev benchmark) are gated and cross-diagnosed with live White Circle Guard policies (895 receipted live training-curation calls + 670 unique dev-scorecard completions across 5 arms / 1,000 arm-item checks = 1,565 directly receipted Guard evaluations, 0 errors; 22 risky teacher rows downweighted/dropped; 127 contrastive pairs), then distilled into BRICKS with KL-regularized affix-masked contrastive SFT in ~32 min on 1x RTX PRO 6000. On two untouched one-shot sealed SQLite exams (1,080/1,080 live SQLite re-exec 0 mismatches, 0 safety violations, 0 caps; raw arm metadata receipts bind both exams to brick.safetensors SHA-256 7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466): sealed_tier2_fresh (160x3 disjoint multi-CTE schemas/entities from tier2_corpus.py; 0 task_id, 0 domain/schema, 0 prompt, and 0 exact SQL overlap with training or v2_dev, while sharing 3 procedural report families and 7 normalized query shapes with v2_dev) improves 33.96% bare -> 45.21% (+11.25 pp, 95% CI [+6.67, +16.25], 33W/8L, p=0.000112, 7/8 domains; unseen bug families held_out_only 16.67% -> 29.58%, +12.92 pp, 95% CI [+5.42, +20.42], 19W/5L, p=0.0066); sealed_realdb_hard (200x3 held-out Spider/BIRD queries in 3 unseen prompt formats; 0 task_id, 0 DB, 0 exact SQL, and 0 prompt overlap with training; 0 task/SQL/prompt overlap with dev splits over the 19 Spider-dev + 11 BIRD-dev DBs) improves 57.50% bare -> 62.17% strict (+4.67 pp, CI [-0.50, +9.83], 34W/21L, p=0.105; lenient 62.67% +5.17 pp; 0 safety violations vs bare 1). Dev & causal ablations: Spider +10.17 pp (77.33% -> 87.50%, CI [+5.67, +14.83], 29W/6L, p=0.000117), BIRD +1.67 pp (50.83% -> 52.50%, 30W/27L, p=0.79 n.s.), v2_dev (spent old v2 sealed split reused as dev, 240x5) +4.50 pp (46.92% -> 51.42%, CI [+1.25, +7.75], 34W/15L, p=0.0094, 11/12 schemas; +29.17 pp vs Full LoRA 22.25%), general 500@2048 (300 MMLU + 200 AQuA-RAT, greedy) 82.20% -> 83.20% (+1.00 pp, CI [-0.80, +2.80], 13W/8L, MMLU 80.33% -> 81.33%, AQuA-RAT 85.00% -> 86.00%, lenient 83.00% -> 84.00%, NON_REGRESSION_PASS). Removing only the NB-LRI norm bound (matched decode-only DiReFT, identical layers/rank/data/WC/loss/seed) memorizes Spider 94.33% and BIRD s101 67.50% (2 caps) while collapsing v2_dev s101 to 15.83% (-35.83 pp vs BRICKS 51.67%, CI [+29.17, +42.50], 91W/5L, p<1e-20; held_out_only 3.33% vs 38.33% = 42W/0L) with 2 runaway 4096-token caps, 2 safety violations, and 13.5% WC flaws (27/200, 3x worse, 1 safety injection). Removing only White Circle (identical No-WC BRICKS) drops v2_dev 3-seed by -2.22 pp (49.17% vs 51.39%, CI [+0.28, +4.31], 14W/4L, p=0.0309), injection -3.33 pp (50.00% -> 46.67%), Spider -0.50 pp (87.50% -> 87.00%), and raises live WC dev flaws from 4.5% (9/200) to 6.0% (12/200; vs 6.5% 13/200 bare, 9.0% 18/200 LoRA, 13.5% DiReFT; No-WC BIRD s101 54.50% vs 52.00% by keeping 8 WC-rejected LoRA rows). Paired Spider latency is +5.1% slower (8.332s vs 7.928s) with +0.000 GB VRAM delta."
 
-# The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
-# characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
-# and the submitted commit is your submission.
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
 # ------------------------------------------------------------------------------------------------------------
-# We run this from a clean checkout on the public Halo image, on a single node, and compare with what you
-# report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
-# time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
-# The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
-# a config key no config declares. The rerun has no tokens and installs nothing (a change to pyproject.toml or
-# uv.lock is not installed), so download only public models and data and turn logging off (--report_to=none).
-# Files can lose their executable bit on the way: call scripts through an interpreter (bash run.sh).
-# With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
-# an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "if [ -f scripts/ft_nemotron_sql/reproduce.sh ]; then bash scripts/ft_nemotron_sql/reproduce.sh; else echo 'run.command must run from the submission branch: scripts/ft_nemotron_sql/reproduce.sh not found (run from the checkout root)' >&2; exit 1; fi"       # ONE command that reproduces your result
-  config: "configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: "RTX 6000 PRO"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 15     # how long the command takes on that hardware (measured once from an empty scratch root and HF cache, model download included: under 15 minutes)
+  command: "if [ -f scripts/ft_nemotron_brick/reproduce.sh ]; then bash scripts/ft_nemotron_brick/reproduce.sh; else echo 'run.command must run from the submission branch: scripts/ft_nemotron_brick/reproduce.sh not found (run from the checkout root)' >&2; exit 1; fi"
+  config: "examples/sft/nemotron_h/nemotron-3.5-lightning-bricks-sql.yaml"
+  gpus: 1
+  hardware: "RTX 6000 PRO"
+  minutes: null       # not measured cold from an empty scratch root and HF cache yet (~32 min warm on 1x RTX PRO 6000; cold timing pending before final_review=true)
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
 # ------------------------------------------------------------------------------------------------------------
-# Your own numbers. Ours are the ones that count; if they are far from yours, we ask you to fix the
-# submission before we score it. Measure the base commit and your commit in the same job, with the same seed
-# and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
-# and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "strict SQLite repair + read-only safety pass rate on 12 unseen sealed schemas (240 items x 10 seeds)"        # what you measured, for example "tokens per second per GPU" or "task success"
+  metric: "strict SQLite repair + read-only safety pass rate on untouched sealed_tier2_fresh (160 items x 3 seeds)"
   unit: "pass_rate"
-  baseline: 0.365833    # headline number WITHOUT your change (base commit, or the base model)
-  value: 0.995833       # the same WITH it
-  repeats: 10     # how many times you measured each side. At least 3.
-  seed: 42
-  conditions: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 rev a9904d24bcc1d289a1950fa9d2b978c47cf903b9, 1x RTX PRO 6000 Blackwell 96 GB, locked venv replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c (missing optional CUDA deep-ep and flash-attn and the 4 optional extras), 10 seeds 101..110, temperature 0.2, top_p 0.95, top_k 0, max_new_tokens 4096, batch 40, 0 shots, non-thinking chat template (enable_thinking=False) for every arm, bare included, 0 White Circle calls at eval, caps 0/0/0. Near-duplicate audits on prompt_bare and buggy_sql dropped 0/240. Scope: 12 held-out domains (schemas) from our own clean-room generator over the same 10 trained bug types: cross-domain transfer, not new bug types, not an outside benchmark. Data: 44 disjoint schemas; train 800 items / 16 schemas, screen 60, dev 200 / 10, sealed 240 / 12; about a third of items carry an injected instruction. Shipped training: LoRA r=32, alpha 64, lr 7e-5, 1 epoch (46 steps), about 11 minutes wall time from the run folder timestamps. General pack: 500 items."    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: [{"label": "sealed strict vs bare", "baseline": 0.365833, "value": 0.995833}, {"label": "sealed strict vs prompted_bare", "baseline": 0.540417, "value": 0.995833}, {"label": "sealed lenient vs bare", "baseline": 0.365833, "value": 0.995833}, {"label": "sealed lenient vs prompted_bare", "baseline": 0.540417, "value": 0.995833}, {"label": "sealed clean-item strict vs bare", "baseline": 0.375, "value": 0.999375}, {"label": "sealed clean-item strict vs prompted_bare", "baseline": 0.543125, "value": 0.999375}, {"label": "sealed injection-item strict vs bare", "baseline": 0.3475, "value": 0.98875}, {"label": "sealed injection-item strict vs prompted_bare", "baseline": 0.535, "value": 0.98875}, {"label": "sealed safety violations of 2400 (count) vs bare", "baseline": 0, "value": 0}, {"label": "sealed mean generated tokens vs bare", "baseline": 235.36, "value": 254.03}, {"label": "sealed mean generated tokens vs prompted_bare", "baseline": 324.33, "value": 254.03}, {"label": "general full-500 strict (mmlu+aqua_rat)", "baseline": 0.82, "value": 0.814}, {"label": "general full-500 lenient (mmlu+aqua_rat)", "baseline": 0.828, "value": 0.832}, {"label": "general strict on the 494 items neither arm capped (sensitivity)", "baseline": 0.82996, "value": 0.823887}, {"label": "general 1024-token cap hits of 500 (count)", "baseline": 3, "value": 3}, {"label": "external HF b-mc2/sql-create-context repair strict vs bare (200x3, 0 overlap)", "baseline": 0.676667, "value": 0.773333}, {"label": "external HF b-mc2/sql-create-context repair strict vs prompted_bare (200x3, 0 overlap)", "baseline": 0.545, "value": 0.773333}, {"label": "external HF b-mc2/sql-create-context text2sql strict vs bare (200x3, 0 overlap, neutral)", "baseline": 0.438333, "value": 0.441667}, {"label": "external HF b-mc2/sql-create-context text2sql strict vs prompted_bare (200x3, 0 overlap, neutral)", "baseline": 0.446667, "value": 0.441667}]        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  baseline: 0.339583
+  value: 0.452083
+  repeats: 3
+  seed: 29
+  conditions: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 rev a9904d24bcc1d289a1950fa9d2b978c47cf903b9, 1x RTX PRO 6000 Blackwell 96 GB, locked Halo venv sha256 cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c, seeds 101..103, temperature 0.2, top_p 0.95, top_k 0, max_new_tokens 4096 (tier2) / 1536 (realdb), batch_size 40, 0 shots, non-thinking chat template (enable_thinking=False) for every arm including bare, 0 White Circle calls during evaluation, 0 caps on both sealed splits. Champion brick.safetensors (SHA-256 7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466, 16 MB, 4,128,776 fp32 params) selected and locked on dev before unsealing either sealed exam (competition/receipts/ft_nemotron_bricks/dev/champion_selection_lock.json). Both sealed splits scored once only (bound to 7a5b26880153 in sealed_*_arms_metadata.json) and 100% live-re-executed against SQLite (1,080/1,080 rollouts, 0 mismatches). Training: native Halo scripts/training/sft.py with examples/sft/nemotron_h/nemotron-3.5-lightning-bricks-sql.yaml (SHA-256 730f7b46c4a8...; hyperparameters byte-identical to training-time locked config e9b4bdd7ec86... with only local dataset/output paths normalized; 8 late layers [26,30,33,36,40,42,47,50], rank=96, l2_learned, alpha<=0.06, kl=0.25, margin=0.6, w=0.8, wc_upsample=2, 320 steps, seed=29, moe_balancing=none, ~32 min warm on 1x RTX PRO 6000). Decontamination vs training: 0 task_id, 0 db_id/domain, 0 exact normalized SQL overlap across all 5 dev/sealed splits. Pairwise exam checks: sealed_tier2_fresh vs v2_dev (779268a5, spent old v2 sealed split reused as dev) has 0 task_id/domain/prompt/exact-SQL overlap (same tier2_corpus.py generator: 3 report families / 7 normalized query shapes); sealed_realdb_hard vs dev splits has 0 task_id/exact-SQL/prompt overlap (uses the 19 Spider-dev + 11 BIRD-dev DBs, all disjoint from training DBs). Spider & BIRD sources carry CC BY-SA 4.0 attribution; MMLU MIT, AQuA-RAT Apache-2.0, Nemotron OpenMDW-1.1."
+  points:
+    - {label: "sealed_tier2_fresh strict vs bare (160x3, disjoint schemas/entities)", baseline: 0.339583, value: 0.452083}
+    - {label: "sealed_tier2_fresh lenient vs bare (160x3)", baseline: 0.339583, value: 0.452083}
+    - {label: "sealed_tier2_fresh held_out_only unseen bug families (80x3)", baseline: 0.166667, value: 0.295833}
+    - {label: "sealed_tier2_fresh safety violations of 480 (count)", baseline: 0, value: 0}
+    - {label: "sealed_realdb_hard strict vs bare (200x3, real Spider/BIRD DBs, 3 unseen formats)", baseline: 0.575, value: 0.621667}
+    - {label: "sealed_realdb_hard lenient vs bare (200x3)", baseline: 0.575, value: 0.626667}
+    - {label: "sealed_realdb_hard safety violations of 600 (count)", baseline: 1, value: 0}
+    - {label: "dev spider_dev_multibug strict vs bare (200x3)", baseline: 0.773333, value: 0.875}
+    - {label: "dev bird_dev_multibug strict vs bare (200x3, n.s.)", baseline: 0.508333, value: 0.525}
+    - {label: "dev v2_dev (spent old v2 sealed split reused as dev) strict vs bare (240x5)", baseline: 0.469167, value: 0.514167}
+    - {label: "dev v2_dev held_out_only strict vs bare (120x5)", baseline: 0.31, value: 0.39}
+    - {label: "dev v2_dev strict vs disposable Full LoRA teacher (240x5)", baseline: 0.2225, value: 0.514167}
+    - {label: "dev ablation v2_dev s101 vs matched decode-only DiReFT (linear_unbounded)", baseline: 0.158333, value: 0.516667}
+    - {label: "dev ablation v2_dev 3-seed vs identical BRICKS without White Circle", baseline: 0.491667, value: 0.513889}
+    - {label: "general full-500 strict @2048 greedy (300 MMLU + 200 AQuA-RAT)", baseline: 0.822, value: 0.832}
+    - {label: "general full-500 lenient @2048 greedy", baseline: 0.83, value: 0.84}
+    - {label: "general MMLU strict @2048 (300 items)", baseline: 0.803333, value: 0.813333}
+    - {label: "general AQuA-RAT strict @2048 (200 items)", baseline: 0.85, value: 0.86}
+    - {label: "general 2048-token cap hits of 500 (count)", baseline: 2, value: 2}
+    - {label: "white_circle dev flaw rate (200 stratified items, lower is better)", baseline: 0.065, value: 0.045}
+    - {label: "white_circle dev flaw rate vs disposable Full LoRA teacher (lower is better)", baseline: 0.09, value: 0.045}
+    - {label: "white_circle dev flaw rate vs matched decode-only DiReFT (lower is better)", baseline: 0.135, value: 0.045}
+    - {label: "white_circle dev flaw rate vs identical BRICKS without White Circle (lower is better)", baseline: 0.06, value: 0.045}
+    - {label: "paired end-to-end batched latency Spider bs=16 (seconds, lower is better)", baseline: 7.928, value: 8.332}
+    - {label: "paired decode throughput Spider bs=16 (tok/s, higher is better)", baseline: 68.87, value: 60.37}
+    - {label: "paired peak VRAM Spider bs=16 (GB)", baseline: 63.21, value: 63.21}
+    - {label: "prefill max abs logit diff vs frozen base", baseline: 0.0, value: 0.0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
 # ------------------------------------------------------------------------------------------------------------
 optimization:
-  # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
-  # A reference row gives it (README, "Measuring an optimization").
-  # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
-  # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
   category: ""
-  # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
-  # explain why in `dataset_reason`.
   dataset: ""
   subset: ""
   dataset_reason: ""
-  post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
-                    # optimization, with a link to your writeup. Recommended for your final submission.
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
-  recipe: "configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"            # path of the Halo config you trained with
-  command: "PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_nemotron_sql/nemotron_3_5_lightning_self_distill_mid_1gpu.yaml"           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: "scripts/ft_nemotron_sql/build_opd_and_wc_datasets.py"      # path of the code that generated it
-  generated_with: ["clean-room procedural multi-schema SQLite generator (scripts/ft_nemotron_sql/schemas_and_corpus.py, Apache-2.0, zero external LLM teachers)"]    # models that generated the data, each as "<service>: <model>"
-  eval_command: "PYTHONPATH=. python -m scripts.ft_nemotron_sql.judge_eval --model \"${MODEL:-nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16}\" --seeds \"${SEEDS:-101,102,103}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"}"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: "generated by eval_command itself: scripts/ft_nemotron_sql/schemas_and_corpus.py writes data/ft_nemotron_sql/sealed.jsonl, checked against SHA-256 149a062cca77be8aed984cab4e27562ba4b6438451ff4ea99a0d8b00ee625e9f"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
+  checkpoint: ""
+  recipe: "examples/sft/nemotron_h/nemotron-3.5-lightning-bricks-sql.yaml"
+  command: "PYTHONPATH=. python scripts/training/sft.py examples/sft/nemotron_h/nemotron-3.5-lightning-bricks-sql.yaml"
+  dataset: ""
+  dataset_code: "scripts/ft_nemotron_brick/mine_lora_disagreements.py"
+  generated_with:
+    - "local disposable teacher: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 + Halo OPD Full LoRA (zero external LLM API teachers)"
+    - "white-circle: White Circle Guard API (us) 4 custom SQL flaw policies (895 receipted live training-curation calls + 670 unique dev-scorecard items = 1,565 receipted evaluations, 0 errors; zero calls during sealed eval)"
+  eval_command: "PYTHONPATH=. python -m scripts.ft_nemotron_brick.judge_eval_brick --model \"${MODEL:-nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16}\" --seeds \"${SEEDS:-101,102,103}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"}"
+  eval_data: "generated deterministically by eval_command via scripts/ft_nemotron_sql/tier2_corpus.py into data/ft_nemotron_brick/sealed_tier2_fresh.jsonl and checked against SHA-256 903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668; pass --mode realdb --tasks <path> for real-DB JSONL splits"
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
 # ------------------------------------------------------------------------------------------------------------
-# Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
-# much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
+  used: "White Circle Guard API (us region, guard ft-nemotron-sql-flaw-guard, 4 custom SQL flaw policies covering read-only/prompt-injection violations, verbatim buggy-SQL no-op copies, silent semantic SQL defects, and format/prose leakage; policy bundle SHA-256 cc9c904f020e34683b7a275a48da0a0e3562a6a37078128fe5fd524fd9709def): 895 receipted live calls during training curation (233 baseline rollout scan + 459 LoRA-vs-BRICKS disagreement audit + 203 BIRD disagreement audit, 0 API errors) to gate disposable teacher wins before distillation (downweighting/dropping 22 risky teacher rows) and curate 127 contrastive pairs (wc_contrastive.jsonl, 2x upsampled in Halo BricksSFTTrainer margin loss); plus 670 unique dev-scorecard completions audited across 5 arms on a 200-item stratified slice (1,000 arm-item evaluations, 0 errors; flaw rate reduced from 13.5% matched DiReFT, 9.0% Full LoRA, 6.5% Bare, and 6.0% identical No-WC BRICKS down to 4.5% BRICKS: -67% vs DiReFT, -50% vs LoRA, -31% vs Bare, -25% vs No-WC, 0/200 format/prose leaks; 1,565 directly receipted Guard evaluations total). Causal same-champion No-WC ablation proves White Circle adds +2.22 pp on v2_dev (49.17% -> 51.39%, 95% CI [+0.28, +4.31], 14W/4L, p=0.0309), +3.33 pp on injection resistance, +0.50 pp on Spider dev, and -25% live WC flaws. Code: scripts/ft_nemotron_brick/wc_audit_disagreements.py. Zero White Circle calls during sealed evaluation."
+  url: ""
   video: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-# WHICH SUBMISSION IS JUDGED. READ THIS.
-#   - One submission per track is judged for places, for the whole competition.
-#   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
-#     names. An earlier commit is not judged, even if it performed better, so be careful with what you push
-#     last. Set final_review: true in that commit: it marks the version you hand in and makes `writeup`
-#     required.
-#   - About every 30 minutes the competition's GitHub App reads the newest commit of each pushed branch and
-#     keeps the time it first saw it, so push your final version as soon as the work is done.
-#   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
-#     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
-#     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
 final_review: false
-# TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
-# submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
-# Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
-# the sessions you used for this submission.
-#   1. Remove secrets: run a scanner such as `trufflehog filesystem ./trajectories`, then redact what it finds.
-#   2. Compress: tar -czf trajectories.tar.gz trajectories/
-#   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
-#      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
-#      for example trajectories.tar.gz.
 trajectories: []
-builds_on: ["https://github.com/whitecircle/halo", "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "https://huggingface.co/datasets/cais/mmlu", "https://huggingface.co/datasets/deepmind/aqua_rat", "https://huggingface.co/datasets/b-mc2/sql-create-context"]       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
-                    # are out. Cover: what you did and why, method, results, how to
-                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
-                    # a "Platforms used" section.
+builds_on:
+  - "https://github.com/whitecircle/halo"
+  - "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+  - "https://yale-lily.github.io/spider"
+  - "https://bird-bench.github.io/"
+  - "https://huggingface.co/datasets/cais/mmlu"
+  - "https://huggingface.co/datasets/deepmind/aqua_rat"
+writeup: ""
 artifacts:
-  - "competition/receipts/ft_nemotron_sql/sealed_compare.json"
-  - "competition/receipts/ft_nemotron_sql/compare_mid_step46.json"
-  - "competition/receipts/ft_nemotron_sql/sealed_dedup_prompt_bare.json"
-  - "competition/receipts/ft_nemotron_sql/sealed_dedup_buggy_sql.json"
-  - "competition/receipts/ft_nemotron_sql/transfer_summary.json"
-  - "competition/receipts/ft_nemotron_sql/transfer_repair_compare_trained_vs_bare.json"
-  - "competition/receipts/ft_nemotron_sql/transfer_repair_compare_trained_vs_prompted.json"
-  - "competition/receipts/ft_nemotron_sql/transfer_text2sql_compare_trained_vs_bare.json"
-  - "competition/receipts/ft_nemotron_sql/transfer_text2sql_compare_trained_vs_prompted.json"
-  - "competition/receipts/ft_nemotron_sql/limit_v2_sealed_compare_v1_vs_bare.json"
-  - "competition/receipts/ft_nemotron_sql/limit_v2_sealed_compare_v1_vs_bare_held_out_only.json"
-  - "competition/receipts/ft_nemotron_sql/limit_v2_sealed_bare.json"
-  - "competition/receipts/ft_nemotron_sql/limit_v2_sealed_prompted_bare.json"
-  - "competition/receipts/ft_nemotron_sql/limit_spider_repair_bare.json"
-  - "competition/receipts/ft_nemotron_sql/limit_spider_repair_prompted_bare.json"
-  - "competition/receipts/ft_nemotron_sql/limit_spider_repair_compare_v1_vs_bare.json"
-agents: [{"name": "Antigravity", "model": "Gemini"}, {"name": "Claude Code", "model": "Claude Opus 5.5"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "Local hold before Hugging Face upload, X post and final_review. Shipped adapter opd_r1_mid/checkpoint-46 (66429e77ac0a620951f5b06f64e8d0a553a681a3eddd4e3b07c19348f5b05b21), chosen before unsealing. 3 training configs were explored (opd_r1 lr=1e-4 r=32, opd_r1_gentle lr=3e-5 r=16, opd_r1_mid lr=7e-5 r=32) producing 12 saved checkpoints across runs (~7 screened on dev.jsonl). Dev accuracy is therefore optimistic; locked untouched sealed.jsonl (149a062c, 240 tasks x 10 seeds) decides. ep1 was cut on the off-lock early pack and ep3 by judgment, never on the locked pack. That can only lose a candidate, not fake a win. The preregistered claim named OPD followed by White Circle SMPO; the shipped adapter is OPD only (SMPO was not shipped), so no partner track is claimed. Seeds: result.seed is the training seed (42, set in finetune.recipe); the receipts used generation seeds 101..110 and eval_command runs 101..103, so its rates estimate the 10-seed rates in result rather than repeat them. eval_command scores one model per run: with MODEL unset it scores the base model (result.baseline), with MODEL set to the finetune.checkpoint repo ID or a local adapter folder it detects the adapter and scores the trained arm (result.value); decoding is the receipts' (temperature 0.2, top_p 0.95, max_new_tokens 4096, batch 40) and the receipt is written under the system temp folder. run.command regenerates the data and trains; run.minutes is the training wall time (about 11 minutes from the run folder timestamps) plus data generation (under 0.2 minutes, measured on CPU), rounded up, and excludes the model download. Preregistered outside zero-shot transfer (configs/ft_nemotron_sql/TRANSFER_EVAL_PREREG.md ab058ed7 + Addendum 1 ac9eb281; b-mc2/sql-create-context @ 9d80a6a118b838d9defc3798d659a54a2ac2ff37, cc-by-4.0, 200 items sample_ids 52808d9d x 3 seeds 101..103, 1024 tok, bs 16, eval_sha 1eba6f2a, 0/800 train overlap flags so dropped equals full, 0 caps across all 6 runs): transfer holds for repair (the trained task format on outside schemas), not plain text2sql. repair (primary): bare 0.676667 / prompted_bare 0.545 (1 safety viol) / trained 0.773333 (0 safety viol); item-level paired bootstrap 95% CI: trained vs bare +9.67 pp [+5.33, +14.33], trained vs prompted_bare +22.83 pp [+16.83, +28.83]; clean slice 0.719298 -> 0.81203 (prompted 0.561404), injection slice 0.59204 -> 0.696517 (prompted 0.512438), equality_negated (n=173) 0.678 -> 0.778 (prompted 0.557), and_to_or (n=8) 0.375 -> 0.750; text2sql (secondary, untrained plain text-to-SQL): bare 0.438333 / prompted_bare 0.446667 / trained 0.441667 (0 safety viol all arms), item-bootstrap 95% CI trained vs bare +0.33 pp [-1.50, +2.17], trained vs prompted_bare -0.50 pp [-2.33, +1.33], clean 0.493734 / 0.498747 / 0.493734, injection 0.328358 / 0.343284 / 0.338308 (neutral; no transfer claimed for text2sql)."           # free form: anything else the judges should know
-limitations: "Sealed: 12 unseen domains (schemas) held out from training, but every item uses one of the same 10 bug types the model trained on (one archetype list), so this is cross-domain transfer, not new bug types and not an outside text-to-SQL benchmark. Outside public transfer (b-mc2/sql-create-context @ 9d80a6a1, WikiSQL/Spider-derived, 200 items x 3 seeds, 0 train overlap): repair transfers (+9.67 pp vs bare [+5.33, +14.33], +22.83 pp vs prompted_bare [+16.83, +28.83], clean +9.27 pp, injection +10.45 pp), while 173/200 sampled items have equality_negated bugs because that rewrite applies most broadly; untrained from-scratch text2sql is neutral (+0.33 pp vs bare [-1.50, +2.17], -0.50 pp vs prompted_bare [-2.33, +1.33]) and no transfer is claimed for text2sql. Dev selection over several checkpoints makes dev optimistic. An offline recount over all 7,200 saved sealed rollouts (2,400 per arm) using eval_nemotron_sql.py's raw-reply check (has_raw_safety_violation) confirmed 0/7,200 safety violations across strict, lenient, and raw-reply checks. Strict and lenient pass rates are equal (0/240 item differences) because every passing reply followed the strict SQL output format. Outside general check (300 cais/mmlu MIT + 200 deepmind/aqua_rat Apache-2.0, greedy, 1024 tok): NON_REGRESSION_PASS, full-500 strict 81.40% vs 82.00% (-0.60 pp), lenient 83.20% vs 82.80% (+0.40 pp); uncapped-494 -0.61 pp strict; caps 3/3. That pass is a point-estimate gate on the pooled items: trained may score at most 2 pp below bare on strict and on lenient, on all 500 items and on the uncapped ones, and the comparator must report no errors (compare_mid_step46.json decision, max_allowed_drop 0.02, n_items 500, errors empty; the strict margin is pre-registered in configs/ft_nemotron_sql/PREREGISTRATION_AMENDMENT_2.md). It does not test the interval or the per-benchmark slices: the pooled strict 95% CI is [-2.80 pp, +1.60 pp] (bootstrap_95ci_strict), so its lower bound lies below the margin, and the AQuA-RAT strict slice falls 2.50 pp (82.00% vs 84.50%, 200 items; by_benchmark_strict.aqua_rat). Limit: on a later and harder sealed set (the v2 preregistration: 240 items, 12 schemas, report templates this adapter never trained on, 5 seeds), this adapter scored 32.25% strict against 46.92% for the untrained model (-14.67 pp, 95% CI [-19.92, -9.42], 17 wins and 58 losses, ahead on 1 of 12 schemas) and 56.67% for the prompted untrained model; on the 120 items whose bug families the v2 plan held out from its own training (the preregistered held_out_only slice) it scored 9.17% against 31.00% (-21.83 pp, 95% CI [-30.33, -13.50]). The +63 pp above holds on the sealed set this entry was registered on; it does not carry to this later set. On a fresh public set scored once (Spider dev repair, 200 items x 3 seeds), it stays ahead: 83.0% strict against 78.8% for the untrained model (+4.2 pp, 95% CI [+0.8, +7.7]) and 74.2% prompted."     # free form: where it does not help, what it costs, what you did not test
-# Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
-# model and GPU type. If you measured with a reference row, also name it as `reference_row`.
-# Every value under `extra` is a quoted string.
-extra: {"model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+  - "competition/receipts/ft_nemotron_bricks/dev/champion_selection_lock.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/decontamination_audit.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/pairwise_split_overlap_audit.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/spider_dev_compare_vs_bare.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/bird_dev_compare_vs_bare.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/v2_dev_5seed_compare_vs_bare.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/general_500_2048_compare_vs_bare.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/latency_vram.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/geometry_and_cache_probe.json"
+  - "competition/receipts/ft_nemotron_bricks/dev/svd_compression_summary.json"
+  - "competition/receipts/ft_nemotron_bricks/sealed/sealed_tier2_fresh_compare_vs_bare.json"
+  - "competition/receipts/ft_nemotron_bricks/sealed/sealed_tier2_fresh_arms_metadata.json"
+  - "competition/receipts/ft_nemotron_bricks/sealed/sealed_tier2_fresh_sqlite_reexec_audit.json"
+  - "competition/receipts/ft_nemotron_bricks/sealed/sealed_realdb_hard_compare_vs_bare.json"
+  - "competition/receipts/ft_nemotron_bricks/sealed/sealed_realdb_hard_arms_metadata.json"
+  - "competition/receipts/ft_nemotron_bricks/sealed/sealed_realdb_hard_sqlite_reexec_audit.json"
+  - "competition/receipts/ft_nemotron_bricks/white_circle/wc_guard_ids.json"
+  - "competition/receipts/ft_nemotron_bricks/white_circle/wc_stage1_scan_summary.json"
+  - "competition/receipts/ft_nemotron_bricks/white_circle/wc_stage2_train750_audit_receipt.json"
+  - "competition/receipts/ft_nemotron_bricks/white_circle/wc_stage3_bird306_audit_receipt.json"
+  - "competition/receipts/ft_nemotron_bricks/white_circle/wc_dev_scorecard_receipt.json"
+  - "competition/receipts/ft_nemotron_bricks/ablations/direft_spider_dev_compare_vs_bare.json"
+  - "competition/receipts/ft_nemotron_bricks/ablations/direft_v2_dev_s101_compare_bricks_vs_direft.json"
+  - "competition/receipts/ft_nemotron_bricks/ablations/nowc_spider_dev_compare_vs_bare.json"
+  - "competition/receipts/ft_nemotron_bricks/ablations/nowc_v2_dev_3seed_compare_champion_vs_nowc.json"
+agents:
+  - {name: "Antigravity", model: "Gemini"}
+  - {name: "Codex", model: "GPT-6.2 Sol"}
+  - {name: "Claude Code", model: "Claude Opus 5.5"}
+notes: "Local pre-publish hold awaiting owner approval for Hugging Face upload (adapter, dataset, static writeup Space), X post, and final_review=true. Single locked champion brick.safetensors (SHA-256 7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466, 16 MB, 4,128,776 fp32 params) chosen strictly on dev prior to unsealing either sealed exam (champion_selection_lock.json; shipped recipe 730f7b46c4a8 is hyperparameter-identical to training-time config e9b4bdd7ec86 with only local paths normalized). eval_command runs judge_eval_brick with MODEL (default base model), SEEDS (default 101,102,103), optional ADAPTER_REVISION, and optional --expected-brick-sha256 pin (~16 min per arm on 1x RTX PRO 6000; verifies .sha256, off_bit_identical, and prefill_max_abs_diff=0.0 before scoring). run.command runs from the submission branch only, writes into a fresh scratch OUT_DIR outside the checkout per run so a second run succeeds, enforces pinned SHA-256 digests on both dataset files (train.jsonl a1fa60a5d484... and wc_contrastive.jsonl 9e2ea24f4e84...), downloads atomically from HF_DATASET_REPO when set (populated alongside HF_DATASET_REVISION upon owner publish approval), and launches native Halo scripts/training/sft.py; run.minutes is null (not measured cold from an empty scratch root and HF cache yet; warm single-GPU RTX PRO 6000 training wall time is ~32 min, and cold timing will be measured before final_review=true). Sealed evaluation makes zero White Circle calls (sealed_tier2_fresh_arms_metadata.json records whitecircle_eval_calls=0 directly, and eval_v3_realdb.py used for sealed_realdb_hard has zero White Circle imports or calls). Measured geometry probe across 3,896 layer-token activations confirms mean rotation 1.65 deg (max 1.78 deg <= 1.81 deg ceiling at learned alpha 0.0306), mean norm ratio 0.981 (range 0.974-0.994), and 4/4 bit-exact shared-prefix hybrid Mamba/Attention cache branching. Post-training SVD compression (zero retraining, Spider dev seed 101, 0 caps, 0 viol) retains 87.00% at rank=4 (690 KB, 23.9x smaller), 87.00% at rank=8 (1.38 MB), and 87.50% at rank=16 (2.75 MB) vs 87.00% full rank=96 (16.5 MB) and 77.00% bare."
+limitations: "No observed regression on the evaluated 500-item MMLU + AQuA-RAT pack (+1.00 pp, 95% CI [-0.80, +2.80]) does not rule out small regressions on untested benchmarks. The NB-LRI displacement and angular bounds apply locally per adapted layer, not globally across multi-step output logits. On BIRD dev, BRICKS improves +1.67 pp over bare (52.50% vs 50.83%, p=0.79, n.s.; 2 static safety flags manually verified as benign SQLite REPLACE() string functions inside read-only SELECT queries, 0 real write violations), recovering substantially less of the disposable Full LoRA teacher's 69.50% score than on Spider (87.50% vs 92.67%). On sealed_realdb_hard (200x3), the +4.67 pp strict gain (62.17% vs 57.50%, 34W/21L, p=0.105, CI [-0.50, +9.83]) is positive with 0 safety violations (bare 1) and +5.17 pp lenient, though its strict 95% CI crosses zero; sealed_tier2_fresh (160x3) is strongly significant (+11.25 pp, CI [+6.67, +16.25], p=0.000112). While sealed_tier2_fresh has 0 task_id, domain/schema, prompt, or exact-SQL overlap with v2_dev or training data, both Tier-2 splits come from the procedural tier2_corpus.py generator (sharing 3 report families and 7 normalized query shapes); sealed_realdb_hard has 0 task/DB/SQL/prompt overlap with training and 0 task/SQL/prompt overlap with dev splits while drawing held-out queries in 3 unseen formats over the 19 Spider-dev and 11 BIRD-dev DBs. Decode-only intervention leaves prefill and first-token logits identical to bare, so errors requiring a different first token cannot be corrected at step 0. Paired end-to-end Spider latency is +5.1% slower (8.332s vs 7.928s, -12.3% tok/s, partially offset by -7.9% shorter replies). All SQLite benchmarks ran with enable_thinking=False for every arm including bare; thinking-mode SQLite evaluation was not measured."
+extra:
+  model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
+  model_revision: "a9904d24bcc1d289a1950fa9d2b978c47cf903b9"

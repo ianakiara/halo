@@ -315,7 +315,80 @@ _TOKEN_RUN_INERT_FIELDS = (
 
 
 @dataclass
+class BricksArguments(ValidatedConfig):
+    """Completion-only norm-bounded residual BRICKS adapters inside Halo SFT."""
+
+    bricks_enabled: bool = field(
+        default=False,
+        metadata={
+            "help": "Attach decode/completion-only norm-bounded BRICKS adapters on a frozen backbone and train with "
+            "completion CE + live base-model KL anchor + optional affix-masked contrastive margin."
+        },
+    )
+    bricks_layers: list[int] = field(
+        default_factory=lambda: [26, 31, 36, 42, 47],
+        metadata={"help": "Zero-based decoder layer indices where BRICKS residual adapters attach."},
+    )
+    bricks_rank: int = field(default=96, metadata={"help": "Bottleneck rank of each BRICKS adapter."})
+    bricks_scale_mode: str = field(
+        default="l2_learned",
+        metadata={"help": "Amplitude mode: 'unit', 'rms_bounded', 'l2_bounded', 'l2_learned', or 'linear_unbounded'."},
+    )
+    bricks_scale_alpha: float = field(
+        default=0.12,
+        metadata={"help": "Upper amplitude bound (or fixed scale) for bounded BRICKS modes, in (0, 2.0]."},
+    )
+    bricks_kl_beta: float = field(
+        default=0.18,
+        metadata={"help": "Weight on live completion-only forward KL(p_base || p_adapted)."},
+    )
+    bricks_buggy_margin_weight: float = field(
+        default=0.8,
+        metadata={"help": "Weight on affix-masked contrastive margin loss against buggy/flagged SQL replies."},
+    )
+    bricks_buggy_margin: float = field(
+        default=0.6,
+        metadata={"help": "Target NLL margin (nll_buggy - nll_gold) for the contrastive softplus term."},
+    )
+    bricks_base_lora: str | None = field(
+        default=None,
+        metadata={
+            "help": "Optional frozen PEFT LoRA adapter directory stacked under BRICKS in synchronized "
+            "completion-only / decode-only mode (0.0 prompt drift)."
+        },
+    )
+    bricks_wc_contrastive_path: str | None = field(
+        default=None,
+        metadata={"help": "Optional JSONL file of White Circle contrastive pairs merged into BRICKS training rows."},
+    )
+    bricks_wc_upsample: int = field(
+        default=2,
+        metadata={"help": "Repeat factor for White Circle contrastive pairs when bricks_wc_contrastive_path is set."},
+    )
+
+    def _validate_fields(self) -> None:
+        super()._validate_fields()
+        if not self.bricks_enabled:
+            return
+        owner = type(self).__name__
+        if self.bricks_rank <= 0:
+            raise ValueError(f"{owner}: bricks_rank must be positive, got {self.bricks_rank}")
+        if not self.bricks_layers or len(set(self.bricks_layers)) != len(self.bricks_layers):
+            raise ValueError(f"{owner}: bricks_layers must be a non-empty list of distinct layer indices")
+        if self.bricks_scale_mode not in ("unit", "rms_bounded", "l2_bounded", "l2_learned", "linear_unbounded"):
+            raise ValueError(f"{owner}: unsupported bricks_scale_mode={self.bricks_scale_mode!r}")
+        require_finite(owner, bricks_scale_alpha=self.bricks_scale_alpha, bricks_kl_beta=self.bricks_kl_beta)
+        if not (0.0 < self.bricks_scale_alpha <= 2.0):
+            raise ValueError(f"{owner}: bricks_scale_alpha must be in (0, 2.0], got {self.bricks_scale_alpha}")
+        if self.bricks_kl_beta < 0.0 or self.bricks_buggy_margin_weight < 0.0:
+            raise ValueError(f"{owner}: bricks_kl_beta and bricks_buggy_margin_weight must be non-negative")
+        if self.bricks_wc_upsample <= 0:
+            raise ValueError(f"{owner}: bricks_wc_upsample must be positive, got {self.bricks_wc_upsample}")
+
+
+@dataclass
 class SFTScriptArguments(
+    BricksArguments,
     TokenSourceArguments,
     MtpArguments,
     _TreePackingArguments,

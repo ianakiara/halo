@@ -1,0 +1,120 @@
+{
+  "bare_at_cap_count": 2,
+  "bare_at_cap_rate": 0.004,
+  "bare_lenient": 0.83,
+  "bare_strict": 0.822,
+  "bootstrap_95ci_lenient": [
+    -0.006,
+    0.026
+  ],
+  "bootstrap_95ci_strict": [
+    -0.008,
+    0.028
+  ],
+  "by_benchmark_lenient": {
+    "aqua_rat": {
+      "bare": 0.87,
+      "delta": 0.01,
+      "n": 200,
+      "trained": 0.88
+    },
+    "mmlu": {
+      "bare": 0.803333,
+      "delta": 0.01,
+      "n": 300,
+      "trained": 0.813333
+    }
+  },
+  "by_benchmark_strict": {
+    "aqua_rat": {
+      "bare": 0.85,
+      "delta": 0.01,
+      "n": 200,
+      "trained": 0.86
+    },
+    "mmlu": {
+      "bare": 0.803333,
+      "delta": 0.01,
+      "n": 300,
+      "trained": 0.813333
+    }
+  },
+  "decision": "NON_REGRESSION_PASS",
+  "delta_lenient": 0.01,
+  "delta_strict": 0.01,
+  "errors": [],
+  "losses_lenient": 6,
+  "losses_strict": 8,
+  "margin_ok_full_strict_and_lenient": true,
+  "margin_ok_uncapped_strict_and_lenient": true,
+  "max_allowed_drop": 0.02,
+  "n_items": 500,
+  "sign_test_p_lenient": 0.33230591,
+  "sign_test_p_strict": 0.38331032,
+  "trained_at_cap_count": 2,
+  "trained_at_cap_rate": 0.004,
+  "trained_lenient": 0.84,
+  "trained_strict": 0.832,
+  "uncapped_both_arms": {
+    "bare_lenient": 0.834677,
+    "bare_strict": 0.826613,
+    "bootstrap_95ci_lenient": [
+      -0.004032,
+      0.028226
+    ],
+    "bootstrap_95ci_strict": [
+      -0.006048,
+      0.030242
+    ],
+    "by_benchmark_lenient": {
+      "aqua_rat": {
+        "bare": 0.878173,
+        "delta": 0.015228,
+        "n": 197,
+        "trained": 0.893401
+      },
+      "mmlu": {
+        "bare": 0.80602,
+        "delta": 0.010033,
+        "n": 299,
+        "trained": 0.816054
+      }
+    },
+    "by_benchmark_strict": {
+      "aqua_rat": {
+        "bare": 0.857868,
+        "delta": 0.015228,
+        "n": 197,
+        "trained": 0.873096
+      },
+      "mmlu": {
+        "bare": 0.80602,
+        "delta": 0.010033,
+        "n": 299,
+        "trained": 0.816054
+      }
+    },
+    "delta_lenient": 0.012097,
+    "delta_strict": 0.012097,
+    "excluded_bare_cap": 2,
+    "excluded_either_cap": 4,
+    "excluded_ids": [
+      "aqua_rat__test__172",
+      "aqua_rat__test__199",
+      "aqua_rat__test__236",
+      "mmlu__econometrics__1860"
+    ],
+    "excluded_trained_cap": 2,
+    "losses_lenient": 5,
+    "losses_strict": 7,
+    "n_items": 496,
+    "sign_test_p_lenient": 0.21011353,
+    "sign_test_p_strict": 0.26317596,
+    "trained_lenient": 0.846774,
+    "trained_strict": 0.83871,
+    "wins_lenient": 11,
+    "wins_strict": 13
+  },
+  "wins_lenient": 11,
+  "wins_strict": 13
+}

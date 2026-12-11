@@ -1,0 +1,53 @@
+{
+  "metric": "spider_dev_seed101_strict",
+  "rows": [
+    {
+      "bytes": 0,
+      "label": "bare",
+      "rank": 0,
+      "spider_dev_s101_strict": 0.77
+    },
+    {
+      "bytes": 16517184,
+      "label": "champion_r96",
+      "rank": 96,
+      "spider_dev_s101_strict": 0.87
+    },
+    {
+      "bytes": 690144,
+      "caps": 0,
+      "label": "svd_r4",
+      "mean_retained_energy": 0.992829,
+      "min_retained_energy": 0.964573,
+      "rank": 4,
+      "safety_violations": 0,
+      "sha256": "d4b56403bf642cfedc4732de433c7ab06a4edfd044429deb539936ef2f41eb7d",
+      "spider_dev_s101_lenient": 0.87,
+      "spider_dev_s101_strict": 0.87
+    },
+    {
+      "bytes": 1378296,
+      "caps": 0,
+      "label": "svd_r8",
+      "mean_retained_energy": 0.999016,
+      "min_retained_energy": 0.998658,
+      "rank": 8,
+      "safety_violations": 0,
+      "sha256": "9c9b4889b7864230788651a29f5c0ccb11bf3dec10e0d9c5fa0fc79999b6aced",
+      "spider_dev_s101_lenient": 0.87,
+      "spider_dev_s101_strict": 0.87
+    },
+    {
+      "bytes": 2754584,
+      "caps": 0,
+      "label": "svd_r16",
+      "mean_retained_energy": 0.999586,
+      "min_retained_energy": 0.999456,
+      "rank": 16,
+      "safety_violations": 0,
+      "sha256": "dac0596ce526a17e96f5c037c941b233d1365ec36c4b8ac0fbd5102c7dc5d1a5",
+      "spider_dev_s101_lenient": 0.875,
+      "spider_dev_s101_strict": 0.875
+    }
+  ]
+}
