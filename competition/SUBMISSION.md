@@ -65,9 +65,21 @@ spans plus the owner's answers, frozen by sha256 before the read (clips e3ca66e8
 - Decoder: train.sh and eval.sh first pip-install the hash-pinned decoder wheel (eval_requirements.txt,
   --require-hashes) into their own scratch dir; the competition FAQ counts a pinned pip install at the start of the
   command as a patched image.
-- SEED is recorded only: the margin is one forward pass per look (no sampling) and the clip bootstrap has a fixed seed
-  (0), so every seed runs the same computation. Caught counts can be fractional: the rule is read at
-  every phase of its stride and averaged.
+- Randomness. Training: SEED (train.sh, default 42; this adapter: 42) is the trainer's `seed` and `data_seed`
+  (`scripts/fall_stream/configs/e2b_sft.yaml.tmpl`): the random state set at the start of training (LoRA dropout 0.05
+  draws from it) and the order the training rows are drawn in. The training windows and their labels are a fixed file
+  (`scripts/fall_stream/configs/windows_W2_F4_train_train.jsonl`), not drawn at run time. Eval: finetune.eval_command
+  defaults SEED to 42 and records it in receipt.json and the run directory name. Scoring uses no token sampling: each
+  look is scored once in a batched bf16 forward pass, with the answer-logit margin computed in fp32; scoring sets
+  `torch.manual_seed(0)` and requests deterministic algorithms with `warn_only=True`
+  (`scripts/fall_stream/lib/score_stream.py`). Scoring and the bootstrap use fixed seeds that do not depend on SEED.
+  Exam generator: none; the eval reads a fixed clip list. Bootstrap: the 95% intervals resample clips with seed 0, 1000
+  draws (`scripts/fall_stream/lib/tune_rule.py` bootstrap; `scripts/fall_stream/eval_stream.py` passes
+  `--bootstrap 1000`). All results are measured outputs: the eval command writes each arm's metrics and intervals to
+  report.json and prints them to stdout, and the reported sealed values are in `competition/submission.yaml`; the
+  alarm-on-every-clip column is arithmetic on the clip counts (38 falls, 45 no-fall) and the curve re-reads the measured
+  margins, both in `competition/receipts/sealed_curve.json`; receipts at `competition/receipts/`.
+- Caught counts can be fractional: the rule is read at every phase of its stride and averaged.
 - Linux-decoded dev (14 clips): adapter F1 0.76, base 0.44.
 - Falls caught against no-fall clips alarmed, at every threshold of each model's frozen rule shape (step 0.125):
   `competition/receipts/sealed_curve.json`. A descriptive re-analysis of the first read's margins, pre-registered before
