@@ -317,8 +317,18 @@ typedef struct {
 } hbpe_pq_pending_t;
 
 #define HBPE_STACK_LIMIT 128
-#define HBPE_CACHE_SLOTS 32768
+#define HBPE_CACHE_BITS 15
+#define HBPE_CACHE_SLOTS (1U << HBPE_CACHE_BITS)
 #define HBPE_CACHE_ARENA_BYTES (2 * 1024 * 1024)
+
+/* Index the 32K-slot short-piece cache from the high product bits after folding upper key/length bits down,
+ * so bytes 7-8 and the length salt participate in every index bit instead of colliding on shared 6-byte prefixes. */
+static inline uint32_t hbpe_short_cache_slot(uint64_t key, size_t len) {
+    uint64_t h = key ^ ((uint64_t)len << 56);
+    h ^= h >> 33;
+    h *= 0x9e3779b97f4a7c15ULL;
+    return (uint32_t)(h >> (64 - HBPE_CACHE_BITS));
+}
 
 typedef struct {
     uint64_t key_or_hash; /* raw zero-padded bytes when key_len <= 8, else hbpe_hash_bytes */
