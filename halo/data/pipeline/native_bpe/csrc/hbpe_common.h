@@ -192,6 +192,21 @@ typedef struct {
 } hbpe_merge_slot_t;
 
 typedef struct {
+    uint64_t key;   /* raw piece bytes (2..8 B), zero-padded in upper bytes (LE order) */
+    int32_t id;     /* vocab token id (>= 0) */
+    uint8_t len;    /* 0 = empty slot, 2..8 = raw byte length */
+    uint8_t pad[3];
+} hbpe_direct8_slot_t;
+
+typedef struct {
+    uint64_t lo;    /* raw piece bytes 0..7 (LE order) */
+    uint64_t hi;    /* raw piece bytes 8..len-1, zero-padded in upper bytes (LE order) */
+    int32_t id;     /* vocab token id (>= 0) */
+    uint8_t len;    /* 0 = empty slot, 9..16 = raw byte length */
+    uint8_t pad[3];
+} hbpe_direct16_slot_t;
+
+typedef struct {
     uint32_t off;
     uint32_t len;
     int32_t id;
@@ -225,6 +240,16 @@ typedef struct {
 
     hbpe_merge_slot_t *merges_ht;
     size_t merges_ht_mask;
+
+    int32_t *ascii2_id;
+    hbpe_direct8_slot_t *direct8;
+    size_t direct8_mask;
+    uint8_t direct8_shift;
+    hbpe_direct16_slot_t *direct16;
+    size_t direct16_mask;
+    uint8_t direct16_shift;
+    uint8_t has_direct_vocab;
+    size_t max_raw_vocab_len;
 
     uint8_t byte_level_utf8[256][2];
     uint8_t byte_level_len[256];
@@ -320,6 +345,10 @@ typedef struct {
 #define HBPE_CACHE_BITS 15
 #define HBPE_CACHE_SLOTS (1U << HBPE_CACHE_BITS)
 #define HBPE_CACHE_ARENA_BYTES (2 * 1024 * 1024)
+#define HBPE_DIRECT_CACHE_BITS 14
+#define HBPE_DIRECT_CACHE_SLOTS (1U << HBPE_DIRECT_CACHE_BITS)
+#define HBPE_DIRECT_CACHE_ARENA_BYTES (2 * 1024 * 1024)
+#define HBPE_ASCII2_SLOTS (128U * 128U)
 
 /* Index the 32K-slot short-piece cache from the high product bits after folding upper key/length bits down,
  * so bytes 7-8 and the length salt participate in every index bit instead of colliding on shared 6-byte prefixes. */
@@ -330,13 +359,98 @@ static inline uint32_t hbpe_short_cache_slot(uint64_t key, size_t len) {
     return (uint32_t)(h >> (64 - HBPE_CACHE_BITS));
 }
 
+static inline uint64_t hbpe_load_le8(const uint8_t *p) {
+#if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    uint64_t w;
+    memcpy(&w, p, 8);
+    return w;
+#else
+    return ((uint64_t)p[0]) | ((uint64_t)p[1] << 8) | ((uint64_t)p[2] << 16) | ((uint64_t)p[3] << 24) |
+           ((uint64_t)p[4] << 32) | ((uint64_t)p[5] << 40) | ((uint64_t)p[6] << 48) | ((uint64_t)p[7] << 56);
+#endif
+}
+
+/* Load n bytes (0 <= n <= 8) into a little-endian zero-padded uint64_t without reading past p + avail. */
+static inline uint64_t hbpe_load_le_up_to_8(const uint8_t *p, size_t n, size_t avail) {
+    if (n == 0) return 0ULL;
+#if defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    if (avail >= 8) {
+        uint64_t w;
+        memcpy(&w, p, 8);
+        return w & (~0ULL >> ((8U - (unsigned)n) * 8U));
+    }
+#else
+    (void)avail;
+#endif
+    uint64_t w = 0;
+    for (size_t i = 0; i < n; i++) {
+        w |= ((uint64_t)p[i]) << (i * 8U);
+    }
+    return w;
+}
+
+static inline uint64_t hbpe_hash_direct8(uint64_t key, uint8_t len) {
+    uint64_t h = key ^ ((uint64_t)len << 56);
+    h ^= h >> 33;
+    h *= 0x9e3779b97f4a7c15ULL;
+    return h;
+}
+
+static inline uint64_t hbpe_hash_direct16(uint64_t lo, uint64_t hi, uint8_t len) {
+    uint64_t h = lo ^ (hi * 0x9e3779b97f4a7c15ULL) ^ ((uint64_t)len << 56);
+    h ^= h >> 33;
+    h *= 0xff51afd7ed558ccdULL;
+    return h;
+}
+
+static inline int32_t hbpe_direct8_lookup(const hbpe_tokenizer_t *tok, uint64_t key, uint8_t len) {
+    size_t mask = tok->direct8_mask;
+    size_t idx = (size_t)(hbpe_hash_direct8(key, len) >> tok->direct8_shift);
+    for (;;) {
+        const hbpe_direct8_slot_t *s = &tok->direct8[idx];
+        uint8_t slen = s->len;
+        if (slen == len && s->key == key) return s->id;
+        if (slen == 0) return -1;
+        idx = (idx + 1) & mask;
+    }
+}
+
+static inline int32_t hbpe_direct16_lookup(const hbpe_tokenizer_t *tok, uint64_t lo, uint64_t hi, uint8_t len) {
+    size_t mask = tok->direct16_mask;
+    size_t idx = (size_t)(hbpe_hash_direct16(lo, hi, len) >> tok->direct16_shift);
+    for (;;) {
+        const hbpe_direct16_slot_t *s = &tok->direct16[idx];
+        uint8_t slen = s->len;
+        if (slen == len && s->lo == lo && s->hi == hi) return s->id;
+        if (slen == 0) return -1;
+        idx = (idx + 1) & mask;
+    }
+}
+
+static inline int32_t hbpe_direct_vocab_lookup(
+    const hbpe_tokenizer_t *tok, const uint8_t *piece, size_t plen, size_t avail
+) {
+    if (plen == 2 && ((piece[0] | piece[1]) < 0x80U)) {
+        return tok->ascii2_id[((size_t)piece[0] << 7) | piece[1]];
+    }
+    if (plen >= 2 && plen <= 8) {
+        return hbpe_direct8_lookup(tok, hbpe_load_le_up_to_8(piece, plen, avail), (uint8_t)plen);
+    }
+    if (plen >= 9 && plen <= 16) {
+        return hbpe_direct16_lookup(
+            tok, hbpe_load_le8(piece), hbpe_load_le_up_to_8(piece + 8, plen - 8U, avail - 8U), (uint8_t)plen
+        );
+    }
+    return -1;
+}
+
 typedef struct {
     uint64_t key_or_hash; /* raw zero-padded bytes when key_len <= 8, else hbpe_hash_bytes */
     uint32_t gen;
-    uint32_t key_off;     /* unused when key_len <= 8 */
+    uint32_t key_off;     /* second token id when key_len <= 8 && out_count == 2, else arena key offset */
     uint16_t key_len;
     uint16_t out_count;
-    uint32_t out_off;     /* (uint32_t)single_id when out_count == 1, else arena offset */
+    uint32_t out_off;     /* (uint32_t)single_id when out_count == 1 or (key_len <= 8 && out_count == 2), else arena offset */
 } hbpe_cache_slot_t;
 
 typedef struct {
@@ -348,6 +462,8 @@ typedef struct {
 typedef struct {
     hbpe_cache_slot_t *slots;
     uint8_t *arena;
+    uint32_t slot_mask;
+    uint32_t arena_cap;
     uint32_t arena_used;
     uint32_t gen;
 
