@@ -5,7 +5,7 @@ Amends: `configs/ft_mistral_mopd/PREREGISTRATION_AMENDMENT_2.md` section 2 (gene
 
 ## 1. State before this amendment
 
-- Committed comparison `competition/receipts/ft_mistral_mopd/compare_unified_bal.json`: `REGRESSION_FAIL`, error `at_cap_exceeds_1pct:bare:8`. Full-500 strict `-1.80 pp`, lenient `-0.60 pp` (both inside the `-2.0 pp` margin); the neither-capped row (489 items) strict `-2.45 pp`.
+- Committed comparison `competition/receipts/ft_mistral_mopd/compare_unified_bal.json`: `REGRESSION_FAIL`, error `at_cap_exceeds_1pct:bare:8`. Full-500 strict `-1.80 pp`, lenient `-0.60 pp` (both inside the `-2.0 pp` margin); the neither-capped row (489 items) strict `-2.46 pp`.
 - Both receipts were produced at `max_new_tokens=2048` (not 1,024) by the evaluator with `eval_script_sha256 691abebd5ddf1ad7f524e0cab0128ed0e5317bba544ccc94507f26697e493e29`, greedy (`temperature 0.0`, `top_p 1.0`), seed `101`, `batch_size 50`, system prompt `"You are a helpful, accurate assistant."` (`system_prompt_sha256 c4a9f4f3...`), locked pack `33fbbd65...`.
 - Bare capped on 8 items, `unified_mopd_bal` (`82ae6267`) on 3; the two sets are disjoint.
 
