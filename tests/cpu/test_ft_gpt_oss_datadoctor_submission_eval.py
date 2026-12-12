@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import math
+import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -1013,62 +1016,49 @@ def test_halo043_cut_known_aliases_and_unknown_model_refusals(tmp_path: Path, ca
 
 def test_halo044_default_suite_is_rb2_and_rb1_reachable(tmp_path: Path, capsys):
     sub = yaml.safe_load((REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8"))
-    assert "--suite ${SUITE:-rb2}" in sub["finetune"]["eval_command"]
-
-    # Default --suite (omitted) runs primary RB2 only (no RB1 steps)
-    main(
-        [
-            "--model",
-            DEFAULT_BASE_MODEL,
-            "--gpus",
-            "1",
-            "--work-dir",
-            str(tmp_path / "w_def"),
-            "--out-dir",
-            str(tmp_path / "o_def"),
-            "--dry-run",
-        ]
+    command = sub["finetune"]["eval_command"]
+    stub = tmp_path / "python"
+    stub.write_text(
+        f"""#!/bin/bash
+if [[ $1 == -c ]]; then
+    exec {shlex.quote(sys.executable)} "$@"
+fi
+printf '%s\\n' "$@"
+""",
+        encoding="utf-8",
     )
-    def_names = [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
-    assert "eval_rb2_base" in def_names
-    assert not any("rb1" in n for n in def_names)
+    stub.chmod(0o755)
+    env = {
+        "PATH": f"{tmp_path}:/usr/bin:/bin",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": str(tmp_path),
+        "ARM": "base",
+    }
 
-    # Secondary RB1 stays reachable via --suite rb1 and --suite all
-    main(
-        [
-            "--suite",
-            "rb1",
-            "--model",
-            DEFAULT_BASE_MODEL,
-            "--gpus",
-            "1",
-            "--work-dir",
-            str(tmp_path / "w_rb1"),
-            "--out-dir",
-            str(tmp_path / "o_rb1"),
-            "--dry-run",
-        ]
-    )
-    rb1_names = [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
+    def planned_steps(**overrides: str) -> list[str]:
+        proc = subprocess.run(
+            ["bash", "-c", command],
+            cwd=REPO_ROOT,
+            env={**env, **overrides},
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=60,
+        )
+        flag, module, *args = proc.stdout.splitlines()
+        assert (flag, module) == ("-m", eval_mod.__name__)
+        main([*args, "--gpus", "1", "--dry-run"])
+        return [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
+
+    default_names = planned_steps()
+    assert "eval_rb2_base" in default_names
+    assert not any("rb1" in n for n in default_names)
+
+    rb1_names = planned_steps(SUITE="rb1")
     assert "eval_rb1_base" in rb1_names
     assert not any("rb2" in n for n in rb1_names)
 
-    main(
-        [
-            "--suite",
-            "all",
-            "--model",
-            DEFAULT_BASE_MODEL,
-            "--gpus",
-            "1",
-            "--work-dir",
-            str(tmp_path / "w_all"),
-            "--out-dir",
-            str(tmp_path / "o_all"),
-            "--dry-run",
-        ]
-    )
-    all_names = [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
+    all_names = planned_steps(SUITE="all")
     assert "eval_rb2_base" in all_names and "eval_rb1_base" in all_names
 
 

@@ -1,33 +1,83 @@
 #!/usr/bin/env bash
-# ft-gpt-oss DataDoctor: the fine-tuning run as ONE command (competition/submission.yaml run.command). Run from
-# the repository root. The two steps are finetune.command's steps, in order; the first failing step stops the run.
-# Each run trains into a new directory (OUT_DIR, default the config's output_dir plus a UTC timestamp), so a second
-# run does not stop at the trainer's non-empty output_dir check. The eval is finetune.eval_command.
+# Run from the checkout root. With `eval`, run the evaluation instead of training.
 set -euo pipefail
 scratch_root="${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss"
-data_dir="${DATA_DIR:-$scratch_root/corpus}"
-out_dir="${OUT_DIR:-$scratch_root/runs/g1_sft_r16_ep2-$(date -u +%Y%m%dT%H%M%SZ)}"
-mkdir -p "$data_dir" "$out_dir"
 
-dataset_repo="${DATASET_REPO:-$(python -c '
-import re, yaml
-raw = (yaml.safe_load(open("competition/submission.yaml"))["finetune"]["dataset"] or "").strip()
-m = re.match(r"^https?://(?:www\.)?huggingface\.co/datasets/([^/?#]+/[^/?#]+)/?$", raw)
-print(m.group(1) if m else raw)
-')}"
+manifest_input() {
+    python -c '
+import re
+import sys
+
+import yaml
+
+key = sys.argv[1]
+with open("competition/submission.yaml", encoding="utf-8") as f:
+    raw = (yaml.safe_load(f)["finetune"][key] or "").strip()
+if key == "dataset":
+    raw = re.sub(r"^https?://(?:www\.)?huggingface\.co/datasets/([^/?#]+/[^/?#]+)/?$", r"\1", raw)
+print(raw)
+' "$1"
+}
+
+resolve_output_path() {
+    python -c '
+import sys
+from pathlib import Path
+
+name, value = sys.argv[1:]
+path = Path(value).resolve()
+if path.is_relative_to(Path.cwd()):
+    sys.exit(f"Set {name} to a path outside the checkout (resolved to {path}).")
+print(path)
+' "$1" "$2"
+}
+
+if [[ "${1:-}" == eval ]]; then
+    arm="${ARM:-auto}"
+    if [[ "$arm" != base && -z "${MODEL:-}" && ! -f artifacts/datadoctor_gptoss/adapter/adapter_config.json ]]; then
+        checkpoint="$(manifest_input checkpoint)"
+        : "${checkpoint:?set MODEL to the local adapter path or published HF adapter repo ID, or populate finetune.checkpoint}"
+    fi
+    work_dir="$(resolve_output_path WORK_DIR "${WORK_DIR:-$scratch_root}")"
+    out_dir="$(resolve_output_path OUT_DIR "${OUT_DIR:-$scratch_root/eval_out}")"
+    read -r -a seeds <<< "${SEEDS:-17 29 43}"
+    args=(--arm "$arm" --suite "${SUITE:-rb2}" --seeds "${seeds[@]}" --work-dir "$work_dir" --out-dir "$out_dir")
+    if [[ -n "${VLLM_SERVER_URL:-}" ]]; then
+        args+=(--vllm-server-url "$VLLM_SERVER_URL")
+    fi
+    PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. exec python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval "${args[@]}"
+fi
+
+dataset_repo="${DATASET_REPO:-$(manifest_input dataset)}"
 : "${dataset_repo:?set DATASET_REPO or populate finetune.dataset in competition/submission.yaml}"
+data_dir="$(resolve_output_path DATA_DIR "${DATA_DIR:-$scratch_root/corpus}")"
+out_dir="$(resolve_output_path OUT_DIR "${OUT_DIR:-$scratch_root/runs/g1_sft_r16_ep2-$(date -u +%Y%m%dT%H%M%SZ)}")"
+run_cfg="${out_dir}.run_config.yaml"
+mkdir -p "$data_dir" "$(dirname "$out_dir")"
 
 PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.fetch_hf_artifacts corpus --repo-id "$dataset_repo" --out-dir "$data_dir"
 
-run_cfg="$out_dir/run_config.yaml"
 python - "$data_dir/sft_train.jsonl" "$out_dir" "$run_cfg" <<'PY'
-import sys, yaml
+import os
+import sys
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+import yaml
+
 with open("configs/ft_gpt_oss_datadoctor/ft_gpt_oss_20b_datadoctor_1gpu.yaml", encoding="utf-8") as f:
     cfg = yaml.safe_load(f)
 cfg["dataset"] = sys.argv[1]
 cfg["output_dir"] = sys.argv[2]
-with open(sys.argv[3], "w", encoding="utf-8") as f:
-    yaml.safe_dump(cfg, f, sort_keys=False)
+config_path = Path(sys.argv[3])
+# Replace the launcher-owned config atomically without following an existing symlink.
+with NamedTemporaryFile(mode="w", encoding="utf-8", dir=config_path.parent, delete=False) as f:
+    try:
+        yaml.safe_dump(cfg, f, sort_keys=False)
+        f.close()
+        os.replace(f.name, config_path)
+    finally:
+        Path(f.name).unlink(missing_ok=True)
 PY
 
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/training/sft.py "$run_cfg"

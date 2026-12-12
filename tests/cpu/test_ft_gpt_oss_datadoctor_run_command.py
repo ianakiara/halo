@@ -1,9 +1,9 @@
-"""gptoss: run.command is the fine-tuning run (reproduce.sh: finetune.command's steps, a new output_dir per run)
-and refuses to run outside the submission branch."""
+"""The GPT-OSS manifest commands share a training launcher that keeps its config out of the training output."""
 
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -13,42 +13,52 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = "scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh"
 
 
-def test_reproduce_sh_is_finetune_command_with_a_new_output_dir(tmp_path: Path) -> None:
+@pytest.mark.parametrize("section", ["run", "finetune"])
+def test_training_command_stages_config_beside_output(tmp_path: Path, section: str) -> None:
     manifest = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))
-    steps = manifest["finetune"]["command"].split(" && ")
-    assert len(steps) == 2
-    script = (REPO_ROOT / SCRIPT).read_bytes().split(b"\n")
-    assert [line for line in script if line and not line.startswith(b"#")] == [
-        b"set -euo pipefail",
-        b'out_dir="${OUT_DIR:-artifacts/datadoctor_gptoss/runs/g1_sft_r16_ep2-$(date -u +%Y%m%dT%H%M%SZ)}"',
-        *(step.encode() for step in steps[:-1]),
-        steps[-1].encode() + b' --output_dir="$out_dir"',
-        b'echo "trained adapter: $out_dir"',
-    ]
-    # Run it from a checkout root with a space in its path, the trainer stubbed as a shell function (nothing executed
-    # from tmp_path); each call logs its arguments one by one, so a split path shows.
+    command = manifest[section]["command"]
     root = tmp_path / "check out"
     (root / SCRIPT).parent.mkdir(parents=True)
     shutil.copy(REPO_ROOT / SCRIPT, root / SCRIPT)
-    stubs = 'python() { { printf python; printf \'|%s\' "$@"; echo; } >> "$STUB_LOG"; }; export -f python'
-    log, out_dir = tmp_path / "log", tmp_path / "run dir"
+    recipe = manifest["finetune"]["recipe"]
+    (root / recipe).parent.mkdir(parents=True)
+    shutil.copy(REPO_ROOT / recipe, root / recipe)
+    stubs = """python() {
+        if [[ $1 == -c || $1 == - ]]; then
+            "$REAL_PYTHON" "$@"
+        else
+            { printf python; printf '|%s' "$@"; echo; } >> "$STUB_LOG"
+        fi
+    }
+    export -f python"""
+    log = tmp_path / "log"
+    out_dir = tmp_path / "run dir"
+    data_dir = tmp_path / "corpus dir"
     env = {
         "PATH": os.pathsep.join(("/usr/bin", "/bin")),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": str(tmp_path),
+        "REAL_PYTHON": sys.executable,
         "STUB_LOG": str(log),
         "OUT_DIR": str(out_dir),
+        "DATA_DIR": str(data_dir),
         "DATASET_REPO": "org/corpus",
     }
-    bash = os.path.abspath(shutil.which("bash") or "bash")
     proc = subprocess.run(
-        [bash, "-c", f"{stubs}\nbash {SCRIPT}"], cwd=root, env=env, capture_output=True, check=False, timeout=60
+        ["bash", "-c", f"{stubs}\n{command}"], cwd=root, env=env, capture_output=True, check=False, timeout=60
     )
     assert (proc.returncode, proc.stdout, proc.stderr) == (0, f"trained adapter: {out_dir}\n".encode(), b"")
+    fetch_call, train_call = log.read_text(encoding="utf-8").splitlines()
     fetch = "python -m scripts.competition.ft_gpt_oss_datadoctor.fetch_hf_artifacts corpus --repo-id org/corpus"
-    train = "python scripts/training/sft.py configs/ft_gpt_oss_datadoctor/ft_gpt_oss_20b_datadoctor_1gpu.yaml"
-    assert log.read_text(encoding="utf-8").splitlines() == [
-        "|".join([*fetch.split(), "--out-dir", "artifacts/datadoctor_gptoss"]),
-        "|".join([*train.split(), f"--output_dir={out_dir}"]),
-    ]
+    assert fetch_call.split("|") == [*fetch.split(), "--out-dir", str(data_dir)]
+    python, train, config = train_call.split("|")
+    assert (python, train) == ("python", "scripts/training/sft.py")
+    run_config = Path(config)
+    assert run_config.parent == out_dir.parent
+    cfg = yaml.safe_load(run_config.read_text(encoding="utf-8"))
+    assert cfg["dataset"] == str(data_dir / "sft_train.jsonl")
+    assert cfg["output_dir"] == str(out_dir)
+    assert not out_dir.exists() or not any(out_dir.iterdir())
 
 
 # run.command is the fine-tuning run and runs from the submission branch only: without the script (the base commit,
