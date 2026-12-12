@@ -1,4 +1,6 @@
-# Scale-Matched Decode-Only DiReFT Control (h' = h + 0.5 * scale_alpha * BAh, matching l2_learned init Jacobian)
+# Opt-in decode-only DiReFT control. Not run. No result claimed.
+# h' = h + (0.5 * scale_alpha) * BAh uses the initial l2_learned coefficient.
+# The first-order match is approximate in tangential directions. l2_learned suppresses radial updates.
 
 model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
 model_revision: a9904d24bcc1d289a1950fa9d2b978c47cf903b9

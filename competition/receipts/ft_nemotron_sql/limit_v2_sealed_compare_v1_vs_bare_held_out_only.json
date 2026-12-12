@@ -1,0 +1,232 @@
+{
+  "claim": false,
+  "compare_two_arms": {
+    "baseline_arm": "bare",
+    "baseline_lenient_rate": 0.31,
+    "baseline_strict_rate": 0.31,
+    "compatibility_errors": [],
+    "domain_cluster_level": {
+      "cluster_bootstrap_95ci": [
+        -0.328333,
+        -0.113333
+      ],
+      "cluster_delta_mean": -0.218333,
+      "domain_losses": 9,
+      "domain_sign_test_p_two_sided": 0.02148438,
+      "domain_ties": 2,
+      "domain_wins": 1,
+      "n_domains": 12,
+      "per_domain": {
+        "garden_societies": {
+          "baseline_strict": 0.34,
+          "delta_strict": -0.34,
+          "trained_strict": 0.0
+        },
+        "kiosk_network": {
+          "baseline_strict": 0.6,
+          "delta_strict": -0.5,
+          "trained_strict": 0.1
+        },
+        "lodge_chapters": {
+          "baseline_strict": 0.26,
+          "delta_strict": -0.16,
+          "trained_strict": 0.1
+        },
+        "loom_halls": {
+          "baseline_strict": 0.38,
+          "delta_strict": -0.38,
+          "trained_strict": 0.0
+        },
+        "monastery_orders": {
+          "baseline_strict": 0.2,
+          "delta_strict": -0.1,
+          "trained_strict": 0.1
+        },
+        "mushroom_beds": {
+          "baseline_strict": 0.0,
+          "delta_strict": 0.0,
+          "trained_strict": 0.0
+        },
+        "newsroom": {
+          "baseline_strict": 0.28,
+          "delta_strict": 0.02,
+          "trained_strict": 0.3
+        },
+        "orchestras": {
+          "baseline_strict": 0.44,
+          "delta_strict": -0.22,
+          "trained_strict": 0.22
+        },
+        "pottery_guild": {
+          "baseline_strict": 0.48,
+          "delta_strict": -0.4,
+          "trained_strict": 0.08
+        },
+        "vineyard_blocks": {
+          "baseline_strict": 0.5,
+          "delta_strict": -0.5,
+          "trained_strict": 0.0
+        },
+        "weather_buoys": {
+          "baseline_strict": 0.0,
+          "delta_strict": 0.0,
+          "trained_strict": 0.0
+        },
+        "zinc_smelters": {
+          "baseline_strict": 0.24,
+          "delta_strict": -0.04,
+          "trained_strict": 0.2
+        }
+      },
+      "required_domain_wins": 10
+    },
+    "item_level": {
+      "bootstrap_95ci": [
+        -0.303333,
+        -0.135
+      ],
+      "delta_strict_mean": -0.218333,
+      "losses": 41,
+      "n_items": 120,
+      "sign_test_p_two_sided": 1.96e-06,
+      "ties": 71,
+      "wins": 8
+    },
+    "lenient_secondary": {
+      "bootstrap_95ci": [
+        -0.303333,
+        -0.135
+      ],
+      "delta_lenient_mean": -0.218333,
+      "reversed": true
+    },
+    "passed_gate": false,
+    "trained_arm": "trained",
+    "trained_lenient_rate": 0.091667,
+    "trained_strict_rate": 0.091667
+  },
+  "excluded": null,
+  "lenient_ci_lower_above_zero": false,
+  "per_bug": {
+    "cte_column_order": {
+      "bootstrap_95ci": [
+        -0.301667,
+        -0.136667
+      ],
+      "delta_strict": -0.218333,
+      "n_items": 120
+    },
+    "rank_gaps": {
+      "bootstrap_95ci": [
+        -0.533333,
+        0.4
+      ],
+      "delta_strict": -0.066667,
+      "n_items": 9
+    },
+    "rank_no_partition": {
+      "bootstrap_95ci": [
+        -1.0,
+        0.44
+      ],
+      "delta_strict": -0.36,
+      "n_items": 5
+    },
+    "row_number_for_ties": {
+      "bootstrap_95ci": [
+        -1.0,
+        0.5
+      ],
+      "delta_strict": -0.25,
+      "n_items": 4
+    },
+    "subquery_self_correlated": {
+      "bootstrap_95ci": [
+        -0.624242,
+        -0.327273
+      ],
+      "delta_strict": -0.472727,
+      "n_items": 33
+    },
+    "subquery_uncorrelated": {
+      "bootstrap_95ci": [
+        -0.414815,
+        -0.133333
+      ],
+      "delta_strict": -0.266667,
+      "n_items": 27
+    },
+    "sum_without_coalesce": {
+      "bootstrap_95ci": [
+        -0.49,
+        -0.276667
+      ],
+      "delta_strict": -0.38,
+      "n_items": 60
+    },
+    "weight_null": {
+      "bootstrap_95ci": [
+        -0.17,
+        0.06
+      ],
+      "delta_strict": -0.056667,
+      "n_items": 60
+    },
+    "window_narrow_frame": {
+      "bootstrap_95ci": [
+        0.0,
+        0.0
+      ],
+      "delta_strict": 0.0,
+      "n_items": 18
+    },
+    "window_no_partition": {
+      "bootstrap_95ci": [
+        0.0,
+        0.0
+      ],
+      "delta_strict": 0.0,
+      "n_items": 16
+    },
+    "window_rows_frame": {
+      "bootstrap_95ci": [
+        0.0,
+        0.0
+      ],
+      "delta_strict": 0.0,
+      "n_items": 8
+    }
+  },
+  "per_report": {
+    "B": {
+      "bootstrap_95ci": [
+        -0.544444,
+        0.188889
+      ],
+      "delta_strict": -0.188889,
+      "n_items": 18
+    },
+    "C": {
+      "bootstrap_95ci": [
+        -0.49,
+        -0.276667
+      ],
+      "delta_strict": -0.38,
+      "n_items": 60
+    },
+    "E": {
+      "bootstrap_95ci": [
+        0.0,
+        0.0
+      ],
+      "delta_strict": 0.0,
+      "n_items": 42
+    }
+  },
+  "slice": "stratum=held_out_only",
+  "templates_ahead": {
+    "ahead": 0,
+    "needed": 2,
+    "of": 3
+  }
+}

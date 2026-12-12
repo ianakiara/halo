@@ -4,18 +4,17 @@
 Supports:
 - Bare base model (`nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`)
 - Local `brick.safetensors` file or checkpoint directory containing `brick.safetensors`
-- Hugging Face Hub repo ID containing `brick.safetensors` (and optional `.sha256` sidecar)
+- Public Hugging Face repo ID or model URL containing `brick.safetensors` (and optional `.sha256` sidecar)
 
 Runs `--seeds` (default `101,102,103`) on `--tasks` (`realdb` or `v2` mode), verifies BRICKS
 SHA-256, `off_bit_identical`, and exact `0.0` prefill drift before generation, writes atomic
-non-clobbering receipts under `${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_nemotron_brick_judge/out`, and prints a JSON summary.
+non-clobbering receipts under `<scratch>/ft_nemotron_brick_judge/out` by default, and prints a JSON summary.
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
-import functools
 import hashlib
 import json
 import os
@@ -36,7 +35,7 @@ JUDGE_SEEDS = (101, 102, 103)
 DEFAULT_TEMPERATURE = 0.2
 DEFAULT_TOP_P = 0.95
 DEFAULT_BATCH_SIZE = 40
-_DEFAULT_SCRATCH_ROOT = Path(env_str("HALO_DATA_ROOT", "") or tempfile.gettempdir()) / "ft_nemotron_brick_judge"
+_DEFAULT_SCRATCH_ROOT = Path(env_str("HALO_DATA_ROOT") or tempfile.gettempdir()) / "ft_nemotron_brick_judge"
 DEFAULT_OUT_DIR = _DEFAULT_SCRATCH_ROOT / "out"
 DEFAULT_SEALED_TIER2_FRESH_PATH = _DEFAULT_SCRATCH_ROOT / "data" / "sealed_tier2_fresh.jsonl"
 EXPECTED_SEALED_TIER2_FRESH_SHA256 = "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668"
@@ -95,30 +94,31 @@ def resolve_model_target(
 ) -> tuple[str, Path | None]:
     """Classify `--model` as `('bare', None)` or `('trained', Path_to_brick_safetensors)`."""
     target = model.strip()
-    if not target or target == base_model:
-        return "bare", None
-
-    local = Path(target)
-    if local.is_file():
-        if local.name.endswith(".safetensors"):
-            return "trained", local
-        raise ValueError(f"Expected a .safetensors BRICKS file or directory, got file: {local}")
-    if local.is_dir():
-        candidate = local / "brick.safetensors"
-        if candidate.is_file():
-            return "trained", candidate
-        if (local / "config.json").is_file():
-            return "bare", None
-        raise FileNotFoundError(
-            f"Local directory {local} contains neither brick.safetensors nor a bare model config.json"
-        )
-
-    # Normalize full Hugging Face model URLs (e.g. from submission.yaml finetune.checkpoint) to repo IDs.
-    hf_url = re.match(r"^https?://(?:www\.)?huggingface\.co/([^/?#]+/[^/?#]+)(?:/.*)?$", target)
-    if hf_url:
-        target = hf_url.group(1)
+    if "://" in target:
+        page = re.fullmatch(r"https?://(?:www\.)?huggingface\.co/([\w.-]+/[\w.-]+)/?", target)
+        if page is None or any(part in {".", ".."} for part in page[1].split("/")):
+            raise ValueError("Expected a Hugging Face model URL ending in /owner/model")
+        target = page[1]
         if target == base_model:
             return "bare", None
+    else:
+        if not target or target == base_model:
+            return "bare", None
+
+        local = Path(target)
+        if local.is_file():
+            if local.name.endswith(".safetensors"):
+                return "trained", local
+            raise ValueError(f"Expected a .safetensors BRICKS file or directory, got file: {local}")
+        if local.is_dir():
+            candidate = local / "brick.safetensors"
+            if candidate.is_file():
+                return "trained", candidate
+            if (local / "config.json").is_file():
+                return "bare", None
+            raise FileNotFoundError(
+                f"Local directory {local} contains neither brick.safetensors nor a bare model config.json"
+            )
 
     # Reject missing local-looking paths cleanly instead of falling through to Hugging Face Hub.
     looks_local = (
@@ -129,9 +129,11 @@ def resolve_model_target(
 
     downloader = hf_download_fn
     if downloader is None:
+        from functools import partial  # noqa: PLC0415
+
         from huggingface_hub import hf_hub_download  # noqa: PLC0415
 
-        downloader = functools.partial(hf_hub_download, token=False)
+        downloader = partial(hf_hub_download, token=False)
 
     # Keep the un-resolved HF snapshot path so sibling `brick.safetensors.sha256` stays next to `brick.safetensors`.
     brick_file = Path(downloader(repo_id=target, filename="brick.safetensors", revision=brick_revision))
@@ -177,7 +179,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--model",
         type=str,
         default=DEFAULT_MODEL,
-        help="Base model ID (scores bare) or local path / HF repo ID with brick.safetensors (scores trained).",
+        help="Base model ID (scores bare) or local path / public HF model ID or URL with brick.safetensors (scores trained).",
     )
     parser.add_argument("--base-model", type=str, default=DEFAULT_MODEL, help="Pinned base model ID.")
     parser.add_argument("--revision", type=str, default=DEFAULT_REVISION, help="Pinned base model revision.")

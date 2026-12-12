@@ -3,19 +3,18 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 scratch_root="${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_nemotron_brick"
+export HF_DATASET_REPO="${HF_DATASET_REPO:-}"
 if [[ -z "${DATA_DIR:-}" ]]; then
-  if [[ -f "data/ft_nemotron_brick/train.jsonl" && -f "data/ft_nemotron_brick/wc_contrastive.jsonl" ]]; then
+  if [[ -z "${HF_DATASET_REPO//[[:space:]]/}" &&
+        -f "data/ft_nemotron_brick/train.jsonl" && -f "data/ft_nemotron_brick/wc_contrastive.jsonl" ]]; then
     DATA_DIR="data/ft_nemotron_brick"
   else
     DATA_DIR="$scratch_root/data"
   fi
 fi
-# Each run trains into a fresh scratch directory outside the checkout so a second run never collides
-# with Halo's non-empty output_dir check or dirties the repository worktree.
-OUT_DIR="${OUT_DIR:-$scratch_root/runs/run-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 
-# Fall back to competition/submission.yaml finetune.dataset when HF_DATASET_REPO is unset and files are not staged.
-if [[ -z "${HF_DATASET_REPO:-}" && ( ! -f "$DATA_DIR/train.jsonl" || ! -f "$DATA_DIR/wc_contrastive.jsonl" ) ]]; then
+# Fall back to the manifest when the dataset repo and local file pair are missing.
+if [[ -z "${HF_DATASET_REPO//[[:space:]]/}" && ! ( -f "$DATA_DIR/train.jsonl" && -f "$DATA_DIR/wc_contrastive.jsonl" ) ]]; then
   HF_DATASET_REPO="$(python -c '
 import re
 from ruamel.yaml import YAML
@@ -23,8 +22,15 @@ raw = (YAML(typ="safe").load(open("competition/submission.yaml"))["finetune"]["d
 m = re.match(r"^https?://(?:www\.)?huggingface\.co/datasets/([^/?#]+/[^/?#]+)/?$", raw)
 print(m.group(1) if m else raw)
 ')"
-  export HF_DATASET_REPO
+  if [[ -z "$HF_DATASET_REPO" ]]; then
+    printf '%s\n' 'Set HF_DATASET_REPO or stage train.jsonl and wc_contrastive.jsonl in DATA_DIR.' >&2
+    exit 1
+  fi
 fi
+
+# Each run trains into a fresh scratch directory outside the checkout so a second run never collides
+# with Halo's non-empty output_dir check or dirties the repository worktree.
+OUT_DIR="${OUT_DIR:-$scratch_root/runs/run-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 
 # Pinned dataset SHA-256 digests (override only when testing custom synthetic fixtures).
 export TRAIN_SHA256="${TRAIN_SHA256:-a1fa60a5d484eaf82f9ef163b49bfaaca18e50e6ac339adc939fb4df62ac0e9d}"

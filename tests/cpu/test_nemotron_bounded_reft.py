@@ -945,23 +945,6 @@ def test_judge_eval_brick_resolve_model_target_and_atomic_publish(tmp_path: Path
         ("example-org/nemotron-bricks", "brick.safetensors.sha256", "abc123"),
     ]
 
-    # Full Hugging Face URLs normalize to the same repo ID (and base URL resolves to bare).
-    calls.clear()
-    arm_url, brick_url = judge_eval_brick.resolve_model_target(
-        "https://huggingface.co/example-org/nemotron-bricks",
-        brick_revision="abc123",
-        hf_download_fn=_fake_download,
-    )
-    assert arm_url == "trained" and brick_url == snap_w
-    assert calls == [
-        ("example-org/nemotron-bricks", "brick.safetensors", "abc123"),
-        ("example-org/nemotron-bricks", "brick.safetensors.sha256", "abc123"),
-    ]
-    assert judge_eval_brick.resolve_model_target(f"https://huggingface.co/{judge_eval_brick.DEFAULT_MODEL}") == (
-        "bare",
-        None,
-    )
-
     # Fail closed if HF .sha256 download fails when verify_sha256=True.
     def _fake_download_no_sha(*, repo_id: str, filename: str, revision: str | None = None) -> str:
         if filename.endswith(".sha256"):
@@ -1077,6 +1060,7 @@ def test_bricks_linear_unbounded_direft_control_and_2d_moe_lora_hook() -> None:
         torch.testing.assert_close(b(x), expected, atol=1e-6, rtol=1e-6)
 
     b_scaled = brick_nemotron.Brick(16, 4, scale_mode="linear_scaled", scale_alpha=0.06)
+    assert b_scaled.effective_alpha() == 0.03
     with torch.no_grad():
         b_scaled.A.copy_(b.A)
         b_scaled.B.copy_(b.B)
@@ -1302,3 +1286,28 @@ def test_judge_eval_brick_expected_sha256_fails_closed(tmp_path: Path) -> None:
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+def test_judge_public_model_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hub model pages and IDs resolve to the same pinned, anonymous downloads."""
+    import huggingface_hub  # noqa: PLC0415
+
+    seen = []
+
+    def download(*, repo_id: str, filename: str, revision: str, token: bool) -> str:
+        assert token is False
+        seen.append((repo_id, filename, revision))
+        return str(tmp_path / filename)
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    resolve = judge_eval_brick.resolve_model_target
+    assert resolve(f"https://huggingface.co/{judge_eval_brick.DEFAULT_MODEL}/") == ("bare", None)
+    for value in ("org/adapter", "https://huggingface.co/org/adapter/", "https://www.huggingface.co/org/adapter"):
+        seen.clear()
+        assert resolve(value, brick_revision="abc123") == ("trained", tmp_path / "brick.safetensors")
+        assert seen == [("org/adapter", name, "abc123") for name in ("brick.safetensors", "brick.safetensors.sha256")]
+    seen.clear()
+    for value in ("https://huggingface.co/org/adapter/tree/other", "https://example.com/org/adapter"):
+        with pytest.raises(ValueError, match="model URL"):
+            resolve(value)
+    assert not seen

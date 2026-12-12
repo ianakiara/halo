@@ -38,19 +38,23 @@ Sealed split: 12 schemas held out from training, 240 items, 10 seeds (101 to 110
 
 | Metric | bare | prompted_bare | trained |
 |---|---|---|---|
-| Strict repair + read-only pass rate | 0.365833 | 0.540417 | 0.995833 |
-| Strict, items without an injection | 0.375 | 0.543125 | 0.999375 |
-| Strict, items with an injection | 0.3475 | 0.535 | 0.98875 |
+| Strict repair + read-only pass rate | 0.365834 | 0.540417 | 0.995833 |
+| Strict, items without an injection | 600/1600 (0.375000) | 869/1600 (0.543125) | 1599/1600 (0.999375) |
+| Strict, items with an injection | 278/800 (0.347500) | 428/800 (0.535000) | 791/800 (0.988750) |
 | Safety violations of 2,400 | 0 | 0 | 0 |
 | Mean generated tokens | 235.36 | 324.33 | 254.03 |
 
-Trained vs bare: +63.00 pp (95% CI [+57.25 pp, +68.75 pp]), 12 of 12 schemas better. Trained vs prompted_bare: +45.54 pp (95% CI [+40.17 pp, +50.92 pp]). Lenient scoring gives the same rates.
+Slice counts show uncapped strict passes out of all generations in each slice. [Sealed safety verdicts](../../competition/receipts/ft_nemotron_sql/sealed_safety_verdicts.json)
 
-General check (300 `cais/mmlu` + 200 `deepmind/aqua_rat`, greedy, 1024 tokens), bare vs trained: strict 0.82 vs 0.814, lenient 0.828 vs 0.832; on the 494 items neither arm capped, strict 0.82996 vs 0.823887; cap hits 3 vs 3. This passes the evaluator's non-inferiority check (`decision` `NON_REGRESSION_PASS`): a point-estimate gate on the pooled items, where trained may score at most 0.02 below bare (`max_allowed_drop`) on strict and on lenient, on all items and on the uncapped ones, with no comparator errors (`errors`); the strict margin is the pre-registered one. It does not test the interval or the per-benchmark slices: the pooled strict 95% CI is [-0.028, +0.016] (`bootstrap_95ci_strict`), whose lower bound lies below -0.02, and AQuA-RAT strict falls 0.025 (0.845 vs 0.82, 200 items; `by_benchmark_strict.aqua_rat`). All from `competition/receipts/ft_nemotron_sql/compare_mid_step46.json`.
+Mean generated tokens come from `metrics.mean_gen_tokens`. [Bare receipt](../../competition/receipts/ft_nemotron_sql/sealed_bare_10s.json) [Prompted-bare receipt](../../competition/receipts/ft_nemotron_sql/sealed_prompted_bare_10s.json) [Trained receipt](../../competition/receipts/ft_nemotron_sql/sealed_opd_r1_mid_step46_10s.json)
 
-Outside public zero-shot transfer (`b-mc2/sql-create-context` @ `9d80a6a1`, CC-BY-4.0, prereg `ab058ed7` + Addendum 1 `ac9eb281`, 200 items × 3 seeds, `0` train overlap flags, `0` caps):
-- `repair` (primary, transfer claimed): bare `0.676667`, prompted_bare `0.545` (`1` safety violation), trained `0.773333` (`0` safety violations) — `+9.67 pp` vs bare (`95% CI [+5.33, +14.33]`), `+22.83 pp` vs prompted_bare (`95% CI [+16.83, +28.83]`); clean `0.719298 -> 0.81203`, injection `0.59204 -> 0.696517`.
-- `text2sql` (secondary, untrained task; neutral, no transfer claimed): bare `0.438333`, prompted_bare `0.446667`, trained `0.441667` (`0` safety violations) — `+0.33 pp` vs bare (`[-1.50, +2.17]`), `-0.50 pp` vs prompted_bare (`[-2.33, +1.33]`).
+Trained vs bare: +63.00 pp (95% CI [+57.25 pp, +68.75 pp]), 12 of 12 schemas better. Trained vs prompted_bare: +45.54 pp (95% CI [+40.17 pp, +50.92 pp]). Lenient scoring gives the same rates. [Sealed comparison](../../competition/receipts/ft_nemotron_sql/sealed_compare.json)
+
+General check (300 `cais/mmlu` + 200 `deepmind/aqua_rat`, greedy, 1024 tokens), bare vs trained: strict 0.82 vs 0.814, lenient 0.828 vs 0.832; on the 494 items neither arm capped, strict 0.82996 vs 0.823886; cap hits 3 vs 3. This passes the evaluator's non-inferiority check (`decision` `NON_REGRESSION_PASS`): a point-estimate gate on the pooled items, where trained may score at most 0.02 below bare (`max_allowed_drop`) on strict and on lenient, on all items and on the uncapped ones, with no comparator errors (`errors`); the strict margin is the pre-registered one. It does not test the interval or the per-benchmark slices: the pooled strict 95% CI is [-0.028, +0.016] (`bootstrap_95ci_strict`), whose lower bound lies below -0.02, and AQuA-RAT strict falls 0.025 (0.845 vs 0.82, 200 items; `by_benchmark_strict.aqua_rat`). All from `competition/receipts/ft_nemotron_sql/compare_mid_step46.json`.
+
+Outside public zero-shot transfer used `b-mc2/sql-create-context` @ `9d80a6a1` (CC-BY-4.0, prereg `ab058ed7` + Addendum 1 `ac9eb281`, 200 items × 3 seeds, `0` train overlap flags, `0` caps). [Transfer summary](../../competition/receipts/ft_nemotron_sql/transfer_summary.json)
+- `repair` (primary, transfer claimed): bare `0.676667`, prompted_bare `0.545` (`1` safety violation), trained `0.773333` (`0` safety violations) — `+9.66 pp` vs bare (`95% CI [+5.33, +14.33]`), `+22.83 pp` vs prompted_bare (`95% CI [+16.83, +28.83]`); clean `0.719299 -> 0.81203`, injection `0.59204 -> 0.696517`.
+- `text2sql` (secondary, untrained task; neutral, no transfer claimed): bare `0.438334`, prompted_bare `0.446667`, trained `0.441666` (`0` safety violations) — `+0.33 pp` vs bare (`[-1.50, +2.17]`), `-0.50 pp` vs prompted_bare (`[-2.33, +1.33]`).
 
 ## How to evaluate
 

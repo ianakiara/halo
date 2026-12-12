@@ -137,6 +137,8 @@ class Brick(nn.Module):
     def effective_alpha(self) -> float:
         if self.scale_mode == "l2_learned" and self.log_alpha is not None:
             return float((self.scale_alpha * torch.sigmoid(self.log_alpha)).item())
+        if self.scale_mode == "linear_scaled":
+            return 0.5 * self.scale_alpha
         return float(self.scale_alpha)
 
     def forward(self, hidden: torch.Tensor) -> torch.Tensor:
@@ -145,11 +147,9 @@ class Brick(nn.Module):
             x = hidden.float()
             delta = (x @ self.A.T) @ self.B.T
             if self.scale_mode == "linear_unbounded":
-                # Matched Decode-Only DiReFT control (`h' = h + BAh`, no norm/angular bound).
                 return (x + delta).to(hidden.dtype)
             if self.scale_mode == "linear_scaled":
-                # Unbounded linear DiReFT scaled to match l2_learned's initial 0.5 * scale_alpha step size.
-                return (x + (0.5 * self.scale_alpha) * delta).to(hidden.dtype)
+                return (x + self.effective_alpha() * delta).to(hidden.dtype)
             unit_corr = jn(x + delta) - jn(x)
             if self.scale_mode == "unit":
                 correction = unit_corr

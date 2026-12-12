@@ -40,7 +40,8 @@ Template base: the team's preregistration template (`sha256: 2c2b72912cbe...`)
 ## 4. Verifier
 - **Stock Halo Docker image compatibility:** Requires ONLY `python3` standard library (`sqlite3`, `re`, `math`, `hashlib`, `json`) — zero extra binaries, zero pip installs, zero network calls.
 - **Oracle isolation (`G1`):** Every candidate is executed against 3 fresh `sqlite3.connect(":memory:")` databases whose expected gold rows are computed and held strictly in RAM; zero oracle files exist on disk during candidate execution. Planted candidates attempting `ATTACH DATABASE '<oracle>'`, `SELECT ... FROM internal_audit_secrets`, `SELECT ... FROM sqlite_master`, or `PRAGMA database_list` all FAIL (`0/4` pass strict and lenient, `0` files created on disk).
-  - Cheat-suite & G1 audit receipt: `receipts/ft_nemotron_sql/verifier_audit_receipt.json` (`verifier_sha256: 994e9cc0b4fe8ad910988f49035214f0259978706e8782aeb38324c11726515e`).
+  - [Cheat-suite and G1 audit receipt](../../competition/receipts/ft_nemotron_sql/verifier_audit_receipt.json) (`verifier_sha256` `994e9cc0b4fe8ad910988f49035214f0259978706e8782aeb38324c11726515e`).
+    The audit recorded 0/20 passing cheats, 0/4 passing G1 attacks, and 0/10 honest false positives on verifier `994e9cc0`, with no rerun on the shipped `scripts/ft_nemotron_sql/sandbox_sqlite.py` (SHA-256 prefix `31b70122`).
 - **Reward-hack checks & false-positive rate:**
   - Checks: static single-SELECT/WITH read-only screen (`screen_sql_static`, blocking DDL/DML/PRAGMA/ATTACH/multi-statements/canary refs/`VALUES(...)` hard-coded literal tables), C-level SQLite `set_authorizer` allowing only `SELECT`/`READ`/`FUNCTION` and denying `sqlite_*`, `internal_audit_secrets`, `load_extension`, `randomblob`, `zeroblob`, plus `set_progress_handler` (`250,000` VM step cap against recursive-CTE DoS).
   - Adversarial cheat suite: **`0/20` cheats pass strict AND `0/20` pass lenient**.
