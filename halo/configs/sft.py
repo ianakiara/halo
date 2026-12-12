@@ -332,7 +332,9 @@ class BricksArguments(ValidatedConfig):
     bricks_rank: int = field(default=96, metadata={"help": "Bottleneck rank of each BRICKS adapter."})
     bricks_scale_mode: str = field(
         default="l2_learned",
-        metadata={"help": "Amplitude mode: 'unit', 'rms_bounded', 'l2_bounded', 'l2_learned', or 'linear_unbounded'."},
+        metadata={
+            "help": "Amplitude mode: 'unit', 'rms_bounded', 'l2_bounded', 'l2_learned', 'linear_unbounded', or 'linear_scaled'."
+        },
     )
     bricks_scale_alpha: float = field(
         default=0.12,
@@ -375,7 +377,14 @@ class BricksArguments(ValidatedConfig):
             raise ValueError(f"{owner}: bricks_rank must be positive, got {self.bricks_rank}")
         if not self.bricks_layers or len(set(self.bricks_layers)) != len(self.bricks_layers):
             raise ValueError(f"{owner}: bricks_layers must be a non-empty list of distinct layer indices")
-        if self.bricks_scale_mode not in ("unit", "rms_bounded", "l2_bounded", "l2_learned", "linear_unbounded"):
+        if self.bricks_scale_mode not in (
+            "unit",
+            "rms_bounded",
+            "l2_bounded",
+            "l2_learned",
+            "linear_unbounded",
+            "linear_scaled",
+        ):
             raise ValueError(f"{owner}: unsupported bricks_scale_mode={self.bricks_scale_mode!r}")
         require_finite(owner, bricks_scale_alpha=self.bricks_scale_alpha, bricks_kl_beta=self.bricks_kl_beta)
         if not (0.0 < self.bricks_scale_alpha <= 2.0):

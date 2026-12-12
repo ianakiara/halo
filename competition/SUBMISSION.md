@@ -16,7 +16,7 @@ Full LoRA fine-tuning of this 30B hybrid Mamba/MoE/Attention model on SQLite que
 
 Headline: strict SQLite repair + read-only safety pass rate on the untouched `sealed_tier2_fresh` exam (160 items x 3 seeds), higher is better: bare **33.96%**, Bounded ReFT **45.20%**. Conditions: 1x RTX PRO 6000 Blackwell, venv `cf403fe0`, 3 sampling seeds, temperature 0.2, top_p 0.95, batch_size 40, `enable_thinking=False` for every arm, 0 White Circle calls in evaluation; one adapter (`7a5b2688...`) locked on dev, each sealed exam scored once. Points (baseline -> Bounded ReFT):
 
-- `sealed_tier2_fresh`: strict and lenient 33.96% -> 45.20%; unseen bug families (80x3) 16.67% -> 29.58%; safety violations 0 -> 0 of 480
+- `sealed_tier2_fresh`: strict and lenient 33.96% -> 45.20%; Tier-2 held-out-family stratum (80x3) 16.67% -> 29.58%; safety violations 0 -> 0 of 480
 - `sealed_realdb_hard` (200x3, real Spider/BIRD DBs): strict 57.50% -> 62.16%; lenient 57.50% -> 62.66%; safety violations 1 -> 0 of 600
 - dev strict (200x3): Spider 77.34% -> 87.50%; BIRD 50.84% -> 52.50% (n.s.)
 - dev `v2_dev` (spent v2 sealed split, 240x5): 46.92% -> 51.41%; `held_out_only` (120x5) 31.00% -> 39.00%
@@ -52,15 +52,15 @@ HF_DATASET_REPO="$DATASET_REPO" bash scripts/ft_nemotron_bounded_reft/reproduce.
 - `https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` (rev `a9904d24bcc1d289a1950fa9d2b978c47cf903b9`, OpenMDW-1.1)
 - Spider (`https://yale-lily.github.io/spider`, CC BY-SA 4.0) and BIRD (`https://bird-bench.github.io/`, CC BY-SA 4.0)
 - `https://huggingface.co/datasets/cais/mmlu` (MIT) and `https://huggingface.co/datasets/deepmind/aqua_rat` (Apache-2.0), eval-only general retention pack
-- Literature: [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md).
+- ReFT / DiReFT (`https://arxiv.org/abs/2404.03592`) and Activated LoRA / aLoRA (`https://arxiv.org/abs/2504.12397`); further literature: [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md).
 
 ## Limits
 
-- `sealed_realdb_hard` and BIRD dev gains are not statistically significant; general retention is shown only on the 500-item MMLU + AQuA-RAT pack.
+- `sealed_realdb_hard` (clean queries flat 61.15% -> 61.15%, lift from injection defense) and BIRD dev gains are not statistically significant; `sealed_tier2_fresh` gains concentrate in Report C (+28.57 pp; Reports B and E at 0.00 pp); general retention is shown only on the 500-item MMLU + AQuA-RAT pack.
 - Decode-only adaptation cannot change first-token errors and has a slower generation wall time; its norm bounds are per layer, not global logit bounds.
-- Both Tier-2 splits come from the procedural `tier2_corpus.py` generator; `sealed_realdb_hard` shares the Spider-dev and BIRD-dev databases with the dev splits.
+- Both Tier-2 splits come from the procedural `tier2_corpus.py` generator (and real-DB analytical training includes CTE/window/NULL/correlated patterns); `sealed_realdb_hard` shares the Spider-dev and BIRD-dev databases with the dev splits. The `linear_unbounded` DiReFT control runs raw `h + BAh` at the same LR (~33x larger initial effective step size); a `linear_scaled` control recipe is included.
 - All SQLite benchmarks ran with `enable_thinking=False` for every arm including bare; thinking-mode SQLite evaluation was not measured.
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)

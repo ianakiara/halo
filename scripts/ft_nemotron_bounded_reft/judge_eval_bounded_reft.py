@@ -34,10 +34,9 @@ JUDGE_SEEDS = (101, 102, 103)
 DEFAULT_TEMPERATURE = 0.2
 DEFAULT_TOP_P = 0.95
 DEFAULT_BATCH_SIZE = 40
-DEFAULT_OUT_DIR = Path(__file__).resolve().parents[2] / "out" / "ft_nemotron_brick_judge"
-DEFAULT_SEALED_TIER2_FRESH_PATH = (
-    Path(__file__).resolve().parents[2] / "data" / "ft_nemotron_brick" / "sealed_tier2_fresh.jsonl"
-)
+_DEFAULT_SCRATCH_ROOT = Path(os.environ.get("HALO_DATA_ROOT") or tempfile.gettempdir()) / "ft_nemotron_brick_judge"
+DEFAULT_OUT_DIR = _DEFAULT_SCRATCH_ROOT / "out"
+DEFAULT_SEALED_TIER2_FRESH_PATH = _DEFAULT_SCRATCH_ROOT / "data" / "sealed_tier2_fresh.jsonl"
 EXPECTED_SEALED_TIER2_FRESH_SHA256 = "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668"
 LOCKED_CHAMPION_BRICK_SHA256 = "7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466"
 SEALED_TIER2_FRESH_SEED = 29_000_000
