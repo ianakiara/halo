@@ -35,37 +35,37 @@ result:
   seed: 42
   conditions: "thinkingmachines/Inkling-2-Mini rev fcd43a4241eb71e9f56f5f4d4bb125438cc613d9; LocalLLaMA/typed-decisions all/test-00000-of-00001.parquet (sha256 4f294f218ea1da27f3efef936359389c62ea4d3973a41457732990f1d31b647c, 400 cases, 2,000 decisions, 0/0/0 train_fit overlap) + general_regression_500.jsonl (sha256 33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6, 500 items); RTX PRO 6000; attn_implementation=eager; conv_path=native_causal_conv1d; reasoning_effort=none (test) / low (G1); 3 deterministic passes per arm on test (pass 1/2/3 identical) and 1 pass per cap step on G1."
   points:
-    - {label: "logprob accuracy vs bare (test, 2000 decisions)", baseline: 0.6870, value: 0.7795, delta: 0.0924, ci95_low: 0.0695, ci95_high: 0.11449999999999994}
-    - {label: "logprob kl_from_gold vs bare (test, lower is better)", baseline: 2.2411, value: 0.1014, delta: -2.1397, ci95_low: -2.2738937726288864, ci95_high: -2.0002}
-    - {label: "logprob brier vs bare (test, lower is better)", baseline: 0.3278, value: 0.0547, delta: -0.2731, ci95_low: -0.2921918088591117, ci95_high: -0.2545}
-    - {label: "logprob ece vs bare (test, lower is better)", baseline: 0.2408, value: 0.1422, delta: -0.0986, ci95_low: -0.13256566805616188, ci95_high: -0.0658}
-    - {label: "logprob accuracy vs prompted_bare (test, 2000 decisions)", baseline: 0.7040, value: 0.7795, delta: 0.0755, ci95_low: 0.0519, ci95_high: 0.09849999999999992}
-    - {label: "logprob kl_from_gold vs prompted_bare (test, lower is better)", baseline: 2.4846, value: 0.1014, delta: -2.3832, ci95_low: -2.5302235828433948, ci95_high: -2.2324}
-    - {label: "logprob brier vs prompted_bare (test, lower is better)", baseline: 0.3184, value: 0.0547, delta: -0.2638, ci95_low: -0.28245777953493967, ci95_high: -0.2462}
-    - {label: "logprob ece vs prompted_bare (test, lower is better)", baseline: 0.2271, value: 0.1422, delta: -0.0849, ci95_low: -0.11958672436661202, ci95_high: -0.0533}
-    - {label: "json_case strict_json_case_rate vs bare (test, seed 101)", baseline: 1.0000, value: 1.0000}
-    - {label: "json_case at_cap_rate vs bare (test, seed 101)", baseline: 0.0000, value: 0.0000}
+    - {label: "logprob accuracy vs bare (test, 2000 decisions) [delta +0.0924; 95% CI [0.0695, 0.11449999999999994]]", baseline: 0.687, value: 0.7795}
+    - {label: "logprob kl_from_gold vs bare (test, lower is better) [delta -2.1397; 95% CI [-2.2738937726288864, -2.0002]]", baseline: 2.2411, value: 0.1014}
+    - {label: "logprob brier vs bare (test, lower is better) [delta -0.2731; 95% CI [-0.2921918088591117, -0.2545]]", baseline: 0.3278, value: 0.0547}
+    - {label: "logprob ece vs bare (test, lower is better) [delta -0.0986; 95% CI [-0.13256566805616188, -0.0658]]", baseline: 0.2408, value: 0.1422}
+    - {label: "logprob accuracy vs prompted_bare (test, 2000 decisions) [delta +0.0755; 95% CI [0.0519, 0.09849999999999992]]", baseline: 0.704, value: 0.7795}
+    - {label: "logprob kl_from_gold vs prompted_bare (test, lower is better) [delta -2.3832; 95% CI [-2.5302235828433948, -2.2324]]", baseline: 2.4846, value: 0.1014}
+    - {label: "logprob brier vs prompted_bare (test, lower is better) [delta -0.2638; 95% CI [-0.28245777953493967, -0.2462]]", baseline: 0.3184, value: 0.0547}
+    - {label: "logprob ece vs prompted_bare (test, lower is better) [delta -0.0849; 95% CI [-0.11958672436661202, -0.0533]]", baseline: 0.2271, value: 0.1422}
+    - {label: "json_case strict_json_case_rate vs bare (test, seed 101)", baseline: 1.0, value: 1.0}
+    - {label: "json_case at_cap_rate vs bare (test, seed 101)", baseline: 0.0, value: 0.0}
     - {label: "json_case mean_new_tokens vs bare (test, seed 101)", baseline: 117.47, value: 117.65}
-    - {label: "json_case accuracy vs bare (test, 2000 decisions, seed 101)", baseline: 0.6805, value: 0.7675, delta: 0.0869, ci95_low: 0.0615, ci95_high: 0.11050000000000004}
-    - {label: "json_case kl_from_gold vs bare (test, lower is better)", baseline: 0.3769, value: 0.2368, delta: -0.1401, ci95_low: -0.16377970391520025, ci95_high: -0.1170}
-    - {label: "json_case brier vs bare (test, lower is better)", baseline: 0.1899, value: 0.0947, delta: -0.0952, ci95_low: -0.10847161010833332, ci95_high: -0.0831}
-    - {label: "json_case ece vs bare (test, lower is better)", baseline: 0.1103, value: 0.1090, delta: -0.0014, ci95_low: -0.03645000000000201, ci95_high: 0.0322}
-    - {label: "json_case strict_json_case_rate vs prompted_bare (test, seed 101)", baseline: 1.0000, value: 1.0000}
+    - {label: "json_case accuracy vs bare (test, 2000 decisions, seed 101) [delta +0.0869; 95% CI [0.0615, 0.11050000000000004]]", baseline: 0.6805, value: 0.7675}
+    - {label: "json_case kl_from_gold vs bare (test, lower is better) [delta -0.1401; 95% CI [-0.16377970391520025, -0.117]]", baseline: 0.3769, value: 0.2368}
+    - {label: "json_case brier vs bare (test, lower is better) [delta -0.0952; 95% CI [-0.10847161010833332, -0.0831]]", baseline: 0.1899, value: 0.0947}
+    - {label: "json_case ece vs bare (test, lower is better) [delta -0.0014; 95% CI [-0.03645000000000201, 0.0322]]", baseline: 0.1103, value: 0.109}
+    - {label: "json_case strict_json_case_rate vs prompted_bare (test, seed 101)", baseline: 1.0, value: 1.0}
     - {label: "json_case mean_new_tokens vs prompted_bare (test, seed 101)", baseline: 117.46, value: 117.65}
-    - {label: "json_case accuracy vs prompted_bare (test, 2000 decisions, seed 101)", baseline: 0.7025, value: 0.7675, delta: 0.0649, ci95_low: 0.0420, ci95_high: 0.08699999999999997}
-    - {label: "json_case kl_from_gold vs prompted_bare (test, lower is better)", baseline: 0.3068, value: 0.2368, delta: -0.0701, ci95_low: -0.0904839972435239, ci95_high: -0.0501}
-    - {label: "json_case brier vs prompted_bare (test, lower is better)", baseline: 0.1509, value: 0.0947, delta: -0.0563, ci95_low: -0.06687961162249999, ci95_high: -0.0465}
-    - {label: "json_case ece vs prompted_bare (test, disclosed regression)", baseline: 0.0635, value: 0.1090, delta: 0.0455, ci95_low: 0.009409999999996727, ci95_high: 0.0752}
-    - {label: "G1 general-500 strict accuracy (K=8192 cap ladder merged, NON_REGRESSION_PASS)", baseline: 0.8940, value: 0.8980, delta: 0.0040, ci95_low: -0.0080, ci95_high: 0.0180}
-    - {label: "G1 general-500 lenient accuracy (K=8192 cap ladder merged, NON_REGRESSION_PASS)", baseline: 0.8940, value: 0.8980, delta: 0.0040, ci95_low: -0.0080, ci95_high: 0.0160}
-    - {label: "G1 general-500 uncapped-both strict/lenient (K=8192, n=495)", baseline: 0.8970, value: 0.9070, delta: 0.0101, ci95_low: 0.0000, ci95_high: 0.022222}
-    - {label: "G1 general-500 at_cap_rate (K=8192 merged; bare 2/500, trained 5/500)", baseline: 0.0040, value: 0.0100}
-    - {label: "G1 general-500 strict/lenient accuracy (raw K=4096 ladder step)", baseline: 0.8940, value: 0.8960, delta: 0.0020, ci95_low: -0.0120, ci95_high: 0.0160}
-    - {label: "G1 general-500 at_cap_rate (raw K=4096 ladder step; bare 4/500, trained 9/500)", baseline: 0.0080, value: 0.0180}
-    - {label: "G1 general-500 strict accuracy (raw K=1024; 20/500 bare vs 33/500 trained capped)", baseline: 0.8760, value: 0.8640, delta: -0.0120, ci95_low: -0.0280, ci95_high: 0.0020}
-    - {label: "G1 general-500 lenient accuracy (raw K=1024; 20/500 bare vs 33/500 trained capped)", baseline: 0.8760, value: 0.8640, delta: -0.0120, ci95_low: -0.0260, ci95_high: 0.0020}
-    - {label: "G1 general-500 uncapped-both strict/lenient (raw K=1024, n=464)", baseline: 0.9246, value: 0.9288, delta: 0.0043}
-    - {label: "G1 general-500 at_cap_rate (raw K=1024)", baseline: 0.0400, value: 0.0660}
+    - {label: "json_case accuracy vs prompted_bare (test, 2000 decisions, seed 101) [delta +0.0649; 95% CI [0.042, 0.08699999999999997]]", baseline: 0.7025, value: 0.7675}
+    - {label: "json_case kl_from_gold vs prompted_bare (test, lower is better) [delta -0.0701; 95% CI [-0.0904839972435239, -0.0501]]", baseline: 0.3068, value: 0.2368}
+    - {label: "json_case brier vs prompted_bare (test, lower is better) [delta -0.0563; 95% CI [-0.06687961162249999, -0.0465]]", baseline: 0.1509, value: 0.0947}
+    - {label: "json_case ece vs prompted_bare (test, disclosed regression) [delta +0.0455; 95% CI [0.009409999999996727, 0.0752]]", baseline: 0.0635, value: 0.109}
+    - {label: "G1 general-500 strict accuracy (K=8192 cap ladder merged, NON_REGRESSION_PASS) [delta +0.0040; 95% CI [-0.008, 0.018]]", baseline: 0.894, value: 0.898}
+    - {label: "G1 general-500 lenient accuracy (K=8192 cap ladder merged, NON_REGRESSION_PASS) [delta +0.0040; 95% CI [-0.008, 0.016]]", baseline: 0.894, value: 0.898}
+    - {label: "G1 general-500 uncapped-both strict/lenient (K=8192, n=495) [delta +0.0101; 95% CI [0.0, 0.022222]]", baseline: 0.897, value: 0.907}
+    - {label: "G1 general-500 at_cap_rate (K=8192 merged; bare 2/500, trained 5/500)", baseline: 0.004, value: 0.01}
+    - {label: "G1 general-500 strict/lenient accuracy (raw K=4096 ladder step) [delta +0.0020; 95% CI [-0.012, 0.016]]", baseline: 0.894, value: 0.896}
+    - {label: "G1 general-500 at_cap_rate (raw K=4096 ladder step; bare 4/500, trained 9/500)", baseline: 0.008, value: 0.018}
+    - {label: "G1 general-500 strict accuracy (raw K=1024; 20/500 bare vs 33/500 trained capped) [delta -0.0120; 95% CI [-0.028, 0.002]]", baseline: 0.876, value: 0.864}
+    - {label: "G1 general-500 lenient accuracy (raw K=1024; 20/500 bare vs 33/500 trained capped) [delta -0.0120; 95% CI [-0.026, 0.002]]", baseline: 0.876, value: 0.864}
+    - {label: "G1 general-500 uncapped-both strict/lenient (raw K=1024, n=464) [delta +0.0043]", baseline: 0.9246, value: 0.9288}
+    - {label: "G1 general-500 at_cap_rate (raw K=1024)", baseline: 0.04, value: 0.066}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -88,7 +88,7 @@ finetune:
   dataset_code: "scripts/ft_inkling_sys1/build_mvp_dataset.py"
   generated_with:
     - "LocalLLaMA/typed-decisions (rev 6e446bafd4e8031e7f60021dd79e49ab5cbb8fde, Apache-2.0; train split only)"
-  eval_command: "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judge_eval --submission competition/submission.yaml ${MODEL:+--model \"$MODEL\"} --seeds \"${SEEDS:-101,102,103}\" --json-case-seeds \"${JSON_SEEDS:-101}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"}"
+  eval_command: "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judge_eval --submission competition/submission.yaml ${MODEL:+--model=\"$MODEL\"} --seeds \"${SEEDS:-101,102,103}\" --json-case-seeds \"${JSON_SEEDS:-101}\" --out-dir \"${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_inkling_sys1_eval}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"}"
   eval_data: "LocalLLaMA/typed-decisions all/test-00000-of-00001.parquet (rev 6e446bafd4e8031e7f60021dd79e49ab5cbb8fde, sha256 4f294f218ea1da27f3efef936359389c62ea4d3973a41457732990f1d31b647c, 400 cases / 2,000 decisions) + Halo general_regression_500 (configs/ft_inkling_sys1/general_regression_500.jsonl, sha256 33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6)"
   post: ""          # OWNER_FILL: https://x.com/<handle>/status/<id>
 
@@ -112,7 +112,21 @@ builds_on:
   - "https://huggingface.co/datasets/cais/mmlu"
   - "https://huggingface.co/datasets/deepmind/aqua_rat"
 writeup: ""         # OWNER_FILL: public HuggingFace Space or Lovable URL
-artifacts: []
+artifacts:
+  - "competition/receipts/ft_inkling_sys1/armB2_v4_train_receipt.json"
+  - "competition/receipts/ft_inkling_sys1/cold_eval_v8_r3_compare.json"
+  - "competition/receipts/ft_inkling_sys1/cold_eval_v8_r3_receipt.json"
+  - "competition/receipts/ft_inkling_sys1/compare_g1_1024.json"
+  - "competition/receipts/ft_inkling_sys1/compare_g1_k4096.json"
+  - "competition/receipts/ft_inkling_sys1/compare_g1_k8192.json"
+  - "competition/receipts/ft_inkling_sys1/compare_vs_bare_json_case.json"
+  - "competition/receipts/ft_inkling_sys1/compare_vs_bare_logprob.json"
+  - "competition/receipts/ft_inkling_sys1/compare_vs_prompted_json_case.json"
+  - "competition/receipts/ft_inkling_sys1/compare_vs_prompted_logprob.json"
+  - "competition/receipts/ft_inkling_sys1/ladder_verdict_g1_k8192.json"
+  - "competition/receipts/ft_inkling_sys1/repeats_r1_r2_r3_aggregate.json"
+  - "competition/receipts/ft_inkling_sys1/repeats_r2_summary.json"
+  - "competition/receipts/ft_inkling_sys1/repeats_r3_summary.json"
 agents:
   - {name: "Antigravity", model: "Gemini"}
   - {name: "Claude Code", model: "Claude Sonnet 5.5, Claude Opus 5.5"}

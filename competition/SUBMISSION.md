@@ -5,8 +5,8 @@
 - Track: `ft-inkling`
 - Model: `thinkingmachines/Inkling-2-Mini` (rev `fcd43a4241eb71e9f56f5f4d4bb125438cc613d9`)
 - Best-use tracks: none
-- Team lead: <!-- @github-handle (OWNER_FILL) -->
-- Branch of the public fork that holds the final code: <!-- OWNER_FILL: branch name --> (from `whitecircle/halo` base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, zero edits to `halo/`)
+- Team lead: @ianakiara
+- Branch of the public fork that holds the final code: `ft/inkling-sys1` (from `whitecircle/halo` base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, zero edits to `halo/`)
 
 ## What changed and why
 
@@ -42,7 +42,7 @@ if [ -f scripts/ft_inkling_sys1/reproduce.sh ]; then bash scripts/ft_inkling_sys
 Evaluation (`finetune.eval_command`; omit `MODEL` and add `--run-g1` to evaluate a local adapter + G1):
 
 ```bash
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judge_eval --submission competition/submission.yaml ${MODEL:+--model "$MODEL"} --seeds "${SEEDS:-101,102,103}" --json-case-seeds "${JSON_SEEDS:-101}" ${ADAPTER_REVISION:+--adapter-revision="$ADAPTER_REVISION"}
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judge_eval --submission competition/submission.yaml ${MODEL:+--model="$MODEL"} --seeds "${SEEDS:-101,102,103}" --json-case-seeds "${JSON_SEEDS:-101}" --out-dir "${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_inkling_sys1_eval}" ${ADAPTER_REVISION:+--adapter-revision="$ADAPTER_REVISION"}
 ```
 
 ## What it builds on
@@ -62,4 +62,4 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judg
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD (OWNER_FILL) -->
+- Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)

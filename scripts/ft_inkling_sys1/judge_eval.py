@@ -433,7 +433,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--batch-size", type=int, default=16)
     ap.add_argument("--max-new-tokens", type=int, default=384)
     ap.add_argument("--submission", type=Path, default=DEFAULT_SUBMISSION)
-    ap.add_argument("--out-dir", type=Path, default=Path("judge_eval_out"))
+    ap.add_argument("--out-dir", type=Path, default=Path(tempfile.gettempdir()) / "ft_inkling_sys1_eval")
     ap.add_argument("--out-receipt", type=Path, default=None, help="receipt path when --model and 1 mode are given")
     ap.add_argument("--dry-run", choices=evaluator.DRY_RUN_MODES, default=None)
     return ap
