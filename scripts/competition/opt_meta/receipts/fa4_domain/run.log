@@ -1,0 +1,291 @@
+[p40b5c] env {"torch": "2.11.0+cu130", "transformers": "5.24.1", "flash_attn_4": "4.0.0b37", "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition", "capability": [12, 0]}
+[INFO|hub.py:454] 2026-12-12 16:49:28,164 >> Offline mode: forcing local_files_only=True
+[INFO|configuration_utils.py:1037] 2026-12-12 16:49:28,173 >> loading configuration file config.json from cache at /workspace/hf_cache/hub/models--meta-models--Muse-Glimmer-30B/snapshots/1297fd7dfeac4598948a5d15886968435c81c2b7/config.json
+[INFO|configuration_utils.py:1109] 2026-12-12 16:49:28,178 >> Model config MuseGlimmerConfig {
+  "architectures": [
+    "MuseGlimmerForConditionalGeneration"
+  ],
+  "dtype": "bfloat16",
+  "image_token_id": 200092,
+  "model_type": "muse_glimmer",
+  "out_hidden_size": 6144,
+  "projector_hidden_act": "gelu",
+  "projector_hidden_size": 4096,
+  "text_config": {
+    "attention_bias": false,
+    "attention_dropout": 0.0,
+    "bos_token_id": 200000,
+    "eos_token_id": 200001,
+    "final_logit_softcapping": 20.0,
+    "head_dim": 128,
+    "hidden_activation": "silu",
+    "hidden_size": 6656,
+    "initializer_range": 0.02,
+    "intermediate_size": 19968,
+    "layer_rope_theta": [
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0,
+      500000.0,
+      500000.0,
+      500000.0,
+      0
+    ],
+    "layer_types": [
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "sliding_attention",
+      "full_attention"
+    ],
+    "max_position_embeddings": 131072,
+    "model_type": "muse_glimmer_text",
+    "num_attention_heads": 32,
+    "num_hidden_layers": 52,
+    "num_key_value_heads": 2,
+    "output_multiplier": 0.19611613513818404,
+    "pad_token_id": null,
+    "post_norm_eps": 1e-08,
+    "qk_scale_factor": 3.87,
+    "rms_norm_eps": 1e-05,
+    "rope_parameters": {
+      "rope_theta": 500000.0,
+      "rope_type": "default"
+    },
+    "sliding_window": 2048,
+    "tie_word_embeddings": false,
+    "use_cache": true,
+    "vocab_size": 202048
+  },
+  "transformers_version": "5.24.1",
+  "video_token_id": 200091,
+  "vision_config": {
+    "hidden_act": "gelu",
+    "hidden_size": 1536,
+    "intermediate_size": 8960,
+    "layer_norm_eps": 1e-05,
+    "layer_types": [
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "window_attention",
+      "window_attention",
+      "full_attention",
+      "window_attention",
+      "full_attention"
+    ],
+    "max_position_embeddings": 1024,
+    "merge_size": 2,
+    "model_type": "muse_glimmer_vision",
+    "num_attention_heads": 16,
+    "num_hidden_layers": 50,
+    "patch_size": 14,
+    "patch_temporal": 2,
+    "pos_emb_height": 32,
+    "pos_emb_width": 32,
+    "rope_parameters": {
+      "rope_theta": 10000.0,
+      "rope_type": "axial"
+    }
+  }
+}
+
+/workspace/ql_env_cf403fe0/venv/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/base_dsl/dsl.py:2309: UserWarning: Argument aux_data (position 17) cannot be converted to a JitArgument for function 'cutlass___call___flash_attncuteflash_fwd_sm120FlashAttentionForwardSm120_object_at__Tensorgmemoi64i641_Tensorgmemoi64i641_Tensorgmemoi64i641_Tensorgmemoi64i641_Tensorgmem_o_i641_00'. Its type `<class 'flash_attn.cute.utils.AuxData'>` is not supported. If the value is known at compile time, annotate it: `aux_data: Constexpr`. Otherwise, implement the `JitArgument` or `DynamicExpression` protocol for type `<class 'flash_attn.cute.utils.AuxData'>`, or register a custom argument adapter.
+  exe_args, func_types, adapted_args = self.generate_mlir_function_types(
+/workspace/ql_env_cf403fe0/venv/lib/python3.12/site-packages/torch/autograd/graph.py:869: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:335.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/workspace/ql_env_cf403fe0/venv/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/base_dsl/dsl.py:2309: UserWarning: Argument aux_data (position 21) cannot be converted to a JitArgument for function 'cutlass___call___flash_attncuteflash_bwd_sm120FlashAttentionBackwardSm120_object_at__Tensorgmemoi64i641_Tensorgmemoi64i641_Tensorgmemoi64i641_Tensorgmemoi64i641_Tensorgmemoi641_Ten'. Its type `<class 'flash_attn.cute.utils.AuxData'>` is not supported. If the value is known at compile time, annotate it: `aux_data: Constexpr`. Otherwise, implement the `JitArgument` or `DynamicExpression` protocol for type `<class 'flash_attn.cute.utils.AuxData'>`, or register a custom argument adapter.
+  exe_args, func_types, adapted_args = self.generate_mlir_function_types(
+/workspace/ql_env_cf403fe0/venv/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/base_dsl/dsl.py:2309: UserWarning: Argument aux_data (position 17) cannot be converted to a JitArgument for function 'cutlass___call___flash_attncuteflash_fwd_sm120FlashAttentionForwardSm120_object_at__Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgm'. Its type `<class 'flash_attn.cute.utils.AuxData'>` is not supported. If the value is known at compile time, annotate it: `aux_data: Constexpr`. Otherwise, implement the `JitArgument` or `DynamicExpression` protocol for type `<class 'flash_attn.cute.utils.AuxData'>`, or register a custom argument adapter.
+  exe_args, func_types, adapted_args = self.generate_mlir_function_types(
+/workspace/ql_env_cf403fe0/venv/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/base_dsl/dsl.py:2309: UserWarning: Argument aux_data (position 21) cannot be converted to a JitArgument for function 'cutlass___call___flash_attncuteflash_bwd_sm120FlashAttentionBackwardSm120_object_at__Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorgmemoi64i64i641_Tensorg'. Its type `<class 'flash_attn.cute.utils.AuxData'>` is not supported. If the value is known at compile time, annotate it: `aux_data: Constexpr`. Otherwise, implement the `JitArgument` or `DynamicExpression` protocol for type `<class 'flash_attn.cute.utils.AuxData'>`, or register a custom argument adapter.
+  exe_args, func_types, adapted_args = self.generate_mlir_function_types(
+[p40b5c] domain v0 1seg_aligned_1024  flash_attn_varlen_func   fa4_varlen=FAIL(1.09) dense_per_segment=FAIL(1.09) sdpa_per_segment=FAIL(1.09)
+[p40b5c] domain v0 1seg_odd_1000      flash_attn_varlen_func   fa4_varlen=FAIL(1.15) dense_per_segment=FAIL(1.15) sdpa_per_segment=FAIL(1.15)
+[p40b5c] domain v0 1seg_odd_1031      flash_attn_varlen_func   fa4_varlen=FAIL(1.23) dense_per_segment=FAIL(1.23) sdpa_per_segment=FAIL(1.23)
+[p40b5c] domain v0 1seg_odd_4097      flash_attn_varlen_func   fa4_varlen=ok(0.79) dense_per_segment=ok(0.79) sdpa_per_segment=ok(0.81)
+[p40b5c] domain v0 2seg_aligned_512   flash_attn_varlen_func   fa4_varlen=ok(0.69) dense_per_segment=ok(0.69) sdpa_per_segment=ok(0.69)
+[p40b5c] domain v0 2seg_aligned_2048  flash_attn_varlen_func   fa4_varlen=ok(0.71) dense_per_segment=ok(0.71) sdpa_per_segment=ok(0.71)
+[p40b5c] domain v0 2seg_odd           flash_attn_varlen_func   fa4_varlen=FAIL(68.89) dense_per_segment=ok(0.78) sdpa_per_segment=ok(0.77)
+[p40b5c] domain v0 3seg_ragged_1024   flash_attn_varlen_func   fa4_varlen=FAIL(73.92) dense_per_segment=ok(0.67) sdpa_per_segment=ok(0.94)
+[p40b5c] domain v0 8seg_aligned       flash_attn_varlen_func   fa4_varlen=ok(0.70) dense_per_segment=ok(0.70) sdpa_per_segment=ok(0.70)
+[p40b5c] domain v0 8seg_odd           flash_attn_varlen_func   fa4_varlen=FAIL(70.78) dense_per_segment=ok(0.78) sdpa_per_segment=ok(0.78)
+[p40b5c] domain v0 2seg_len1_first    flash_attn_varlen_func   fa4_varlen=FAIL(73.12) dense_per_segment=FAIL(1.25) sdpa_per_segment=FAIL(1.25)
+[p40b5c] domain v1 1seg_aligned_1024  flash_attn_varlen_func   fa4_varlen=ok(0.93) dense_per_segment=ok(0.93) sdpa_per_segment=ok(0.93)
+[p40b5c] domain v1 1seg_odd_1000      flash_attn_varlen_func   fa4_varlen=ok(0.77) dense_per_segment=ok(0.77) sdpa_per_segment=ok(0.77)
+[p40b5c] domain v1 1seg_odd_1031      flash_attn_varlen_func   fa4_varlen=FAIL(1.18) dense_per_segment=FAIL(1.18) sdpa_per_segment=FAIL(1.18)
+[p40b5c] domain v1 1seg_odd_4097      flash_attn_varlen_func   fa4_varlen=ok(0.72) dense_per_segment=ok(0.72) sdpa_per_segment=ok(0.72)
+[p40b5c] domain v1 2seg_aligned_512   flash_attn_varlen_func   fa4_varlen=ok(0.59) dense_per_segment=ok(0.59) sdpa_per_segment=ok(0.59)
+[p40b5c] domain v1 2seg_aligned_2048  flash_attn_varlen_func   fa4_varlen=FAIL(1.26) dense_per_segment=FAIL(1.26) sdpa_per_segment=FAIL(1.26)
+[p40b5c] domain v1 2seg_odd           flash_attn_varlen_func   fa4_varlen=FAIL(61.32) dense_per_segment=ok(0.58) sdpa_per_segment=ok(0.58)
+[p40b5c] domain v1 3seg_ragged_1024   flash_attn_varlen_func   fa4_varlen=FAIL(70.26) dense_per_segment=ok(0.53) sdpa_per_segment=ok(0.53)
+[p40b5c] domain v1 8seg_aligned       flash_attn_varlen_func   fa4_varlen=ok(0.64) dense_per_segment=ok(0.64) sdpa_per_segment=ok(0.64)
+[p40b5c] domain v1 8seg_odd           flash_attn_varlen_func   fa4_varlen=FAIL(55.50) dense_per_segment=ok(0.62) sdpa_per_segment=ok(0.62)
+[p40b5c] domain v1 2seg_len1_first    flash_attn_varlen_func   fa4_varlen=FAIL(91.68) dense_per_segment=FAIL(1.15) sdpa_per_segment=FAIL(1.15)
+[p40b5c] seed v1 2048x1 varlen    seed 5001 kernel_ok=True (0.937) path_ok=True (0.514)
+[p40b5c] seed v1 2048x1 varlen    seed 5002 kernel_ok=True (0.800) path_ok=True (0.500)
+[p40b5c] seed v1 2048x1 varlen    seed 5003 kernel_ok=True (0.690) path_ok=True (0.500)
+[p40b5c] seed v1 2048x1 varlen    seed 5004 kernel_ok=True (0.637) path_ok=True (0.483)
+[p40b5c] seed v1 2048x1 varlen    seed 5005 kernel_ok=True (0.614) path_ok=True (0.500)
+[p40b5c] seed v1 4096x1 varlen    seed 5001 kernel_ok=True (0.722) path_ok=True (0.500)
+[p40b5c] seed v1 4096x1 varlen    seed 5002 kernel_ok=True (0.607) path_ok=True (0.500)
+[p40b5c] seed v1 4096x1 varlen    seed 5003 kernel_ok=True (0.554) path_ok=True (0.562)
+[p40b5c] seed v1 4096x1 varlen    seed 5004 kernel_ok=True (0.720) path_ok=True (0.500)
+[p40b5c] seed v1 4096x1 varlen    seed 5005 kernel_ok=True (0.688) path_ok=True (0.530)
+[p40b5c] seed v1 2048x5 dense     seed 5001 kernel_ok=True (0.693) path_ok=True (0.500)
+[p40b5c] seed v1 2048x5 dense     seed 5002 kernel_ok=True (0.820) path_ok=True (0.502)
+[p40b5c] seed v1 2048x5 dense     seed 5003 kernel_ok=True (0.647) path_ok=True (0.500)
+[p40b5c] seed v1 2048x5 dense     seed 5004 kernel_ok=True (0.813) path_ok=True (0.500)
+[p40b5c] seed v1 2048x5 dense     seed 5005 kernel_ok=True (0.775) path_ok=True (0.518)
+[p40b5c] seed v1 2048x5 dense_row seed 5001 kernel_ok=True (0.937) path_ok=True (0.514)
+[p40b5c] seed v1 2048x5 dense_row seed 5002 kernel_ok=True (0.800) path_ok=True (0.500)
+[p40b5c] seed v1 2048x5 dense_row seed 5003 kernel_ok=True (0.690) path_ok=True (0.500)
+[p40b5c] seed v1 2048x5 dense_row seed 5004 kernel_ok=True (0.637) path_ok=True (0.483)
+[p40b5c] seed v1 2048x5 dense_row seed 5005 kernel_ok=True (0.614) path_ok=True (0.500)
+[p40b5c] seed v0 4096x2 dense_row seed 5001 kernel_ok=True (0.722) path_ok=True (0.500)
+[p40b5c] seed v0 4096x2 dense_row seed 5002 kernel_ok=True (0.607) path_ok=True (0.500)
+[p40b5c] seed v0 4096x2 dense_row seed 5003 kernel_ok=True (0.604) path_ok=True (0.550)
+[p40b5c] seed v0 4096x2 dense_row seed 5004 kernel_ok=True (0.720) path_ok=True (0.537)
+[p40b5c] seed v0 4096x2 dense_row seed 5005 kernel_ok=True (0.683) path_ok=True (0.530)
+DOMAIN fa4_varlen fails on 13/22 (variant, layout): v0:1seg_aligned_1024, v0:1seg_odd_1000, v0:1seg_odd_1031, v0:2seg_len1_first, v0:2seg_odd, v0:3seg_ragged_1024, v0:8seg_odd, v1:1seg_odd_1031, v1:2seg_aligned_2048, v1:2seg_len1_first, v1:2seg_odd, v1:3seg_ragged_1024, v1:8seg_odd
+ROUTE dense_per_segment: fails on v0:1seg_aligned_1024, v0:1seg_odd_1000, v0:1seg_odd_1031, v0:2seg_len1_first, v1:1seg_odd_1031, v1:2seg_aligned_2048, v1:2seg_len1_first
+ROUTE sdpa_per_segment: fails on v0:1seg_aligned_1024, v0:1seg_odd_1000, v0:1seg_odd_1031, v0:2seg_len1_first, v1:1seg_odd_1031, v1:2seg_aligned_2048, v1:2seg_len1_first
+SEEDS v1 2048x1 varlen: kernel over bound 0/5 (worst 0.937); path level over 0/5
+SEEDS v1 4096x1 varlen: kernel over bound 0/5 (worst 0.722); path level over 0/5
+SEEDS v1 2048x5 dense: kernel over bound 0/5 (worst 0.820); path level over 0/5
+SEEDS v1 2048x5 dense_row: kernel over bound 0/5 (worst 0.937); path level over 0/5
+SEEDS v0 4096x2 dense_row: kernel over bound 0/5 (worst 0.722); path level over 0/5

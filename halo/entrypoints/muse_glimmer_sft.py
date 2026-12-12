@@ -11,12 +11,14 @@ from transformers.models.muse_glimmer.modeling_muse_glimmer import MuseGlimmerFo
 
 from halo.env import sft_row_split, sft_row_split_target_tokens
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
+from halo.models.attention.backend_setup import warm_fa4_kernels
 from halo.models.attention.tree_plan import TREE_ATTENTION_KEY
 from halo.models.families.muse_glimmer import (
     MuseGlimmerLoss,
     configure_muse_glimmer_lora,
     find_frozen_muse_glimmer,
     muse_glimmer_loss_forward,
+    runs_fa4_varlen_per_segment,
 )
 from halo.models.kernel_warmups import warm_registered_kernels
 from halo.trainers.parallelism.grad_clipping import (
@@ -67,26 +69,15 @@ def _muse_row_split_skip_reason(
         return "DeepSpeed is enabled"
     if trainer.aux_loss_enabled:
         return "router aux_loss is enabled"
-    ga_steps = getattr(trainer.accelerator, "gradient_accumulation_steps", 1)
-    if ga_steps != 1:
-        return f"accelerator gradient accumulation ({ga_steps} steps)"
+    if trainer.accelerator.gradient_accumulation_steps != 1:
+        return f"accelerator gradient accumulation ({trainer.accelerator.gradient_accumulation_steps} steps)"
     if trainer.current_gradient_accumulation_steps != 1 and num_items_in_batch is None:
         return "gradient accumulation without num_items_in_batch"
     ids = inputs.get("input_ids")
-    if not torch.is_tensor(labels) or labels.dtype != torch.long or labels.shape != ids.shape:
-        return "labels missing, non-long, or shape mismatch"
+    if not torch.is_tensor(labels) or labels.shape != ids.shape:
+        return "labels missing or shape mismatch"
     if "cu_seq_lens_q" in inputs or "cu_seq_lens_k" in inputs:
         return "packed varlen cu_seq_lens present"
-    pos = inputs.get("position_ids")
-    if torch.is_tensor(pos) and pos.ndim == 2 and pos.size(1) > 1:
-        pos_arange = getattr(pos, "_halo_is_arange", None)
-        if not (pos_arange is not None and pos_arange[0] == pos._version and pos_arange[1]):
-            pos_row_nr = getattr(pos, "_halo_row_no_restart", None)
-            if pos_row_nr is not None and pos_row_nr[0] == pos._version:
-                if not all(pos_row_nr[1]):
-                    return "packed position_ids restart present"
-            elif bool((pos[:, 1:] <= pos[:, :-1]).any().item()):
-                return "packed position_ids restart present"
     if any(
         inputs.get(k) is not None for k in ("pixel_values", "pixel_values_videos", "image_grid_thw", "video_grid_thw")
     ):
@@ -128,8 +119,11 @@ def _collect_cpu_sideband(inputs: dict) -> dict | None:
             if is_arange or cpu_pos.size(-1) <= 1
             else tuple(bool(x) for x in (~(cpu_pos[:, 1:] <= cpu_pos[:, :-1]).any(dim=1)).tolist())
         )
-        meta["row_no_restart"] = row_no_restart
+        if len(row_no_restart) == 1:
+            row_no_restart *= bsz  # one position row broadcast over the batch
         meta["no_restart"] = True if bsz != 1 else row_no_restart[0]
+        if len(row_no_restart) == bsz:
+            meta["row_no_restart"] = row_no_restart
     cpu_labels = inputs.get("labels")
     if (
         torch.is_tensor(cpu_labels)
@@ -160,6 +154,24 @@ def _stamp_gpu_sideband(prepared: dict, meta: dict | None) -> None:
     labels = prepared.get("labels")
     if "row_valid" in meta and torch.is_tensor(labels):
         labels._halo_row_valid = (labels._version, meta["row_valid"])
+
+
+def _warm_fa4_segment_kernels(trainer) -> None:
+    """A packed single-GPU run on a device whose direct path runs each segment of a multi-segment batch as a dense FA4
+    call (:func:`runs_fa4_varlen_per_segment`) warms FA4's dense and varlen kernels, forward and backward, at load:
+    below world 2 the loader warms no FA4 kernel (``_warm_then_join``), and they would compile at the first step."""
+    args = trainer.args
+    dtype = torch.bfloat16 if args.bf16 else torch.float16 if args.fp16 else None
+    if (
+        trainer.parallelism_config.world_size == args.n_gpu == 1
+        and (args.packing or args.padding_free)
+        and dtype is not None
+        and torch.cuda.is_available()
+        and runs_fa4_varlen_per_segment(torch.cuda.current_device())
+    ):
+        # The trainer has seeded the CUDA generator, which LoRA dropout draws from: the random inputs leave it as is.
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+            warm_fa4_kernels(trainer.model, dtype=dtype)
 
 
 class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
@@ -197,6 +209,7 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
         )
         if self._use_muse_glimmer_loss:
             warm_registered_kernels(self.model)
+        _warm_fa4_segment_kernels(self)
         if self.parallelism_config.world_size == self.args.n_gpu == 1 and self.accelerator.scaler is None:
             self._install_single_gpu_deferred_clip()
         if self._muse_glimmer_recompute is not None and isinstance(self.model, PeftModel):
@@ -281,6 +294,7 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
                 self.is_in_train
                 and self.accelerator.num_processes == 1
                 and self.accelerator.scaler is None
+                and self.accelerator.gradient_accumulation_steps == 1
                 and not self.is_deepspeed_enabled
                 and (
                     self.current_gradient_accumulation_steps == 1
@@ -329,7 +343,7 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
                     )
                     if total_valid > 0 and all(v > 0 for v in row_valid):
                         return self._split_rows_loss(
-                            model, prepared, recompute, total_valid, unit_grad_out, chunk_bsz=chunk_bsz
+                            model, prepared, recompute, total_valid, row_valid, unit_grad_out, chunk_bsz=chunk_bsz
                         )
                     skip_reason = "a row has zero valid labels"
                     _warn_once_row_split_skip(self, skip_reason)
@@ -348,7 +362,15 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
         return (loss, outputs) if return_outputs else loss
 
     def _split_rows_loss(
-        self, model, prepared, recompute, total_valid: int, unit_grad_out: bool, *, chunk_bsz: int = 1
+        self,
+        model,
+        prepared,
+        recompute,
+        total_valid: int,
+        row_valid: tuple[int, ...],
+        unit_grad_out: bool,
+        *,
+        chunk_bsz: int = 1,
     ):
         """Run a multi-row micro-batch in ``chunk_bsz``-row slices, each slice's loss divided by the whole batch's
         valid tokens: every slice but the last is back-propagated here so its graph is freed, and the last slice's
@@ -403,9 +425,8 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
                     model, chunk, return_outputs=True, num_items_in_batch=None
                 )
             if not isinstance(chunk_outputs, MuseGlimmerLoss):
-                # Fallback forward divided by this chunk's own valid token count; re-normalize to total_valid.
-                chunk_valid = int((chunk["labels"][:, 1:] != LABEL_IGNORE_INDEX).sum().item())
-                chunk_loss = chunk_loss * (chunk_valid / total_valid)
+                # The fused head declined the slice (a row restarts its positions): stock CE averaged its own labels.
+                chunk_loss = chunk_loss * (sum(row_valid[start:end]) / total_valid)
             _record_fused_loss_metrics(self, chunk_outputs, chunk["labels"])
             if idx < len(ranges) - 1:
                 self.accelerator.backward(chunk_loss)
