@@ -252,5 +252,36 @@ def test_accelerator_gradient_accumulation_keeps_the_fused_loss_off_the_unit_gra
     assert seen["unit_grad_out"] is unit_grad_out
 
 
+@pytest.mark.parametrize(
+    "packing, padding_free, capability, world_size, bf16, fp16, warmed",
+    [
+        (True, False, (12, 0), 1, True, False, torch.bfloat16),
+        (False, True, (12, 0), 1, False, True, torch.float16),
+        (False, False, (12, 0), 1, True, False, None),
+        (True, False, (12, 1), 1, True, False, None),
+        (True, False, (10, 0), 1, True, False, None),
+        (True, False, (12, 0), 2, True, False, None),
+        (True, False, (12, 0), 1, False, False, None),
+    ],
+    ids=["packed-sm120", "padding-free-fp16", "unpacked", "sm121", "sm100", "two-gpus", "fp32"],
+)
+def test_a_packed_single_gpu_sm120_run_warms_fa4_at_load(
+    monkeypatch, packing, padding_free, capability, world_size, bf16, fp16, warmed
+) -> None:
+    warmups = []
+    monkeypatch.setattr(muse_glimmer_sft, "warm_fa4_kernels", lambda model, *, dtype: warmups.append((model, dtype)))
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "current_device", lambda: 0)
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda device=None: capability)
+    model = object()
+    trainer = SimpleNamespace(
+        model=model,
+        parallelism_config=SimpleNamespace(world_size=world_size),
+        args=SimpleNamespace(n_gpu=world_size, packing=packing, padding_free=padding_free, bf16=bf16, fp16=fp16),
+    )
+    muse_glimmer_sft._warm_fa4_segment_kernels(trainer)
+    assert warmups == ([] if warmed is None else [(model, warmed)])
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))

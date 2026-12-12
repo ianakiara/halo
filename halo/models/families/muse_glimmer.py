@@ -435,7 +435,7 @@ def _uses_fa4_per_segment(cu_seqlens, device) -> bool:
     """Whether a varlen batch runs each segment as its own dense FA4 call: more than one segment on SM120, where FA4's
     varlen backward returns dk and dv tens of times off an fp32 reference when a segment boundary is not a multiple
     of 128 tokens."""
-    return cu_seqlens is not None and cu_seqlens.numel() > 2 and torch.cuda.get_device_capability(device) == (12, 0)
+    return cu_seqlens is not None and cu_seqlens.numel() > 2 and runs_fa4_varlen_per_segment(device)
 
 
 def _run_fa4_per_segment(fa4, q, k, v, cu_q, cu_k, flash_kwargs):
@@ -1579,6 +1579,12 @@ def muse_glimmer_loss_forward(
         yield
     finally:
         del module.forward
+
+
+def runs_fa4_varlen_per_segment(device) -> bool:
+    """Whether the direct path on ``device`` runs a varlen batch of several segments one segment at a time
+    (:func:`_uses_fa4_per_segment`): SM120 only."""
+    return torch.cuda.get_device_capability(device) == (12, 0)
 
 
 def _warm_frozen_muse_glimmer_loss(model):

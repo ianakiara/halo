@@ -557,8 +557,9 @@ def test_direct_fa4_metadata_defers_masks_and_nonzero_position_restarts():
 
 
 def _fake_fa4(calls, call_kwargs):
-    """FA4 on CPU for the direct path: fp32 softmax attention per segment (GQA, bottom-right causal, left window),
-    each call recorded as ``(kind, shape or bounds)`` in ``calls`` and its keyword arguments in ``call_kwargs``."""
+    """FA4 on CPU for the direct path: fp32 softmax attention per segment (GQA, bottom-right causal, left window; a
+    query row that sees no key gives zeros, as FA4's does), each call recorded as ``(kind, shape or bounds)`` in
+    ``calls`` and its keyword arguments in ``call_kwargs``."""
 
     def attend(q, k, v, softmax_scale, causal, window_size):
         group = q.size(1) // k.size(1)
@@ -569,7 +570,7 @@ def _fake_fa4(calls, call_kwargs):
         allowed = (cols <= rows) if causal else torch.ones_like(scores[0], dtype=torch.bool)
         if window_size is not None:
             allowed = allowed & (cols >= rows - window_size[0])
-        weights = scores.masked_fill(~allowed, float("-inf")).softmax(-1)
+        weights = scores.masked_fill(~allowed, float("-inf")).softmax(-1).masked_fill(~allowed, 0.0)
         return torch.einsum("hqk,khd->qhd", weights, v).to(q.dtype)
 
     def flash_attn_func(q, k, v, **kwargs):
@@ -589,10 +590,10 @@ def _fake_fa4(calls, call_kwargs):
     return SimpleNamespace(flash_attn_func=flash_attn_func, flash_attn_varlen_func=flash_attn_varlen_func)
 
 
-def _direct_fa4(monkeypatch, capability, layer_idx, shape, segments=None, deterministic=None):
+def _direct_fa4(monkeypatch, capability, layer_idx, shape, segments=None, deterministic=None, key_segments=None):
     """The direct FA4 path of a tiny attention layer on CPU, the device reporting ``capability``: a one-row varlen
-    batch of ``segments`` or, with none, a dense ``shape`` batch. Returns the output, the q/k/v projection gradients,
-    the FA4 calls and their keyword arguments."""
+    batch of ``segments`` (keys split by ``key_segments`` when given) or, with none, a dense ``shape`` batch. Returns
+    the output, the q/k/v projection gradients, the FA4 calls and their keyword arguments."""
     calls, call_kwargs = [], []
     monkeypatch.setattr(muse_glimmer, "_load_fa4", lambda: _fake_fa4(calls, call_kwargs))
     monkeypatch.setattr(torch.cuda, "get_device_capability", lambda device=None: capability)
@@ -606,12 +607,12 @@ def _direct_fa4(monkeypatch, capability, layer_idx, shape, segments=None, determ
     ]
     kwargs = {}
     if segments is not None:
-        cu = torch.tensor((0, *segments)).cumsum(0).to(torch.int32)
+        key_segments = segments if key_segments is None else key_segments
         kwargs = {
-            "cu_seq_lens_q": cu,
-            "cu_seq_lens_k": cu,
+            "cu_seq_lens_q": torch.tensor((0, *segments)).cumsum(0).to(torch.int32),
+            "cu_seq_lens_k": torch.tensor((0, *key_segments)).cumsum(0).to(torch.int32),
             "max_length_q": max(segments),
-            "max_length_k": max(segments),
+            "max_length_k": max(key_segments),
         }
     if deterministic is not None:
         kwargs["deterministic"] = deterministic
@@ -659,10 +660,25 @@ def test_each_segment_call_takes_the_varlen_calls_keyword_arguments(monkeypatch,
     _, _, _, segment_kwargs = _direct_fa4(monkeypatch, (12, 0), layer_idx, (1, 64), (30, 34), deterministic)
     _, _, _, (varlen_kwargs,) = _direct_fa4(monkeypatch, (10, 0), layer_idx, (1, 64), (30, 34), deterministic)
     bounds = {"cu_seqlens_q", "cu_seqlens_k", "max_seqlen_q", "max_seqlen_k"}
+    assert varlen_kwargs.keys() >= bounds
+    assert (varlen_kwargs["max_seqlen_q"], varlen_kwargs["max_seqlen_k"]) == (34, 34)
     expected = {key: value for key, value in varlen_kwargs.items() if key not in bounds}
     assert expected["deterministic"] is deterministic
     assert ("window_size" in expected) == (layer_idx == 0)
     assert segment_kwargs == [expected, expected]
+
+
+@pytest.mark.parametrize("layer_idx", [0, 3], ids=["sliding", "full"])
+def test_sm120_slices_keys_by_their_own_bounds_on_the_direct_path(monkeypatch, layer_idx):
+    output, grads, calls, _ = _direct_fa4(monkeypatch, (12, 0), layer_idx, (1, 64), (30, 34), key_segments=(34, 30))
+    stock_output, stock_grads, (stock_call,), (stock_kwargs,) = _direct_fa4(
+        monkeypatch, (10, 0), layer_idx, (1, 64), (30, 34), key_segments=(34, 30)
+    )
+    assert stock_call == ("varlen", (0, 30, 64)) and stock_kwargs["cu_seqlens_k"].tolist() == [0, 34, 64]
+    assert [call[0] for call in calls] == ["dense", "dense"]
+    torch.testing.assert_close(output, stock_output, atol=0, rtol=0)
+    for grad, stock_grad in zip(grads, stock_grads, strict=True):
+        torch.testing.assert_close(grad, stock_grad, atol=0, rtol=0)
 
 
 def test_the_per_segment_route_slices_query_and_key_bounds_apart_and_skips_empty_query_segments():
