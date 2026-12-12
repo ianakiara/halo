@@ -12,7 +12,7 @@ run:
   config: "configs/ft_gpt_oss_datadoctor/ft_gpt_oss_20b_datadoctor_1gpu.yaml"
   gpus: 1
   hardware: "RTX 6000 PRO"
-  minutes: 17
+  minutes: 17  # 993 s on the prior launcher at 15f07d72 on 1x RTX PRO 6000 with an empty HF cache, model download, and a pre-staged corpus via --from-dir (cold_run_timing.json).
 
 result:
   metric: "Unseen allenai/reward-bench-2 (one HF read and three vLLM passes, same frozen adapter) Best-of-4 All-3-Wins micro accuracy, pooled over the 3 vLLM passes (1,763 non-Ties items across 5 subsets, blind orientation)"

@@ -38,7 +38,7 @@ bash scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh
 
 Serve the frozen adapter with `serve_vllm` and export `MODEL` (adapter directory or Hub ID) and `VLLM_SERVER_URL`. Run the default RB2 suite on both arms three times with the same settings and a separate external `OUT_DIR` each time. For each arm, use `derive_rb2_arm_receipts.py` to count Blind All-3-Wins hits in the three pass receipts. Divide the summed hits by the summed item counts. `SEEDS` selects the blind orientations within each pass.
 
-Set `DATASET_REPO` to the published corpus repo ID for training. The recorded 993-second cold run used the prior launcher with a pre-staged corpus. See [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md) for the serving command and scoring details.
+Set `DATASET_REPO` to the published corpus repo ID for training. The team will fill in the public adapter and dataset IDs in the manifest when it publishes those artifacts. The recorded 993-second cold run used the prior launcher with a pre-staged corpus. See [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md) for the serving command and scoring details.
 
 ## What it builds on
 
@@ -58,4 +58,4 @@ Set `DATASET_REPO` to the published corpus repo ID for training. The recorded 99
 
 ## Acknowledgment
 
-- Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)
+- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->

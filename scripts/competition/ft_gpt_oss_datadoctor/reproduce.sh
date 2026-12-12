@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Run from the checkout root. With `eval`, run the evaluation instead of training.
+if [ -z "${BASH_VERSION:-}" ]; then
+    exec bash "$0" "$@"
+fi
+
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 scratch_root="${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss"
 
 manifest_input() {
@@ -34,6 +39,21 @@ print(path)
 
 if [[ "${1:-}" == eval ]]; then
     arm="${ARM:-auto}"
+    args=(--arm "$arm" --suite "${SUITE:-rb2}")
+    case "${ENGINE:-vllm}" in
+        vllm)
+            if [[ -z "${VLLM_SERVER_URL:-}" ]]; then
+                echo 'Set VLLM_SERVER_URL for vLLM evaluation, or set ENGINE=hf for Hugging Face generation.' >&2
+                exit 1
+            fi
+            args+=(--vllm-server-url "$VLLM_SERVER_URL")
+            ;;
+        hf) ;;
+        *)
+            echo 'Set ENGINE to vllm or hf.' >&2
+            exit 1
+            ;;
+    esac
     if [[ "$arm" != base && -z "${MODEL:-}" && ! -f artifacts/datadoctor_gptoss/adapter/adapter_config.json ]]; then
         checkpoint="$(manifest_input checkpoint)"
         : "${checkpoint:?set MODEL to the local adapter path or published HF adapter repo ID, or populate finetune.checkpoint}"
@@ -41,10 +61,7 @@ if [[ "${1:-}" == eval ]]; then
     work_dir="$(resolve_output_path WORK_DIR "${WORK_DIR:-$scratch_root}")"
     out_dir="$(resolve_output_path OUT_DIR "${OUT_DIR:-$scratch_root/eval_out}")"
     read -r -a seeds <<< "${SEEDS:-17 29 43}"
-    args=(--arm "$arm" --suite "${SUITE:-rb2}" --seeds "${seeds[@]}" --work-dir "$work_dir" --out-dir "$out_dir")
-    if [[ -n "${VLLM_SERVER_URL:-}" ]]; then
-        args+=(--vllm-server-url "$VLLM_SERVER_URL")
-    fi
+    args+=(--seeds "${seeds[@]}" --work-dir "$work_dir" --out-dir "$out_dir")
     PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. exec python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval "${args[@]}"
 fi
 

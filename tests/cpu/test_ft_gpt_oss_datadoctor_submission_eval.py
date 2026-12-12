@@ -1033,6 +1033,7 @@ printf '%s\\n' "$@"
         "PYTHONDONTWRITEBYTECODE": "1",
         "TMPDIR": str(tmp_path),
         "ARM": "base",
+        "VLLM_SERVER_URL": "http://127.0.0.1:8000",
     }
 
     def planned_steps(**overrides: str) -> list[str]:
@@ -1047,6 +1048,7 @@ printf '%s\\n' "$@"
         )
         flag, module, *args = proc.stdout.splitlines()
         assert (flag, module) == ("-m", eval_mod.__name__)
+        assert args[args.index("--vllm-server-url") + 1] == env["VLLM_SERVER_URL"]
         main([*args, "--gpus", "1", "--dry-run"])
         return [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
 
