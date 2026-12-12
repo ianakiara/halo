@@ -1,0 +1,113 @@
+{
+ "what": "values the text states, computed by derive_numbers.py from the receipts beside it; text rounds against the entry (AGENTS.md:79): this branch's rates and ratios down, the base's rates up, noise margins up, the base's launch seconds down and this branch's up",
+ "sources_sha256": {
+  "receipts/cold_pinned_summary.json": "1316ed8bd5b7a9f9676263e8ac1550e5e07b449e0d7cb9cc2e1d22b9cd4d56ac",
+  "ab_vs_lock_33d4e983.json": "3cc1192ce9cbad5bf969698e10940b207d5c5eac5ad72f998e2aebc80d2e72e5",
+  "result.json": "806795db46bd5cc75be54b102ddf04f468361500e8b4a9b1ed87d08e3985aa58",
+  "receipts/ni_vs_w2_result.json": "e2f47105f7321f3e27c90ea97adcab252ad266f10fda206ae3ff57494aa444e2",
+  "receipts/final_tree_x3_result.json": "6f9c3041192d43d8f1358e5d96be5c8a5afe6a7deb2d68c58d0b2fa3629870e4",
+  "receipts/confirm_c6e53179_vs_db5cca3f_result.json": "f1d77aad965e31ef5f40350980cc3abf6757d3cb32ad9ca599c4a320d468422a",
+  "receipts/rerun_3a4993e6_vs_db5cca3f_result.json": "471769ad1e36865d63e5d4b4495927f0cf157ce9616e8f735ceb2811070cc80c"
+ },
+ "vs_db5cca3f": {
+  "head_commit": "ca4914f39b208f0a7736b9da07c36e51fb9662a1",
+  "base_rate": 2830.221275963878,
+  "head_rate": 125314.0703517588,
+  "gain": 44.277128228809964,
+  "gain_pct": 4327.712822880996,
+  "noise_pct": 7.291355532376538,
+  "base_launch_seconds": 44.349999999999994,
+  "head_launch_seconds": 9.7
+ },
+ "vs_lock": {
+  "base_commit": "fb1c59f377808641c921f40de1a0118c071b8562",
+  "base_rate": 82203.16649435423,
+  "head_rate": 124069.66989155448,
+  "ratio": 1.5093052394773099,
+  "ratio_pct": 50.93052394773099,
+  "noise_pct": 4.6953660187743465
+ },
+ "vs_prior_wave2_head": {
+  "base_commit": "c295ec118c7f26fe1eb4cf445c14e1aa81f7f8dd",
+  "base_rate": 125549.72336501631,
+  "head_rate": 125709.53590978621,
+  "ratio": 1.0012729024046136,
+  "noise_pct": 5.084749270679166,
+  "within_noise": true
+ },
+ "run_minutes": {
+  "wall_seconds": 103.078,
+  "minutes": 2,
+  "rule": "ceil(wall_seconds / 60)",
+  "halo_tree": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "pin": "taskset -c 0-15"
+ },
+ "text": {
+  "B": "2830.3",
+  "H": "125314.0",
+  "G": "44.2771",
+  "PCT": "4327.71",
+  "NZ": "7.30",
+  "BW": "44.34",
+  "HW": "9.7",
+  "LB": "82203.2",
+  "LH": "124069.6",
+  "LR": "1.5093",
+  "LP": "50.93",
+  "LN": "4.70",
+  "NI": "1.0012",
+  "NIN": "5.09",
+  "CW": "103.078",
+  "MIN": "2",
+  "XR": "1.0256",
+  "XN": "6.16",
+  "R1G": "21.1562",
+  "R1N": "100.66",
+  "R1B": "1969.0",
+  "R1H": "41655.8",
+  "R2G": "44.2771",
+  "R2N": "7.30",
+  "R2B": "2830.3",
+  "R2H": "125314.0",
+  "R3G": "44.9339",
+  "R3N": "3.32",
+  "R3B": "2794.1",
+  "R3H": "125549.7"
+ },
+ "final_tree_x3": {
+  "base_commit": "31368128de3d30a5156b16ea44fe44f7eee40fa6",
+  "head_commit": "0b4c4444fe1ea3d17e48a85fd23b97033b822d25",
+  "repeats": 3,
+  "base_rate": 118906.06420927467,
+  "head_rate": 121951.21951219512,
+  "ratio": 1.025609756097561,
+  "noise_pct": 6.152085652912249,
+  "verdict_pass": true
+ },
+ "vs_db5cca3f_runs": [
+  {
+   "receipt": "receipts/confirm_c6e53179_vs_db5cca3f_result.json",
+   "gain": 21.156233442234814,
+   "base_rate": 1968.9648029818095,
+   "head_rate": 41655.87901142704,
+   "noise_pct": 100.65381152318476,
+   "head_commit": "31368128de3d30a5156b16ea44fe44f7eee40fa6"
+  },
+  {
+   "receipt": "result.json",
+   "gain": 44.277128228809964,
+   "base_rate": 2830.221275963878,
+   "head_rate": 125314.0703517588,
+   "noise_pct": 7.291355532376538,
+   "head_commit": "ca4914f39b208f0a7736b9da07c36e51fb9662a1"
+  },
+  {
+   "receipt": "receipts/rerun_3a4993e6_vs_db5cca3f_result.json",
+   "gain": 44.9339984710071,
+   "base_rate": 2794.091949017738,
+   "head_rate": 125549.72336501631,
+   "noise_pct": 3.3139528565500544,
+   "head_commit": "31368128de3d30a5156b16ea44fe44f7eee40fa6"
+  }
+ ]
+}

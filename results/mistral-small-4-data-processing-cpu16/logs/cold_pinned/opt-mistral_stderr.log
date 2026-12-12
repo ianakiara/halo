@@ -1,0 +1,6 @@
+
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Fetching 11 files:   9%|▉         | 1/11 [00:00<00:01,  9.06it/s]
+Fetching 11 files:  82%|████████▏ | 9/11 [00:00<00:00, 37.85it/s]
+Fetching 11 files: 100%|██████████| 11/11 [00:01<00:00,  6.19it/s]

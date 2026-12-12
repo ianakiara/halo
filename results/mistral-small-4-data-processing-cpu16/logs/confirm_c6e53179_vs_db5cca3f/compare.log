@@ -1,0 +1,31 @@
+[compare] scratch root /tmp/halo134_v2_confirm_work/ref (from --root)
+[compare] mistral-small-4-data-processing-cpu16: 20 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 1404.31it/s]
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/warm-up-head
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/warm-up-base
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-1
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-1
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-2
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-2
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-3
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-3
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-4
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-4
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-5
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-5
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-6
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-6
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-7
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-7
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-8
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-8
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-9
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-9
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/head-10
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/sample/base-10
+mistral-small-4-data-processing-cpu16: base db5cca3f2f52, head 31368128de3d
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       1,969.0            41,655.9   21.156  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 21.156 (+2015.6%, 1 points outside noise)
+[compare] wrote /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-mistral_vs_db5cca3f/result.json

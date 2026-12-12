@@ -1,0 +1,49 @@
+{
+  "schema": "halo134_mistral_ca4914f3_x10_vs_stock_v2",
+  "runtime_id": "33d4e98388da",
+  "entry": "opt-mistral",
+  "row": "mistral-small-4-data-processing-cpu16",
+  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "head_commit": "ca4914f39b208f0a7736b9da07c36e51fb9662a1",
+  "head_tree": "47b4a9e33012888d750215f7c75ef0669ddbbac3",
+  "halo_tree": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "native_bpe_tree": "7ecd5293a5856aa54053939ac5d17dd23c26a11c",
+  "csrc_tree": "f579cfb86832198c3675fe24c964a6acc3764ae6",
+  "tests_tree": "54a71f5100f94c339319a5652ec01d5b56f32cb6",
+  "repeats": 10,
+  "base_rate": 2830.221275963878,
+  "head_rate": 125314.0703517588,
+  "verdict_gain": 44.277128228809964,
+  "noise_margin": 0.07291355532376538,
+  "verdict_pass": true,
+  "fit_problems": [],
+  "head_fallback_warnings": 0,
+  "wall_seconds": 622.1,
+  "all_pass": true,
+  "three_runs_sorted": [
+    {
+      "id": "run1_c6e53179",
+      "zip_sha8": "c6e53179",
+      "head_commit": "31368128de3d30a5156b16ea44fe44f7eee40fa6",
+      "verdict_gain": 21.156233442234814
+    },
+    {
+      "id": "run3_ca4914f3",
+      "zip_sha8": "this_zip",
+      "head_commit": "ca4914f39b208f0a7736b9da07c36e51fb9662a1",
+      "verdict_gain": 44.277128228809964
+    },
+    {
+      "id": "run2_3a4993e6",
+      "zip_sha8": "3a4993e6",
+      "head_commit": "31368128de3d30a5156b16ea44fe44f7eee40fa6",
+      "verdict_gain": 44.9339984710071
+    }
+  ],
+  "median_headline_run": {
+    "id": "run3_ca4914f3",
+    "zip_sha8": "this_zip",
+    "head_commit": "ca4914f39b208f0a7736b9da07c36e51fb9662a1",
+    "verdict_gain": 44.277128228809964
+  }
+}

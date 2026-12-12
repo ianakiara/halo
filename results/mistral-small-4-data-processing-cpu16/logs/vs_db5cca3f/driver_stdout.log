@@ -1,0 +1,32 @@
+[compare] scratch root /tmp/halo134_v2_confirm_work/ref (from --root)
+[compare] mistral-small-4-data-processing-cpu16: 20 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 1395.23it/s]
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/warm-up-head
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/warm-up-base
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-1
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-1
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-2
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-2
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-3
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-3
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-4
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-4
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-5
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-5
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-6
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-6
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-7
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-7
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-8
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-8
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-9
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-9
+[compare] mistral-small-4-data-processing-cpu16 whole sample head in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/head-10
+[compare] mistral-small-4-data-processing-cpu16 whole sample base in /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/sample/base-10
+mistral-small-4-data-processing-cpu16: base db5cca3f2f52, head ca4914f39b20
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       2,830.2           125,314.1   44.277  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 44.277 (+4327.7%, 1 points outside noise)
+[compare] wrote /tmp/halo134_mistral_fca8e3a3_x10_vs_stock/ab_ca4914f3_opt-mistral_vs_db5cca3f/result.json
+MISTRAL_CA4914F3_X10_COMPLETE all_pass=True verdict_gain=44.2771x noise=+/-7.29% median=run3_ca4914f3(44.2771x) fb=0 wall=622.1s files=245 zip=/content/halo134_mistral_fca8e3a3_x10_vs_stock_v5e1.zip sha256=c670d14fec02c4c1e8365eda6295328ae009d5818e4330df094dd8d61a313bad
