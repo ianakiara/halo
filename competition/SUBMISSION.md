@@ -25,7 +25,7 @@ Primary endpoint: unseen `allenai/reward-bench-2`, 1,763 non-Ties items (5,289 d
 - 1.90x faster (11.1 -> 5.9 min; 211.4 -> 84.7 mean tokens)
 - The [randomness sources](SUBMISSION_DETAILS.md#randomness-sources) list each seed and what it controls. The [details](SUBMISSION_DETAILS.md) link measured receipts and label derived figures. Rounding is against the entry.
 
-Secondary RewardBench v1 Swap Vote rose from **78.96% to 85.79%** (+6.84 pp).
+On RewardBench v1, Swap Vote improved by [**at least 6.84 pp**](SUBMISSION_DETAILS.md#rb1-swap-vote-bounds) (base ≤78.96%, trained ≥85.79%).
 
 ## How to reproduce
 

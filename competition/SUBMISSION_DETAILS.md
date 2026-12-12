@@ -18,6 +18,23 @@ the speed and token ratios (`1.90x`, `2.49x`, `2.03x`) and the per-subset reweig
   are rounded from the per-arm receipts' values (`receipts/rb2_1024_vllm_arm_aggregates.json`). The frozen scorer (`score_rb2_all3_duels_report.py:103-115`) rounds with
   Python `round()`, so its trained headline reads `68.75`.
 
+### RB1 Swap Vote bounds
+
+The [RB1 receipt](../scripts/competition/ft_gpt_oss_datadoctor/receipts/rb1_1024_vllm_comparison_and_validity.json) records the two scores to the nearest 0.01 percentage point.
+The [scorer](../scripts/competition/ft_gpt_oss_datadoctor/compare_rb1_receipts_report.py#L83-L84) rounds each arm before
+[it subtracts the scores](../scripts/competition/ft_gpt_oss_datadoctor/compare_rb1_receipts_report.py#L301).
+Each arm can differ from its recorded score by up to 0.005 points. To avoid overstating the gain, we use
+the upper bound for the base and the lower bound for the trained model. We subtract these bounds before
+rounding the base up and the trained score and gain down to two decimal places.
+
+The table uses the `Overall` fields under `compare_rb1.comparisons.swap_vote_score`.
+
+| Swap Vote on 2,824 unseen items | Receipt | Conservative calculation | Reported bound |
+| --- | ---: | ---: | ---: |
+| Base | 78.95% | 78.95 + 0.005 = 78.955 | ≤ 78.96% |
+| Trained | 85.80% | 85.80 − 0.005 = 85.795 | ≥ 85.79% |
+| Gain | +6.85 pp | 85.795 − 78.955 = 6.840 | ≥ +6.84 pp |
+
 ## Randomness sources
 
 - Training seed `17` (`configs/ft_gpt_oss_datadoctor/ft_gpt_oss_20b_datadoctor_1gpu.yaml:46`; recorded in
@@ -79,7 +96,7 @@ Primary endpoint: unseen **`allenai/reward-bench-2`** (one HF read and three vLL
 - **Accuracy with format controlled (PREREG §5, item-clustered over RB2 items; paired deltas in `rb2_1024_vllm_comparison_and_validity.json` `validity_addendum`, per-arm rates in `jv_per_arm_rates_vllm_addendum.json` `62d5920e`):** on the calls both arms answer validly, **`81.18% -> 86.01%`** (**`+4.84 pp [+3.85, +5.82]`**, `9,348` calls / `1,746` items); subset-reweighted **`80.91% -> 85.59%`** (**`+4.67 pp [+3.70, +5.57]`**; Focus `+8.66`, Factuality `+5.52`, Safety `+3.57`, Math `-0.64`, Precise IF `-1.03`); lenient-plus (`9,735` calls / `1,761` items) **`+4.54 pp [+3.59, +5.49]`**. The registered call-level score, which also counts format failures, is `71.95% -> 84.79%` (`+12.85 pp [+11.71, +13.96]`).
 - **Registered Best-of-4 All-3-Wins accuracy (`rb2_all3_compare` `7922db2e`):** Blind micro, pooled over the 3 vLLM passes, **`46.21%` -> `68.10%`** (**`+21.89 pp`**; per pass r1/r2/r3 `46.06%`/`46.86%`/`45.72%` -> `68.74%`/`67.66%`/`67.89%`, `+22.68`/`+20.81`/`+22.17 pp`, `writeup_derived_values.json`); the rest of this line is r1: Blind micro **`+22.68 pp [+20.13, +25.13]`**, McNemar `517:117`, `p=6.95e-61`; macro `41.45%` -> `61.99%`), all 5 subsets up; Swap micro `50.32%` -> `67.72%` (`+17.41 pp [+14.86, +19.85]`, `p=2.48e-39`); Swap-Strict `31.37%` -> `57.68%` (`+26.31 pp [+23.77, +28.81]`, `p=9.75e-83`); item-level strict all-3 on the `1,115` items where all 6 calls are valid on both arms `49.15%` -> `65.11%` (`+15.96 pp [+12.74, +19.19]`, `p=1.98e-22`).
 - **PREREG §5.6 decontamination sensitivity:** dropping the `36` non-Ties items the registered response-indexed 8-gram scan matched (`1,727` items) leaves Blind `+22.92 pp [+20.32, +25.59]`, Swap `+17.60 pp [+14.88, +20.15]`, JV **`+4.91 pp [+3.93, +5.91]`** and reweighted JV `+4.72 pp [+3.78, +5.75]` (`better_judge`). A supplemental scan that also reads the trained critique finds `37` items; excluding all `37` (`n=1,726`) leaves Blind `+22.88 pp` and JV `+4.89 pp [+3.87, +5.87]` (`rb2_37item_critique_exclusion_sensitivity_vllm.json`).
-- **Method-informed secondary `allenai/reward-bench` v1** (`1024` tokens, receipt `rb1_1024_vllm_comparison_and_validity.json` `72e39692`): over all `5,970` calls, `2.03×` faster and strict JSON `65.87%` -> `99.29%`; on the `2,824` unseen items, Blind `74.58%` -> `83.68%` (`+9.11 pp`), Swap `78.96%` -> `85.79%` (`+6.84 pp`) and jointly-valid `+3.06 pp [+2.01, +4.11]` (`4,999` calls / `2,680` items; `math-prm -3.56 pp` disclosed), `better_judge`.
+- **Method-informed secondary `allenai/reward-bench` v1** (`1024` tokens, receipt `rb1_1024_vllm_comparison_and_validity.json` `72e39692`): over all `5,970` calls, `2.03×` faster and strict JSON `65.87%` -> `99.29%`; on the `2,824` unseen items, Blind `74.58%` -> `83.68%` (`+9.11 pp`), [Swap Vote bounds](#rb1-swap-vote-bounds) `78.96%` -> `85.79%` (`+6.84 pp`) and jointly-valid `+3.06 pp [+2.01, +4.11]` (`4,999` calls / `2,680` items; `math-prm -3.56 pp` disclosed), `better_judge`.
 - **Side effect, fewer runaway repetition loops** (`loop_rate_vllm_receipt.json`, `measure_loop_rate.py`): on these judge prompts the base model sometimes repeats itself until the `1024`-token cap; the trained judge rarely does. Same calls on both arms, runaway loops base -> trained, then the paired split: calls that loop only on base / only on the trained judge:
   - RB2 (`10,578` calls): `194` (`1.83%`) -> `5` (`0.05%`); `194` / `5`.
   - RB1 (all `5,970` calls): `76` (`1.27%`) -> `1` (`0.02%`); `76` / `1`.
