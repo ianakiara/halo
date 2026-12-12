@@ -1,0 +1,31 @@
+[compare] scratch root /tmp/halo134_v2_confirm_work/ref (from --root)
+[compare] gpt-oss-20b-data-processing-cpu16: 20 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1325.07it/s]
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/warm-up-head
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/warm-up-base
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-1
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-1
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-2
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-2
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-3
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-3
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-4
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-4
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-5
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-5
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-6
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-6
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-7
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-7
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-8
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-8
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-9
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-9
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/head-10
+[compare] gpt-oss-20b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/sample/base-10
+gpt-oss-20b-data-processing-cpu16: base db5cca3f2f52, head bbac7971b3e6
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       2,457.9           115,946.7   47.173  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 47.173 (+4617.3%, 1 points outside noise)
+[compare] wrote /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gpt-oss_vs_db5cca3f/result.json

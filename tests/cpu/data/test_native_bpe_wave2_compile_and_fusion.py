@@ -451,3 +451,7 @@ def test_parquet_unsupported_schema_decline_warns_once(tmp_path, caplog):
         assert engine._prepare_parquet_chunks(str(pq_path), "text") is None
     warns = [r.getMessage() for r in caplog.records if "INT64" in r.getMessage()]
     assert len(warns) == 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

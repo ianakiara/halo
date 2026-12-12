@@ -1,0 +1,73 @@
+{
+ "what": "values the text states, computed by derive_numbers.py from the receipts beside it; text rounds against the entry (AGENTS.md:79): this branch's rates and ratios down, the base's rates up, noise margins up, the base's launch seconds down and this branch's up",
+ "sources_sha256": {
+  "receipts/cold_pinned_summary.json": "1316ed8bd5b7a9f9676263e8ac1550e5e07b449e0d7cb9cc2e1d22b9cd4d56ac",
+  "ab_vs_lock_33d4e983.json": "7ae897af9ea40cd77344eda82dc52e5ec18026acf938590abc6560e07bf9fb13",
+  "result.json": "35dfe4aa6d141fd394ea246b8fb30106b2bcdd3b56e74c16d8726e40c51232ed",
+  "receipts/ni_vs_w2_result.json": "b7a142d7ec623c6a1cc63267c080843177ab45f6674a61eac9f7eb1a676e7492",
+  "receipts/final_tree_x3_result.json": "40d1ccbb077fc55eb888b5af1f58724f2190ab3a10c4ca509b6d5613562237c5"
+ },
+ "vs_db5cca3f": {
+  "head_commit": "bbac7971b3e69cd173be851288db22977d4c6d14",
+  "base_rate": 2457.9236259007857,
+  "head_rate": 115946.74381214073,
+  "gain": 47.17263896661895,
+  "gain_pct": 4617.263896661895,
+  "noise_pct": 32.842560214486085,
+  "base_launch_seconds": 50.3,
+  "head_launch_seconds": 10.1
+ },
+ "vs_lock": {
+  "base_commit": "4fb965b7d4454da623d8d7a732a922752732f2f4",
+  "base_rate": 79778.77063682998,
+  "head_rate": 121882.38090286547,
+  "ratio": 1.527754563400082,
+  "ratio_pct": 52.7754563400082,
+  "noise_pct": 4.62607734678844
+ },
+ "vs_prior_wave2_head": {
+  "base_commit": "a4250b4e9078bc67850e455a6fc9cba8876bfdce",
+  "base_rate": 119977.08416100968,
+  "head_rate": 119118.56518531131,
+  "ratio": 0.992844308713602,
+  "noise_pct": 6.815037914772618,
+  "within_noise": true
+ },
+ "run_minutes": {
+  "wall_seconds": 93.94,
+  "minutes": 2,
+  "rule": "ceil(wall_seconds / 60)",
+  "halo_tree": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "pin": "taskset -c 0-15"
+ },
+ "text": {
+  "B": "2458.0",
+  "H": "115946.7",
+  "G": "47.1726",
+  "PCT": "4617.26",
+  "NZ": "32.85",
+  "BW": "50.3",
+  "HW": "10.1",
+  "LB": "79778.8",
+  "LH": "121882.3",
+  "LR": "1.5277",
+  "LP": "52.77",
+  "LN": "4.63",
+  "NI": "0.9928",
+  "NIN": "6.82",
+  "CW": "93.94",
+  "MIN": "2",
+  "XR": "0.9836",
+  "XN": "9.14"
+ },
+ "final_tree_x3": {
+  "base_commit": "bbac7971b3e69cd173be851288db22977d4c6d14",
+  "head_commit": "9c68658d8b019ee746df84ff2dd0c548a6fc8204",
+  "repeats": 3,
+  "base_rate": 118764.84560570071,
+  "head_rate": 116822.42990654206,
+  "ratio": 0.9836448598130841,
+  "noise_pct": 9.136075223198805,
+  "verdict_pass": true
+ }
+}
