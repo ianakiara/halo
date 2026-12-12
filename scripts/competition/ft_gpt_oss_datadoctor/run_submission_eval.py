@@ -25,6 +25,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -35,10 +36,12 @@ from scripts.competition.ft_gpt_oss_datadoctor import eval_rewardbench_genrm as 
 from scripts.competition.ft_gpt_oss_datadoctor.build_rb1_filtered import EXPECTED_SHA256 as RB1_SHA256
 from scripts.competition.ft_gpt_oss_datadoctor.fetch_hf_artifacts import (
     ADAPTER_CONFIG_FILENAME,
+    ADAPTER_WEIGHTS_FILENAME,
     EXPECTED_ADAPTER_WEIGHTS_SHA256,
     fetch_adapter,
     sha256_file,
 )
+from scripts.competition.ft_gpt_oss_datadoctor.output_paths import REPO_ROOT, resolve_output_path
 
 DEFAULT_BASE_MODEL = "unsloth/gpt-oss-20b-BF16"
 KNOWN_BASE_MODEL_IDS: frozenset[str] = frozenset(
@@ -71,6 +74,7 @@ RB2_SUBSET_SPECS: dict[str, dict[str, Any]] = {
 }
 
 FETCH_SOURCE_STAMP = ".fetch_source.json"
+_SHARD_LOG_NAME = "{prefix}_shard_{index:02d}.log"
 _HF_REPO_ID_RE = re.compile(r"[\w.\-]+/[\w.\-]+")
 _LOCAL_PATH_PREFIXES = ("artifacts/", "./", "../", "/")
 
@@ -552,7 +556,7 @@ def _cache_matches_source(
         return False
     if stamp.get("repo_id") != repo_id or stamp.get("revision") != revision:
         return False
-    weights = local_dir / "adapter_model.safetensors"
+    weights = local_dir / ADAPTER_WEIGHTS_FILENAME
     return weights.is_file() and not (expected_adapter_sha256 and sha256_file(weights) != expected_adapter_sha256)
 
 
@@ -572,20 +576,22 @@ def _resolve_trained_model(
             "adapter --repo-id <published adapter repo id> --out-dir <dir>)."
         )
     local_dir = work_dir / "adapter"
-    if _cache_matches_source(
+    if dry_run or _cache_matches_source(
         local_dir, repo_id=model_arg, revision=adapter_revision, expected_adapter_sha256=expected_adapter_sha256
     ):
         return str(local_dir)
-    if not dry_run:
-        fetch_adapter(
-            repo_id=model_arg,
-            out_dir=local_dir,
-            revision=adapter_revision,
-            expected_weights_sha256=expected_adapter_sha256,
-        )
-        (local_dir / FETCH_SOURCE_STAMP).write_text(
-            json.dumps({"repo_id": model_arg, "revision": adapter_revision}, indent=2) + "\n", encoding="utf-8"
-        )
+    stamp_path = local_dir / FETCH_SOURCE_STAMP
+    for path in (local_dir, local_dir / ADAPTER_CONFIG_FILENAME, local_dir / ADAPTER_WEIGHTS_FILENAME, stamp_path):
+        resolve_output_path(path, setting="--work-dir", checkout=REPO_ROOT)
+    fetch_adapter(
+        repo_id=model_arg,
+        out_dir=local_dir,
+        revision=adapter_revision,
+        expected_weights_sha256=expected_adapter_sha256,
+    )
+    stamp_path.write_text(
+        json.dumps({"repo_id": model_arg, "revision": adapter_revision}, indent=2) + "\n", encoding="utf-8"
+    )
     return str(local_dir)
 
 
@@ -698,6 +704,9 @@ def build_command_plan(
 ) -> list[dict[str, Any]]:
     if gpus < 1:
         raise ValueError(f"--gpus must be >= 1, got {gpus}")
+    if not dry_run:
+        resolve_output_path(work_dir, setting="--work-dir", checkout=REPO_ROOT, scan_tree=True)
+        resolve_output_path(out_dir, setting="--out-dir", checkout=REPO_ROOT, scan_tree=True)
     generic_n_groups = 0
     if suite == "generic":
         if tasks is None:
@@ -745,8 +754,10 @@ def build_command_plan(
     rb2_jsonl = work_dir / "reward_bench_2_all3_duels.jsonl"
     rb1_jsonl = work_dir / "reward_bench_filtered.jsonl"
     needs_rb2_base = any(s in ("rb2", "rb2_300", "rb2_quick") for s in suites)
+    write_paths = [out_dir, out_dir / "raw"]
 
     if needs_rb2_base and _needs_build(rb2_jsonl, RB2_SHA256):
+        write_paths.extend((work_dir, rb2_jsonl))
         steps.append(
             {
                 "name": "build_rb2_duels",
@@ -764,6 +775,7 @@ def build_command_plan(
             spec = RB2_SUBSET_SPECS[sub_suite]
             sub_jsonl = work_dir / spec["jsonl_name"]
             if _needs_build(sub_jsonl, spec["expected_sha256"]):
+                write_paths.extend((work_dir, sub_jsonl))
                 steps.append(
                     {
                         "name": f"slice_{sub_suite}_duels",
@@ -776,6 +788,7 @@ def build_command_plan(
                     }
                 )
     if "rb1" in suites and _needs_build(rb1_jsonl, RB1_SHA256):
+        write_paths.extend((work_dir, rb1_jsonl))
         steps.append(
             {
                 "name": "build_rb1_filtered",
@@ -789,17 +802,14 @@ def build_command_plan(
             }
         )
 
-    resolved_trained = (
-        _resolve_trained_model(
-            effective_model,
-            work_dir=work_dir,
-            adapter_revision=adapter_revision,
-            expected_adapter_sha256=expected_adapter_sha256,
-            dry_run=dry_run,
-        )
-        if "trained" in arms
-        else ""
+    resolve_trained = partial(
+        _resolve_trained_model,
+        effective_model,
+        work_dir=work_dir,
+        adapter_revision=adapter_revision,
+        expected_adapter_sha256=expected_adapter_sha256,
     )
+    resolved_trained = resolve_trained(dry_run=True) if "trained" in arms else ""
     base_arm_model = effective_model if keep_model_for_base else base_model
     base_arm_revision = _resolve_base_revision(base_arm_model, base_revision=base_revision)
     seed_strs = [str(s) for s in seeds]
@@ -827,6 +837,7 @@ def build_command_plan(
             cur_served = (vllm_base_name or base_arm_model) if cur_arm == "base" else vllm_lora_name
             receipt = out_dir / f"{cur_suite}_{cur_arm}_swap.json"
             rollouts = out_dir / "raw" / f"{cur_suite}_{cur_arm}_rollouts.jsonl"
+            write_paths.extend((receipt, rollouts))
             if cur_gpus == 1:
                 steps.append(
                     {
@@ -852,12 +863,16 @@ def build_command_plan(
                     }
                 )
             else:
-                shard_dir = out_dir / f"shards_{cur_suite}_{cur_arm}"
+                prefix = f"{cur_suite}_{cur_arm}"
+                shard_dir = out_dir / f"shards_{prefix}"
+                write_paths.append(shard_dir)
                 shards = []
                 for si, dev in enumerate(cur_devices):
-                    sp = shard_dir / f"{cur_suite}_{cur_arm}_{si:02d}_of_{cur_gpus:02d}.jsonl"
-                    s_rec = shard_dir / f"{cur_suite}_{cur_arm}_shard_{si:02d}_receipt.json"
-                    s_rol = shard_dir / f"{cur_suite}_{cur_arm}_shard_{si:02d}_rollouts.jsonl"
+                    sp = shard_dir / f"{prefix}_{si:02d}_of_{cur_gpus:02d}.jsonl"
+                    s_rec = shard_dir / f"{prefix}_shard_{si:02d}_receipt.json"
+                    s_rol = shard_dir / f"{prefix}_shard_{si:02d}_rollouts.jsonl"
+                    log = shard_dir / _SHARD_LOG_NAME.format(prefix=prefix, index=si)
+                    write_paths.extend((sp, s_rec, s_rol, log))
                     shards.append(
                         {
                             "shard_index": si,
@@ -920,6 +935,8 @@ def build_command_plan(
                 steps.append({"name": f"headline_{cur_suite}_{cur_arm}", "cmd": headline_cmd})
 
         if effective_arm == "both":
+            paired_summary = out_dir / f"{cur_suite}_paired_summary.json"
+            write_paths.append(paired_summary)
             if is_rb2_like:
                 score_cmd = [
                     python_exe,
@@ -930,7 +947,7 @@ def build_command_plan(
                     "--trained",
                     str(out_dir / f"{cur_suite}_trained_swap.json"),
                     "--out",
-                    str(out_dir / f"{cur_suite}_paired_summary.json"),
+                    str(paired_summary),
                 ]
                 if cur_suite in RB2_SUBSET_SPECS:
                     score_cmd.extend(["--expected-items", str(RB2_SUBSET_SPECS[cur_suite]["expected_items"])])
@@ -947,7 +964,7 @@ def build_command_plan(
                             str(out_dir / "generic_base_swap.json"),
                             str(out_dir / "generic_trained_swap.json"),
                             "--out-json",
-                            str(out_dir / "generic_paired_summary.json"),
+                            str(paired_summary),
                         ],
                     }
                 )
@@ -968,10 +985,15 @@ def build_command_plan(
                             "--trained-rollouts",
                             str(out_dir / "raw" / "rb1_trained_rollouts.jsonl"),
                             "--out",
-                            str(out_dir / "rb1_paired_summary.json"),
+                            str(paired_summary),
                         ],
                     }
                 )
+    if not dry_run:
+        for path in write_paths:
+            resolve_output_path(path, setting="--work-dir and --out-dir", checkout=REPO_ROOT)
+        if "trained" in arms:
+            resolve_trained(dry_run=False)
     return steps
 
 
@@ -985,7 +1007,8 @@ def _execute_sharded_eval(step: dict[str, Any], env: dict[str, str]) -> None:
     for sh in step["shards"]:
         s_env = dict(env)
         s_env["CUDA_VISIBLE_DEVICES"] = str(sh["device"])
-        log_fh = (shard_dir / f"{prefix}_shard_{sh['shard_index']:02d}.log").open("w", encoding="utf-8")
+        log_path = shard_dir / _SHARD_LOG_NAME.format(prefix=prefix, index=sh["shard_index"])
+        log_fh = log_path.open("w", encoding="utf-8")
         proc = subprocess.Popen(sh["cmd"], env=s_env, stdout=log_fh, stderr=subprocess.STDOUT)
         procs.append((sh["shard_index"], str(sh["device"]), proc, Path(sh["out_receipt"]), Path(sh["out_rollouts"])))
 

@@ -16,34 +16,39 @@ It is stock Halo LoRA SFT (`scripts/training/sft.py`, zero edits to `halo/`) on 
 
 ## Result
 
-Primary endpoint: unseen `allenai/reward-bench-2`, 1,763 non-Ties items (5,289 duels, 10,578 calls), greedy decoding, `max_new_tokens=1024`, read once on HF, 3 passes on vLLM, same frozen adapter; the numbers are vLLM (r1 receipt `rb2_1024_vllm_comparison_and_validity.json`, `9fff87aa`). Headline: Best-of-4 All-3-Wins blind micro accuracy, higher is better, pooled over the 3 passes: base **46.21%**, trained **68.10%** (+21.89 pp); PREREG §5.3 `claim_verdict=better_judge` (r1).
+Primary endpoint: unseen `allenai/reward-bench-2`, 1,763 non-Ties items (5,289 duels, 10,578 calls), greedy decoding, `max_new_tokens=1024`, one HF read and three vLLM passes, same frozen adapter; the numbers are vLLM (r1 receipt `rb2_1024_vllm_comparison_and_validity.json`, `9fff87aa`). Headline: Best-of-4 All-3-Wins blind micro accuracy, higher is better, pooled over the 3 passes: base **46.21%**, trained **68.10%** (+21.89 pp); PREREG claim gate `claim_verdict=better_judge` (r1).
 
 - per pass r1/r2/r3: base 46.06/46.86/45.72%, trained 68.74/67.66/67.89%, gain +20.81 to +22.68 pp; greedy vLLM at concurrency 128 is not bit-identical across passes, so each is separately measured; intervals, p-values and rows below: r1, +22.68 pp [+20.13, +25.13], McNemar 517:117, p=6.95e-61
 - swap 50.32% -> 67.72% (+17.41 pp [+14.86, +19.85]); swap-strict 31.37% -> 57.68% (+26.31 pp); macro 41.45% -> 61.99%; all 5 subsets up
 - format controlled (PREREG §5, item-clustered, calls both arms answer validly): 81.18% -> 86.01% (+4.84 pp [+3.85, +5.82], 9,348 calls / 1,746 items); subset-reweighted +4.67 pp [+3.70, +5.57]; Math -0.64 pp and Precise IF -1.03 pp
 - strict JSON 61.31% -> 99.65%; at-cap 1.95% -> 0.05%; A/B position consistency 61.51% -> 82.69%
 - 1.90x faster (11.1 -> 5.9 min; 211.4 -> 84.7 mean tokens)
-- Randomness: the training seed sets LoRA initialization, dropout and row order, and a fixed split seed holds out the internal eval rows; corpus-build seeds fix which source pairs are sampled, the teachers' A/B flips and the train/val split, and a seed drew the 160 teacher-selection items excluded from RewardBench v1; decoding is greedy (no sampling seed); each orientation seed only fixes each duel's blind A/B order over the same two replies within a pass; RewardBench-2 is a fixed public set (no exam generator); bootstrap seeds and draw counts fix the intervals. Values and sources (file:line): [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md#randomness-sources). All results are measured outputs: the rates in result come from receipts at `scripts/competition/ft_gpt_oss_datadoctor/receipts/`; gains and ratios are derived from them (labelled in the detail file); rounding is against the entry.
+- The [randomness sources](SUBMISSION_DETAILS.md#randomness-sources) list each seed and what it controls. The [details](SUBMISSION_DETAILS.md) link measured receipts and label derived figures. Rounding is against the entry.
+
+On RewardBench v1, Swap Vote improved by [**at least 6.84 pp**](SUBMISSION_DETAILS.md#rb1-swap-vote-bounds) (base ≤78.96%, trained ≥85.79%).
 
 ## How to reproduce
 
 ```bash
-# evaluation (finetune.eval_command), against a vLLM server on the adapter:
-ADAPTER="$MODEL" PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.serve_vllm
-PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval --arm ${ARM:-auto} --suite ${SUITE:-rb2} --seeds ${SEEDS:-17 29 43} --work-dir "${WORK_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss}" --out-dir "${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss/eval_out}" ${VLLM_SERVER_URL:+--vllm-server-url="$VLLM_SERVER_URL"}
-# training (run.command):
+# Evaluation on both arms against the vLLM server
+ARM=both bash scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh eval
+# Training via run.command or finetune.command
 bash scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh
 ```
 
-`run.command` fetches the pinned corpus and trains on 1x RTX PRO 6000 (under 17 minutes cold, model download included; corpus pre-staged, fetch untimed). The Hugging Face path, fresh judge items, per-step commands, defaults and digests: [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md).
+Serve the frozen adapter with `serve_vllm` and export `MODEL` (adapter directory or Hub ID) and `VLLM_SERVER_URL`. Run the default RB2 suite on both arms three times with the same settings and a separate external `OUT_DIR` each time. For each arm, use `derive_rb2_arm_receipts.py` to count Blind All-3-Wins hits in the three pass receipts. Divide the summed hits by the summed item counts. `SEEDS` selects the blind orientations within each pass.
+
+The launcher and evaluator reject output roots and symlinks beneath them that resolve into the checkout. The check excludes bind mounts and hard links.
+
+Set `DATASET_REPO` to the published corpus repo ID for training. The team will fill in the public adapter and dataset IDs in the manifest when it publishes those artifacts. The recorded 993-second cold run used the prior launcher with a pre-staged corpus. See [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md) for the serving command and scoring details.
 
 ## What it builds on
 
 - `https://github.com/whitecircle/halo` (`db5cca3f2f529557a50dc9c76d116469dfbbdb32`)
-- `https://huggingface.co/unsloth/gpt-oss-20b-BF16` (rev `cc89b3e7fd423253264883a80a4fa5abc619649f`, Apache-2.0)
+- `https://huggingface.co/unsloth/gpt-oss-20b-BF16` (rev `cc89b3e7fd423253264883a80a4fa5abc619649f`)
 - `https://huggingface.co/datasets/Anthropic/hh-rlhf` (MIT)
 - `https://huggingface.co/datasets/allenai/reward-bench` (ODC-BY, eval-only)
-- `https://huggingface.co/datasets/allenai/reward-bench-2` (ODC-BY, unseen eval, read once on HF, 3 passes on vLLM, same frozen adapter)
+- `https://huggingface.co/datasets/allenai/reward-bench-2` (ODC-BY, unseen eval, one HF read and three vLLM passes, same frozen adapter)
 - Platforms and agents used: OpenRouter (`deepseek/deepseek-v4.1-flash-1017`, `openai/gpt-6-luna`), Antigravity (Gemini), Claude Code (Claude), and Codex (GPT)
 
 ## Limits

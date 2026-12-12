@@ -4,6 +4,10 @@ from __future__ import annotations
 
 import json
 import math
+import shlex
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,6 +15,7 @@ import yaml
 
 from scripts.competition.ft_gpt_oss_datadoctor import eval_rewardbench_genrm as frozen_eval
 from scripts.competition.ft_gpt_oss_datadoctor import run_submission_eval as eval_mod
+from scripts.competition.ft_gpt_oss_datadoctor.output_paths import resolve_output_path
 from scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval import (
     DEFAULT_BASE_MODEL,
     DEFAULT_CHAT_TEMPLATE,
@@ -194,6 +199,7 @@ def test_missing_local_model_path_fails_fast_but_hf_repo_ids_work(tmp_path: Path
 
 def test_adapter_cache_refetches_when_repo_or_revision_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     work_dir = tmp_path / "work"
+    monkeypatch.setattr(eval_mod, "REPO_ROOT", tmp_path / "checkout")
     fetched: list[tuple[str | None, str | None]] = []
 
     def fake_fetch(*, repo_id, out_dir, revision=None, expected_weights_sha256=None):
@@ -226,6 +232,108 @@ def test_adapter_cache_refetches_when_repo_or_revision_changes(tmp_path: Path, m
         ("example-org/repo-b", "rev1"),
         ("example-org/repo-b", "rev2"),
     ]
+
+
+def test_eval_refuses_adapter_symlink_into_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    work_dir = tmp_path / "work"
+    work_dir.mkdir()
+    (work_dir / "adapter").symlink_to(checkout, target_is_directory=True)
+    out_dir = tmp_path / "out"
+
+    monkeypatch.setattr(eval_mod, "REPO_ROOT", checkout)
+    monkeypatch.setattr(eval_mod, "fetch_adapter", lambda **_: pytest.fail("Refusal must precede adapter fetch"))
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+
+    with pytest.raises(SystemExit, match="outside the checkout") as exc:
+        main(
+            [
+                "--arm",
+                "trained",
+                "--model",
+                "test-org/adapter",
+                "--work-dir",
+                str(work_dir),
+                "--out-dir",
+                str(out_dir),
+                "--gpus",
+                "1",
+            ]
+        )
+    assert len(str(exc.value).splitlines()) == 1
+    assert str(checkout) in str(exc.value)
+    assert not out_dir.exists()
+
+
+def _copy_launcher(checkout: Path) -> Path:
+    launcher = Path("scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh")
+    (checkout / launcher).parent.mkdir(parents=True)
+    for path in (launcher, launcher.with_name("output_paths.py")):
+        (checkout / path).write_bytes((REPO_ROOT / path).read_bytes())
+    return launcher
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+@pytest.mark.parametrize("link_name", ["log", "log/run.log", "external/log"])
+def test_launcher_refuses_log_symlink_into_checkout(tmp_path: Path, shell: str, link_name: str) -> None:
+    executable = shutil.which(shell)
+    if shell == "zsh" and executable is None:
+        pytest.skip("zsh is unavailable")
+    assert executable
+    checkout = tmp_path / "checkout"
+    launcher = _copy_launcher(checkout)
+    out_dir = tmp_path / "out"
+    if link_name == "external/log":
+        out_dir.mkdir()
+        external = tmp_path / "logs"
+        external.mkdir()
+        (out_dir / "log").symlink_to(external, target_is_directory=True)
+        link = external / "run.log"
+    else:
+        link = out_dir / link_name
+        link.parent.mkdir(parents=True)
+    target = checkout if link_name == "log" else checkout / "run.log"
+    link.symlink_to(target)
+
+    stub = tmp_path / "python"
+    stub.write_text(
+        f"""#!/bin/bash
+if [[ $1 == -c ]]; then
+    exec {shlex.quote(sys.executable)} "$@"
+fi
+echo 'Unexpected corpus fetch or training call' >&2
+exit 7
+""",
+        encoding="utf-8",
+    )
+    stub.chmod(0o755)
+    env = {
+        "PATH": f"{tmp_path}:/usr/bin:/bin",
+        "TMPDIR": str(tmp_path),
+        "ZDOTDIR": str(tmp_path),
+        "DATASET_REPO": "test-org/corpus",
+        "OUT_DIR": str(out_dir),
+    }
+    proc = subprocess.run(
+        [executable, str(launcher)], cwd=checkout, env=env, capture_output=True, text=True, check=False, timeout=60
+    )
+    assert proc.returncode == 1, proc.stderr
+    assert proc.stdout == ""
+    assert proc.stderr == f"Set OUT_DIR to a path outside the checkout ({str(link)!r} resolves to {str(target)!r}).\n"
+    assert not (tmp_path / "datadoctor_gptoss").exists()
+
+
+def test_external_log_directory_can_be_shared_and_link_back(tmp_path: Path) -> None:
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    output = tmp_path / "output"
+    logs = tmp_path / "shared-logs"
+    output.mkdir()
+    logs.mkdir()
+    (output / "log").symlink_to(logs, target_is_directory=True)
+    (logs / "output").symlink_to(output, target_is_directory=True)
+    assert resolve_output_path(output, setting="OUT_DIR", checkout=checkout, scan_tree=True) == output
 
 
 def test_submission_manifest_and_cards_contract():
@@ -1013,62 +1121,53 @@ def test_halo043_cut_known_aliases_and_unknown_model_refusals(tmp_path: Path, ca
 
 def test_halo044_default_suite_is_rb2_and_rb1_reachable(tmp_path: Path, capsys):
     sub = yaml.safe_load((REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8"))
-    assert "--suite ${SUITE:-rb2}" in sub["finetune"]["eval_command"]
-
-    # Default --suite (omitted) runs primary RB2 only (no RB1 steps)
-    main(
-        [
-            "--model",
-            DEFAULT_BASE_MODEL,
-            "--gpus",
-            "1",
-            "--work-dir",
-            str(tmp_path / "w_def"),
-            "--out-dir",
-            str(tmp_path / "o_def"),
-            "--dry-run",
-        ]
+    command = sub["finetune"]["eval_command"]
+    checkout = tmp_path / "checkout"
+    _copy_launcher(checkout)
+    stub = tmp_path / "python"
+    stub.write_text(
+        f"""#!/bin/bash
+if [[ $1 == -c ]]; then
+    exec {shlex.quote(sys.executable)} "$@"
+fi
+printf '%s\\n' "$@"
+""",
+        encoding="utf-8",
     )
-    def_names = [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
-    assert "eval_rb2_base" in def_names
-    assert not any("rb1" in n for n in def_names)
+    stub.chmod(0o755)
+    env = {
+        "PATH": f"{tmp_path}:/usr/bin:/bin",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": str(tmp_path),
+        "ARM": "base",
+        "VLLM_SERVER_URL": "http://127.0.0.1:8000",
+    }
 
-    # Secondary RB1 stays reachable via --suite rb1 and --suite all
-    main(
-        [
-            "--suite",
-            "rb1",
-            "--model",
-            DEFAULT_BASE_MODEL,
-            "--gpus",
-            "1",
-            "--work-dir",
-            str(tmp_path / "w_rb1"),
-            "--out-dir",
-            str(tmp_path / "o_rb1"),
-            "--dry-run",
-        ]
-    )
-    rb1_names = [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
+    def planned_steps(**overrides: str) -> list[str]:
+        proc = subprocess.run(
+            ["bash", "-c", command],
+            cwd=checkout,
+            env={**env, **overrides},
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=60,
+        )
+        flag, module, *args = proc.stdout.splitlines()
+        assert (flag, module) == ("-m", eval_mod.__name__)
+        assert args[args.index("--vllm-server-url") + 1] == env["VLLM_SERVER_URL"]
+        main([*args, "--gpus", "1", "--dry-run"])
+        return [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
+
+    default_names = planned_steps()
+    assert "eval_rb2_base" in default_names
+    assert not any("rb1" in n for n in default_names)
+
+    rb1_names = planned_steps(SUITE="rb1")
     assert "eval_rb1_base" in rb1_names
     assert not any("rb2" in n for n in rb1_names)
 
-    main(
-        [
-            "--suite",
-            "all",
-            "--model",
-            DEFAULT_BASE_MODEL,
-            "--gpus",
-            "1",
-            "--work-dir",
-            str(tmp_path / "w_all"),
-            "--out-dir",
-            str(tmp_path / "o_all"),
-            "--dry-run",
-        ]
-    )
-    all_names = [s["name"] for s in json.loads(capsys.readouterr().out)["steps"]]
+    all_names = planned_steps(SUITE="all")
     assert "eval_rb2_base" in all_names and "eval_rb1_base" in all_names
 
 

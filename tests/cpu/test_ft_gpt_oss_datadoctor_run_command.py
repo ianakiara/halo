@@ -1,5 +1,4 @@
-"""gptoss: run.command is the fine-tuning run (reproduce.sh: finetune.command's steps, a new output_dir per run)
-and refuses to run outside the submission branch."""
+"""The GPT-OSS manifest commands share a training launcher that keeps its config out of the training output."""
 
 import os
 import shutil
@@ -14,78 +13,76 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = "scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh"
 
 
-def test_reproduce_sh_is_finetune_command_with_a_new_output_dir(tmp_path: Path) -> None:
+@pytest.mark.parametrize("section", ["run", "finetune"])
+def test_training_command_stages_config_beside_output(tmp_path: Path, section: str) -> None:
     manifest = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))
-    steps = manifest["finetune"]["command"].split(" && ")
-    assert len(steps) == 2
-    script_text = (REPO_ROOT / SCRIPT).read_text(encoding="utf-8")
-    assert "set -euo pipefail" in script_text
-    assert "scripts.competition.ft_gpt_oss_datadoctor.fetch_hf_artifacts corpus" in script_text
-    assert "scripts/training/sft.py" in script_text
-    # Run it from a checkout root with a space in its path, stubbing fetch/sft while allowing the inline YAML rewrite
-    # to run with the real Python interpreter; verify corpus, runtime YAML, and output_dir all stay outside the repo
-    # and that out_dir does not exist (remains empty) when sft.py is invoked.
+    command = manifest[section]["command"]
     root = tmp_path / "check out"
     (root / SCRIPT).parent.mkdir(parents=True)
     shutil.copy(REPO_ROOT / SCRIPT, root / SCRIPT)
-    cfg_rel = Path("configs/ft_gpt_oss_datadoctor/ft_gpt_oss_20b_datadoctor_1gpu.yaml")
-    (root / cfg_rel).parent.mkdir(parents=True)
-    shutil.copy(REPO_ROOT / cfg_rel, root / cfg_rel)
-    log, data_dir, out_dir = tmp_path / "log", tmp_path / "data dir", tmp_path / "run dir"
-    cfg_dump = tmp_path / "captured_cfg.yaml"
-    real_py = os.path.abspath(sys.executable)
-    stubs = (
-        "python() {\n"
-        '  if [ "${1:-}" = "-" ]; then\n'
-        '    "$REAL_PY" "$@"\n'
-        "    return $?\n"
-        "  fi\n"
-        '  if [ "${1:-}" = "scripts/training/sft.py" ]; then\n'
-        '    if [ -e "$OUT_DIR" ]; then echo "OUT_DIR pre-created!" >&2; return 9; fi\n'
-        '    cp "$2" "$CFG_DUMP"\n'
-        "  fi\n"
-        '  { printf python; printf \'|%s\' "$@"; echo; } >> "$STUB_LOG"\n'
-        "}\n"
-        "export -f python\n"
-    )
+    output_paths = Path(SCRIPT).with_name("output_paths.py")
+    shutil.copy(REPO_ROOT / output_paths, root / output_paths)
+    recipe = manifest["finetune"]["recipe"]
+    (root / recipe).parent.mkdir(parents=True)
+    shutil.copy(REPO_ROOT / recipe, root / recipe)
+    stubs = """python() {
+        if [[ $1 == -c || $1 == - ]]; then
+            "$REAL_PYTHON" "$@"
+        else
+            { printf python; printf '|%s' "$@"; echo; } >> "$STUB_LOG"
+        fi
+    }
+    export -f python"""
+    log = tmp_path / "log"
+    out_dir = tmp_path / "run dir"
+    data_dir = tmp_path / "corpus dir"
     env = {
         "PATH": os.pathsep.join(("/usr/bin", "/bin")),
-        "REAL_PY": real_py,
-        "STUB_LOG": str(log),
-        "CFG_DUMP": str(cfg_dump),
-        "DATA_DIR": str(data_dir),
-        "OUT_DIR": str(out_dir),
-        "DATASET_REPO": "org/corpus",
+        "PYTHONDONTWRITEBYTECODE": "1",
         "TMPDIR": str(tmp_path),
+        "REAL_PYTHON": sys.executable,
+        "STUB_LOG": str(log),
+        "OUT_DIR": str(out_dir),
+        "DATA_DIR": str(data_dir),
+        "DATASET_REPO": "org/corpus",
     }
-    bash = os.path.abspath(shutil.which("bash") or "bash")
     proc = subprocess.run(
-        [bash, "-c", f"{stubs}\nbash {SCRIPT}"], cwd=root, env=env, capture_output=True, check=False, timeout=60
+        ["bash", "-c", f"{stubs}\n{command}"], cwd=root, env=env, capture_output=True, check=False, timeout=60
     )
     assert (proc.returncode, proc.stdout, proc.stderr) == (0, f"trained adapter: {out_dir}\n".encode(), b"")
-    lines = log.read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 2
-    assert lines[0] == "|".join(
-        [
-            "python",
-            "-m",
-            "scripts.competition.ft_gpt_oss_datadoctor.fetch_hf_artifacts",
-            "corpus",
-            "--repo-id",
-            "org/corpus",
-            "--out-dir",
-            str(data_dir),
-        ]
-    )
-    sft_parts = lines[1].split("|")
-    assert sft_parts[:2] == ["python", "scripts/training/sft.py"]
-    run_cfg_path = Path(sft_parts[2])
-    assert not run_cfg_path.is_relative_to(root), "runtime config must not be written inside the repository tree"
-    assert not run_cfg_path.is_relative_to(out_dir), "runtime config must not be written inside out_dir"
-    assert not run_cfg_path.exists(), "temporary runtime config dir was not cleaned up on exit"
-    captured = yaml.safe_load(cfg_dump.read_text(encoding="utf-8"))
-    assert captured["dataset"] == str(data_dir / "sft_train.jsonl")
-    assert captured["output_dir"] == str(out_dir)
+    fetch_call, train_call = log.read_text(encoding="utf-8").splitlines()
+    fetch = "python -m scripts.competition.ft_gpt_oss_datadoctor.fetch_hf_artifacts corpus --repo-id org/corpus"
+    assert fetch_call.split("|") == [*fetch.split(), "--out-dir", str(data_dir)]
+    python, train, config = train_call.split("|")
+    assert (python, train) == ("python", "scripts/training/sft.py")
+    run_config = Path(config)
+    assert run_config.parent == out_dir.parent
+    cfg = yaml.safe_load(run_config.read_text(encoding="utf-8"))
+    assert cfg["dataset"] == str(data_dir / "sft_train.jsonl")
+    assert cfg["output_dir"] == str(out_dir)
+    assert not out_dir.exists() or not any(out_dir.iterdir())
+
+    # Pin the clock so two launches in the same second must still get separate checkpoints.
+    env.pop("OUT_DIR")
+    env["HALO_DATA_ROOT"] = str(tmp_path)
+    fixed_clock = "date() { echo 20261212T000000Z; }; export -f date"
+    outputs = []
+    for _ in range(2):
+        result = subprocess.run(
+            ["bash", "-c", f"{stubs}\n{fixed_clock}\n{command}"],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=60,
+        )
+        chosen = Path(result.stdout.strip().removeprefix("trained adapter: "))
+        assert chosen.parent == tmp_path / "datadoctor_gptoss" / "runs"
+        assert chosen.name.startswith("g1_sft_r16_ep2-20261212T000000Z-")
+        assert Path(f"{chosen}.run_config.yaml").is_file()
+        outputs.append(chosen)
+    assert outputs[0] != outputs[1]
 
 
 # run.command is the fine-tuning run and runs from the submission branch only: without the script (the base commit,
