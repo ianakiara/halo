@@ -1374,7 +1374,6 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         self._tensor_offload_batch = (0, None)
         self._param_storage_ptrs: frozenset[int] = frozenset()
         self._selective_installed = False
-        self._steady_caps: dict[tuple, int] = {}
         self._device_total: int | None = None
         self._graph_runner = MuseGlimmerDecoderGraphRunner()
         self._fp8_owner = fp8_owner
@@ -1401,7 +1400,6 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         self._stock_starts.clear()
         self._planned.clear()
         self._overshoot.clear()
-        self._steady_caps.clear()
         self._logged_shapes.clear()
         self._offloader.close()
         self._offloader = BoundaryOffloader(self._device)
@@ -1431,7 +1429,6 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
             excess = max(peak - max(cap, peak_before), reserved_peak - max(cap, reserved_before))
             if excess > 0:
                 had_overshoot = True
-                self._steady_caps.pop(key, None)
                 self._overshoot[key] = self._overshoot.get(key, 0) + excess
                 logger.warning(
                     "Muse Glimmer selective recompute shape=%s passed its %.2f GiB cap by %.2f GiB; later budgets for "
@@ -1472,7 +1469,6 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         self._baselines.clear()
         self._stock_starts.clear()
         self._planned.clear()
-        self._steady_caps.clear()
         if not states:
             return
         gc.collect()
@@ -1525,7 +1521,6 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         self._baselines.clear()
         self._stock_starts.clear()
         self._planned.clear()
-        self._steady_caps.clear()
 
     def _park_embedding(self) -> None:
         if self._embedding is None or self._embedding_forward is not None or not muse_glimmer_park_embedding():
@@ -1562,7 +1557,6 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
         self._baselines.clear()
         self._stock_starts.clear()
         self._planned.clear()
-        self._steady_caps.clear()
 
     def policy_for_layer(self, layer, tokens: int):
         planned_tokens, policies = self._selected
@@ -1723,7 +1717,7 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
                 yield
                 return
 
-            budget, cap = self._available_budget(allocated, baseline, tokens, baseline_key)
+            budget, cap = self._available_budget(allocated, baseline, tokens)
             budget -= self._overshoot.get(baseline_key, 0)
             can_replay = 4096 <= tokens < min(24 * 1024, self._packed_token_limit)
             if tokens >= self._packed_token_limit:
@@ -1840,19 +1834,16 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
             if offload is not None:
                 offload.close()
 
-    def _available_budget(self, allocated, baseline, tokens, baseline_key=None):
+    def _available_budget(self, allocated, baseline, tokens):
         """The bytes a plan may save, and the device cap it plans under: the device less a fixed reserve, a larger one
-        from the long-tier token count on."""
-        cap = self._steady_caps.get(baseline_key) if (baseline_key is not None and not self._overshoot) else None
-        if cap is None:
-            free, total = torch.cuda.mem_get_info(self._device)
-            self._device_total = total
-            reserve = self._device_reserve
-            if tokens >= self._long_tier_tokens:
-                reserve = max(reserve, self._long_device_reserve)
-            cap = min(total - reserve, free + torch.cuda.memory_reserved(self._device))
-            if baseline_key is not None and not self._overshoot:
-                self._steady_caps[baseline_key] = cap
+        from the long-tier token count on. The device is read on every planned step: memory outside the caching
+        allocator can grow after a shape's first step."""
+        free, total = torch.cuda.mem_get_info(self._device)
+        self._device_total = total
+        reserve = self._device_reserve
+        if tokens >= self._long_tier_tokens:
+            reserve = max(reserve, self._long_device_reserve)
+        cap = min(total - reserve, free + torch.cuda.memory_reserved(self._device))
         start, peak = baseline
         return cap - max(peak, allocated + max(0, peak - start)) - _PROJECTION_MEMORY_MARGIN, cap
 
