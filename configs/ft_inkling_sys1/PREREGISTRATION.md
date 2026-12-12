@@ -27,7 +27,7 @@ We start with a minimal naive-first Phase 1 MVP (`Arm A`: stock Halo SFT vs `Arm
   - Default `attn_implementation: "eager"` across all eval arms (identical across `bare`, `prompted_bare`, and `trained`).
   - `json_case` uses the exact same generation budget across `bare`, `prompted_bare`, and `trained` (`max_new_tokens=384`, `temperature=0.0`, `batch_size=16`, `seeds=101` for deterministic greedy; `--seeds 101,102,103` when sampling `temperature > 0`; `attn_implementation=eager`, `reasoning_effort=none`) and reports `at_cap_rate` per arm.
   - Closure-based `detect_conv_path()` inspects `transformers.models.inkling2_loop.modeling_inkling2_loop` (`causal_conv1d_fn`, `causal_conv1d_update` -> `"native_causal_conv1d"`, `"torch_fallback"`, or fail-closed `"unknown"`). Every receipt stamps `conv_path` and `env_stamp.venv_label`; `--compare` refuses mismatched `conv_path` or `"unknown"`.
-- **Pre-GPU scorer sanity invariant:** Gate 0 runs `--dry-run uniform` on `dev_select.parquet` (`n_cases=200`, `n_decisions=1000`); `--dry-run uniform` on pinned `test` parquet runs immediately before the single post-pick `test` read (never during Gate 0) and must match `bench/score_with_jobs.py` bit-exact to `1e-12` (`accuracy=0.2765`, `kl_from_gold=0.4445`, `brier=0.2382`, `ece=0.0450`).
+- **Pre-GPU scorer sanity invariant:** Gate 0 runs `--dry-run uniform` on `dev_select.parquet` (`n_cases=200`, `n_decisions=1000`); `--dry-run uniform` on pinned `test` parquet runs immediately before the single post-pick `test` read (never during Gate 0) and must match `bench/score_with_jobs.py` bit-exact to `1e-12`.
 
 ## 3. Gate 0 — Bare Screen Kill Rule (Run BEFORE Training on `dev_select`)
 
@@ -75,18 +75,13 @@ Evaluate the single frozen pick against `bare` (and `prompted_bare`) with zero p
 
 Executed strictly on `train_fit`/`dev_select` before any trained run touches `all/test-00000-of-00001.parquet` (`4f294f218ea1da27f3efef936359389c62ea4d3973a41457732990f1d31b647c`), which remains 100% untouched.
 
-- **Gate 0 (`dev_select`, 200 cases / 1,000 decisions, `native_causal_conv1d`):** `bare` `logprob` acc `0.726`, KL `2.02`, ECE `0.207`; `json_case` strict `1.000`, acc `0.742`, `at_cap 0`, `117.5` mean tokens -> **`PROCEED`**; `prompted_bare` `json_case` strict `1.000`, acc `0.738`.
-- **Phase 1 (`dev_select`, `native_causal_conv1d`, `epoch = 0.435` at 80 steps):**
-  - Arm A (`naive_sft`) `ckpt-40`: LP acc `0.7590`, KL `0.2426`, ECE `0.0321`; JC strict `1.0000`, acc `0.7290`, KL `0.2659`, cap `0.0000`.
-  - Arm A (`naive_sft`) `ckpt-80`: LP acc `0.7920`, KL `0.2785`, ECE `0.0349`; JC strict `1.0000`, acc `0.7500`, KL `0.2513`, Brier `0.1137`, ECE `0.0905`, cap `0.0000`.
-  - Arm B (`option_kl`) `ckpt-40`: LP acc `0.7680`, KL `0.1450`, ECE `0.2152`; JC strict `1.0000`, acc `0.7330`, KL `0.2639`, cap `0.0000`.
-  - Arm B (`option_kl`) `ckpt-80`: LP acc `0.7930`, KL `0.1140`, Brier `0.0579`, ECE `0.1529`; JC strict `1.0000`, acc `0.7320` (`security_incidents` dropped to `0.6400`), KL `0.2589`, Brier `0.1187`, ECE `0.0937`, cap `0.0000`.
-- **Diagnosed Causes of `logprob` (+6.7 pp) vs `json_case` (-1.0 pp / +0.8 pp) Gap:**
-  1. Both arms stopped at `0.435` of an epoch (`eval_loss` still decreasing).
-  2. Arm B's `group_by_length` segregated `json_case` (`2,448-4,553` chars) from `logprob` (`581-2,622` chars) into separate batches.
-  3. Arm B's `5:1` row mix + unweighted JSON CE diluted `json_case` `label`/`confidence` tokens to `<1%` of gradient, with 6-decimal repeating confidence noise.
+- **Gate 0 (`dev_select`, 200 cases):** Bare screen did not trigger the §3 NO-GO kill rule (`PROCEED`; raw dev-phase JSON logs omitted from shipped tree).
+- **Phase 1 & Diagnosed `logprob` vs `json_case` Gap (qualitative summary; dev-phase candidate JSONs not shipped):**
+  1. Both Phase 1 arms stopped well under one epoch while validation loss was still decreasing.
+  2. Arm B's `group_by_length` segregated long `json_case` rows from shorter `logprob` rows into separate batches.
+  3. Unweighted JSON CE diluted `label`/`confidence` value tokens relative to syntax tokens, with noisy multi-decimal confidences.
 - **Pre-Test Follow-Up Adjustments (`2026-12-11T09:05Z`, `all/test` untouched):**
-  - Round `json_case` confidences to `2` decimals (`oracle_jc` KL `0.1049` vs `0.1048`); Arm A2 (`naive_sft`) runs `160` steps (`save_steps=80`); Arm B2 (`option_kl`) sets `train_sampling_strategy: random`, repeats `train_fit` `json_case` `2x` (`dev_select` stays `1x`), applies value-token-weighted JSON CE (`json_loss_weight=2.5`, `json_value_weight=4.0`, `json_syntax_weight=0.25`) over `140` steps (`save_steps=70`).
+  - Round `json_case` confidences to `2` decimals; Arm A2 (`naive_sft`) runs `160` steps (`save_steps=80`); Arm B2 (`option_kl`) sets `train_sampling_strategy: random`, repeats `train_fit` `json_case` `2x` (`dev_select` stays `1x`), and applies value-token-weighted JSON CE (`json_loss_weight=2.5`, `json_value_weight=4.0`, `json_syntax_weight=0.25`) over `140` steps (`save_steps=70`).
 - **Amended Candidate Set & Unchanged §4 Pick Rule (8 candidates total, pre-test):**
   - Candidates joining the pre-test `dev_select` pick (200 cases):
     1. Phase 1 Arm A (`naive_sft`): `ckpt-40`, `ckpt-80`
@@ -98,26 +93,10 @@ Executed strictly on `train_fit`/`dev_select` before any trained run touches `al
 
 ## 8. Frozen Pre-Test Pick (2026-12-11T12:05Z)
 
-Both follow-up training and dev evaluation runs exited clean (`rc 0`) with zero `test` contact (`all/test-00000-of-00001.parquet` `4f294f218ea1da27f3efef936359389c62ea4d3973a41457732990f1d31b647c` remains 100% untouched):
+Both follow-up training and `dev_select` evaluation runs completed prior to any `test` contact (`all/test-00000-of-00001.parquet` `4f294f218ea1da27f3efef936359389c62ea4d3973a41457732990f1d31b647c` remained untouched until freeze):
 
-- **Training & Split Integrity Receipts:**
-  - `armA2_v4`: `train_runtime=2592s` (`160` steps, `epoch=0.8713`, `train_loss=0.4592`, `eval_loss 0.1219 -> 0.1192`), `split_manifest.json` `dev_sha=6e8c8b581b77`, `decontam_vs_test=0/0/0` (`train_fit`: `1,000` `json_case` / `5,000` `logprob`).
-  - `armB2_v4`: `train_runtime=2620s` (`140` steps, `epoch=0.6531`, `train_loss=0.7492`, `eval_loss 0.4728 -> 0.4581`), `split_manifest.json` `dev_sha=6e8c8b581b77`, `decontam_vs_test=0/0/0` (`train_fit`: `2,000` `json_case` / `5,000` `logprob`), shared cache `COPY_OK`.
-- **8-Candidate `dev_select` Composite Ranking (§4 Unchanged Rule: `200` cases / `1,000` decisions, `native_causal_conv1d`, `attn=eager`):**
-  - `bare` baseline: LP acc `0.7260`, KL `2.0211`, Brier `0.3085`, ECE `0.2071`; JC strict `1.0000`, acc `0.7420`, KL `0.3448`, cap `0.0000`, `117.5` mean tokens (`prompted_bare`: LP acc `0.7290`, KL `2.0630`; JC strict `1.0000`, acc `0.7380`, KL `0.3547`).
-  - #1 **`armB2_ckpt70`** (`armB2_v4`, step `70`, `comp=7.50` [`r_kl=2.0`, `r_acc=1.0`, `r_json=4.5`]): LP acc `0.7970` (`+0.0710` `[+0.0430, +0.0980]`), KL `0.1071`, Brier `0.0560`, ECE `0.1571`; JC strict `1.0000`, acc `0.7710` (`+0.0290` `[+0.0000, +0.0600]`; beats `prompted_bare`), KL `0.2265`, cap `0.0000`, `117.7` tok.
-  - #2 `armB_ckpt80` (`armB_mvp`, step `80`, `comp=9.50`): LP acc `0.7930`, KL `0.1140`, Brier `0.0579`; JC strict `1.0000`, acc `0.7320`, KL `0.2589`, cap `0.0000`.
-  - #3 `armB2_ckpt140` (`armB2_v4`, step `140`, `comp=10.00`): LP acc `0.7850`, KL `0.1001`, Brier `0.0535`; JC strict `1.0000`, acc `0.7760`, KL `0.2266`, cap `0.0000`, `117.6` tok.
-  - #4 `armA_ckpt80` (`armA_mvp`, step `80`, `comp=13.50`): LP acc `0.7920`, KL `0.2785`, Brier `0.1095`; JC strict `1.0000`, acc `0.7500`, KL `0.2513`, cap `0.0000`.
-  - #5 `armB_ckpt40` (`armB_mvp`, step `40`, `comp=15.50`): LP acc `0.7680`, KL `0.1450`, Brier `0.0741`; JC strict `1.0000`, acc `0.7330`, KL `0.2639`, cap `0.0000`.
-  - #6 `armA2_ckpt160` (`armA2_v4`, step `160`, `comp=17.00`): LP acc `0.7850`, KL `0.3696`, Brier `0.1128`, ECE `0.0201`; JC strict `1.0000`, acc `0.7840`, KL `0.2460`, cap `0.0000`.
-  - #7 `armA_ckpt40` (`armA_mvp`, step `40`, `comp=17.50`): LP acc `0.7590`, KL `0.2426`, Brier `0.1072`; JC strict `1.0000`, acc `0.7290`, KL `0.2659`, cap `0.0000`.
-  - #8 `armA2_ckpt80` (`armA2_v4`, step `80`, `comp=17.50`): LP acc `0.7780`, KL `0.3086`, Brier `0.1097`, ECE `0.0164`; JC strict `1.0000`, acc `0.7560`, KL `0.2435`, cap `0.0000`.
-- **Winner (`armB2_ckpt70`) `dev_select` Workflow Breakdown vs `bare`:**
-  - `agent_trace_observability`: LP acc `0.7800` (`+0.0720`), KL `0.1198` (`-3.0312`); JC acc `0.7600` (`+0.0400`), KL `0.2208` (`-0.1640`).
-  - `customer_service`: LP acc `0.7960` (`+0.0280`), KL `0.0945` (`-1.4894`); JC acc `0.7840` (`+0.0000`), KL `0.2359` (`-0.0865`).
-  - `invoice_processing`: LP acc `0.8360` (`+0.0880`), KL `0.1072` (`-0.7802`); JC acc `0.7640` (`+0.0160`), KL `0.2770` (`-0.0755`).
-  - `security_incidents`: LP acc `0.7760` (`+0.0960`), KL `0.1069` (`-2.3554`); JC acc `0.7760` (`+0.0600`), KL `0.1724` (`-0.1471`).
+- **Selected Candidate Training Receipt (`competition/receipts/ft_inkling_sys1/armB2_v4_train_receipt.json`):** `armB2_v4` ran `140` optimization steps (`epoch=0.6531`, `train_runtime=2620s`, `process_wall=2658s`, `job_wall=2784s`, `train_loss=0.7492`, `eval_loss 0.4728 -> 0.4581`, `split_manifest_sha256=6f62593dcf05876b481721dca7bbc6b57d616e14ef578eef4faa23484262e711`, `train_fit=1,000`, `dev_select=200`; `checkpoint-70` saved at `1353s`).
+- **8-Candidate `dev_select` Selection (§4 Unchanged Rule, `200` cases):** Applying the unchanged §4 composite-rank rule across all 8 pre-test candidates ranked **`armB2_ckpt70`** (`armB2_v4`, step `70`) `#1` of 8 on `dev_select` with `json_case` `at_cap_rate <= 0.01`. Dev-phase selection/workflow JSONs (`armA`, `armB`, `armA2`, `dev_select` comparisons) are omitted from the shipped tree; only the held-out `test`, `G1`, training, and cold-eval receipts are shipped under `competition/receipts/ft_inkling_sys1/`.
 - **Frozen Pre-Test Pick & Next Execution:**
   - **Frozen pick:** `armB2_ckpt70` (`armB2_v4/train/checkpoint-70`, step `70` under `configs/ft_inkling_sys1/inkling2_mini_sys1_kl.yaml` `max_steps: 140`) is hereby frozen before any `test` evaluation.
   - **Post-pick §5 evaluation:** Execute `bare`, `prompted_bare`, and `armB2_ckpt70` on pinned `all/test-00000-of-00001.parquet` (`--seeds 101,102,103`, matched `attn_implementation=eager` and `native_causal_conv1d`; originally queued as 1 pass, verified across 3 deterministic passes in §9) plus General-500 G1 (`bare` vs `armB2_ckpt70`), with Leave-One-Workflow-Out (`security_incidents` holdout) optional and not run.
@@ -127,12 +106,12 @@ Both follow-up training and dev evaluation runs exited clean (`rc 0`) with zero 
 All post-pick gates executed cleanly on 1x `RTX PRO 6000` (`native_causal_conv1d`, `attn_implementation=eager`, committed under `competition/receipts/ft_inkling_sys1/`):
 
 - **Held-out `all/test` (`400` cases / `2,000` decisions; `0/0/0` overlap vs `train_fit.parquet` `2ac8ce20...` per §8 / `build_mvp_dataset.py`):**
-  - `logprob`: `armB2_ckpt70` acc `0.7795`, KL `0.1014`, Brier `0.0547`, ECE `0.1422` vs `bare` (`0.6870` / `2.2411` / `0.3278` / `0.2408`, acc delta `+0.0924 [0.0695, 0.1144]`, `p = 1.143920213808137e-12`) and `prompted_bare` (`0.7040` / `2.4846` / `0.3184` / `0.2271`, acc delta `+0.0755 [0.0519, 0.0984]`, `p = 1.923243431992492e-08`).
-  - `json_case` (greedy seed `101`, `strict=1.0000`, `at_cap=0.0000`, `117.65` mean tokens): `armB2_ckpt70` acc `0.7675`, KL `0.2368`, Brier `0.0947`, ECE `0.1090` vs `bare` (`0.6805` / `0.3769` / `0.1899` / `0.1103`, acc delta `+0.0869 [0.0615, 0.1105]`, `p = 7.638459201593305e-09`) and `prompted_bare` (`0.7025` / `0.3068` / `0.1509` / `0.0635`, acc delta `+0.0649 [0.0420, 0.0869]`, `p = 3.49068270233775e-08`; disclosed ECE regression `+0.0455 [0.0095, 0.0752]`).
+  - `logprob`: `armB2_ckpt70` acc `0.7795`, KL `0.1014`, Brier `0.0547`, ECE `0.1422` vs `bare` (`0.6870` / `2.2411` / `0.3278` / `0.2408`, acc delta `+0.0924 [0.0695, 0.11449999999999994]`, `p = 1.143920213808137e-12`) and `prompted_bare` (`0.7040` / `2.4846` / `0.3184` / `0.2271`, acc delta `+0.0755 [0.0519, 0.09849999999999992]`, `p = 1.923243431992492e-08`).
+  - `json_case` (greedy seed `101`, `strict=1.0000`, `at_cap=0.0000`, `117.65` mean tokens): `armB2_ckpt70` acc `0.7675`, KL `0.2368`, Brier `0.0947`, ECE `0.1090` vs `bare` (`0.6805` / `0.3769` / `0.1899` / `0.1103`, acc delta `+0.0869 [0.0615, 0.11050000000000004]`, `p = 7.638459201593305e-09`) and `prompted_bare` (`0.7025` / `0.3068` / `0.1509` / `0.0635`, acc delta `+0.0649 [0.0420, 0.08699999999999997]`, `p = 3.49068270233775e-08`; disclosed ECE regression `+0.0455 [0.009409999999996727, 0.0752]`).
 - **3-Pass Deterministic Repeats (`repeats=3` on `test`; `repeats_r2_summary.json`, `repeats_r3_summary.json`, `repeats_r1_r2_r3_aggregate.json`):** Executed 3 independent deterministic passes across all 3 arms and both modes with zero post-freeze tuning: pass 1 (`post_pick`), pass 2 (`rep2`, full single-job pass), and pass 3 (`rep3` completed all 3 `logprob` arms plus `bare` `json_case` before hitting the 55-minute single-job wall limit due to ~6 min weight loading per arm; `rep3b` completed `prompted_bare` and `trained` `json_case` in a fresh `1526s` finishing pass with read-only comparison against pass 3 `bare_json_case.json`). All 3 passes were bit-identical (`max_abs_diff = 0.0`, `0` pass-to-pass variance: `logprob` `0.6870 / 0.7040 / 0.7795`, `json_case` `0.6805 / 0.7025 / 0.7675`); G1 ran 1 pass per cap step.
 - **Halo `general_regression_500` G1 non-regression (`500` items, `reasoning_effort=low`):**
   - Raw `K=1024`: `bare 0.8760` (`20/500` capped) vs `trained 0.8640` (`33/500` capped), delta `-0.0120` (uncapped `n=464` `0.9246 -> 0.9288`, `+0.0043`).
   - `K=4096` (36 capped IDs): `bare 0.8940` (`4/500`) vs `trained 0.8960` (`9/500`), delta `+0.0020` (fails `1%` cap guard alone).
-  - `K=8192` (10 capped IDs): **`NON_REGRESSION_PASS` + `LADDER_PASS`** (`bare 0.8940`, `2/500` `0.0040` vs `trained 0.8980`, `5/500` `0.0100`, delta `+0.0040` `[-0.0080, 0.0180]` strict / `[-0.0080, 0.0160]` lenient; uncapped `n=495` `0.8970 -> 0.9070`, `+0.0101 [0.0000, 0.0222]`).
+  - `K=8192` (10 capped IDs): **`NON_REGRESSION_PASS` + `LADDER_PASS`** (`bare 0.8940`, `2/500` `0.0040` vs `trained 0.8980`, `5/500` `0.0100`, delta `+0.0040` `[-0.0080, 0.0180]` strict / `[-0.0080, 0.0160]` lenient; uncapped `n=495` `0.8970 -> 0.9070`, `+0.0101 [0.0000, 0.022222]`).
 - **Cold bare verification (`cold_eval_v8_r3`):** Verbatim `finetune.eval_command` in Halo's locked env with empty `HF_HOME` exited `0` in `976s` (`885.74s` eval, `96264 MiB` peak VRAM, `native_causal_conv1d`, GPU smoke OK), reproducing `logprob 0.6870` and `json_case 0.6805`.
-- **§6 Decision:** `SHIP` (paired 95% bootstrap CIs exclude `0` in our favor vs both `bare` and `prompted_bare` on `logprob` `accuracy`/`kl_from_gold`/`brier`/`ece` and `json_case` `accuracy`/`kl_from_gold`/`brier` at `strict=1.0000`; `json_case` `ece` spans `0` vs `bare` `[-0.0364, 0.0322]` and regresses vs `prompted_bare` `[0.0095, 0.0752]`; G1 `NON_REGRESSION_PASS` at `K=8192`; LOWO not run and disclosed).
+- **§6 Decision:** `SHIP` (paired 95% bootstrap CIs exclude `0` in our favor vs both `bare` and `prompted_bare` on `logprob` `accuracy`/`kl_from_gold`/`brier`/`ece` and `json_case` `accuracy`/`kl_from_gold`/`brier` at `strict=1.0000`; `json_case` `ece` spans `0` vs `bare` `[-0.03645000000000201, 0.0322]` and regresses vs `prompted_bare` `[0.009409999999996727, 0.0752]`; G1 `NON_REGRESSION_PASS` at `K=8192`; LOWO not run and disclosed).
