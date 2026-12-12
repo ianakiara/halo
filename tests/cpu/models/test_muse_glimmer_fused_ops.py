@@ -326,8 +326,13 @@ def test_the_long_reserve_keeps_every_scored_plan_and_lowers_only_the_long_cap(l
 
 @pytest.mark.parametrize(
     "capability, segments, replays",
-    [((12, 0), (4096,), True), ((12, 0), (1001, 3095), False), ((10, 0), (1001, 3095), True)],
-    ids=["sm120-one-segment", "sm120-two-segments", "sm100-two-segments"],
+    [
+        ((12, 0), (4096,), True),
+        ((12, 0), (1001, 3095), False),
+        ((12, 1), (1001, 3095), True),
+        ((10, 0), (1001, 3095), True),
+    ],
+    ids=["sm120-one-segment", "sm120-two-segments", "sm121-two-segments", "sm100-two-segments"],
 )
 def test_the_planner_offers_the_fa4_replay_only_where_the_varlen_kernel_runs(
     lora_decoder, monkeypatch, capability, segments, replays
@@ -551,9 +556,9 @@ def test_direct_fa4_metadata_defers_masks_and_nonzero_position_restarts():
     assert route(shape, None, metadata) == (cu, cu, 3, 3)
 
 
-def _fake_fa4(calls):
+def _fake_fa4(calls, call_kwargs):
     """FA4 on CPU for the direct path: fp32 softmax attention per segment (GQA, bottom-right causal, left window),
-    each call recorded as ``(kind, shape or bounds)``."""
+    each call recorded as ``(kind, shape or bounds)`` in ``calls`` and its keyword arguments in ``call_kwargs``."""
 
     def attend(q, k, v, softmax_scale, causal, window_size):
         group = q.size(1) // k.size(1)
@@ -567,32 +572,29 @@ def _fake_fa4(calls):
         weights = scores.masked_fill(~allowed, float("-inf")).softmax(-1)
         return torch.einsum("hqk,khd->qhd", weights, v).to(q.dtype)
 
-    def flash_attn_func(q, k, v, softmax_scale, causal, deterministic=False, window_size=None):
+    def flash_attn_func(q, k, v, **kwargs):
         calls.append(("dense", tuple(q.shape)))
-        return torch.stack(
-            [attend(*row, softmax_scale, causal, window_size) for row in zip(q, k, v, strict=True)]
-        ), None
+        call_kwargs.append(kwargs)
+        scale, causal, window = kwargs["softmax_scale"], kwargs["causal"], kwargs.get("window_size")
+        return torch.stack([attend(*row, scale, causal, window) for row in zip(q, k, v, strict=True)]), None
 
-    def flash_attn_varlen_func(
-        q, k, v, cu_seqlens_q, cu_seqlens_k, max_seqlen_q, max_seqlen_k, softmax_scale, causal, **kwargs
-    ):
-        calls.append(("varlen", tuple(cu_seqlens_q.tolist())))
-        bq, bk = cu_seqlens_q.tolist(), cu_seqlens_k.tolist()
-        window = kwargs.get("window_size")
+    def flash_attn_varlen_func(q, k, v, **kwargs):
+        calls.append(("varlen", tuple(kwargs["cu_seqlens_q"].tolist())))
+        call_kwargs.append(kwargs)
+        bq, bk = kwargs["cu_seqlens_q"].tolist(), kwargs["cu_seqlens_k"].tolist()
+        scale, causal, window = kwargs["softmax_scale"], kwargs["causal"], kwargs.get("window_size")
         segments = zip(bq[:-1], bq[1:], bk[:-1], bk[1:], strict=True)
-        return torch.cat(
-            [attend(q[a:b], k[c:d], v[c:d], softmax_scale, causal, window) for a, b, c, d in segments]
-        ), None
+        return torch.cat([attend(q[a:b], k[c:d], v[c:d], scale, causal, window) for a, b, c, d in segments]), None
 
     return SimpleNamespace(flash_attn_func=flash_attn_func, flash_attn_varlen_func=flash_attn_varlen_func)
 
 
-def _direct_fa4(monkeypatch, capability, layer_idx, shape, segments=None):
+def _direct_fa4(monkeypatch, capability, layer_idx, shape, segments=None, deterministic=None):
     """The direct FA4 path of a tiny attention layer on CPU, the device reporting ``capability``: a one-row varlen
-    batch of ``segments`` or, with none, a dense ``shape`` batch. Returns the output, the q/k/v projection gradients
-    and the FA4 calls."""
-    calls = []
-    monkeypatch.setattr(muse_glimmer, "_load_fa4", lambda: _fake_fa4(calls))
+    batch of ``segments`` or, with none, a dense ``shape`` batch. Returns the output, the q/k/v projection gradients,
+    the FA4 calls and their keyword arguments."""
+    calls, call_kwargs = [], []
+    monkeypatch.setattr(muse_glimmer, "_load_fa4", lambda: _fake_fa4(calls, call_kwargs))
     monkeypatch.setattr(torch.cuda, "get_device_capability", lambda device=None: capability)
     config = MuseGlimmerTextConfig(**TINY_MUSE_GLIMMER_TEXT_CONFIG)
     config._attn_implementation = "flash_attention_4"
@@ -611,10 +613,12 @@ def _direct_fa4(monkeypatch, capability, layer_idx, shape, segments=None):
             "max_length_q": max(segments),
             "max_length_k": max(segments),
         }
+    if deterministic is not None:
+        kwargs["deterministic"] = deterministic
     hidden = SimpleNamespace(shape=torch.Size((*shape, config.hidden_size)), is_cuda=True)
     output, _ = muse_glimmer._run_fa4_direct(attention, *projections, hidden, None, None, kwargs)
     output.backward(torch.randn(output.shape, generator=generator).bfloat16())
-    return output, tuple(p.grad for p in projections), calls
+    return output, tuple(p.grad for p in projections), calls, call_kwargs
 
 
 @pytest.mark.parametrize("layer_idx", [0, 3], ids=["sliding", "full"])
@@ -625,8 +629,8 @@ def _direct_fa4(monkeypatch, capability, layer_idx, shape, segments=None):
 )
 def test_sm120_runs_each_segment_of_a_varlen_batch_as_its_own_dense_fa4_call(monkeypatch, layer_idx, segments):
     shape = (1, sum(segments))
-    output, grads, calls = _direct_fa4(monkeypatch, (12, 0), layer_idx, shape, segments)
-    stock_output, stock_grads, stock_calls = _direct_fa4(monkeypatch, (10, 0), layer_idx, shape, segments)
+    output, grads, calls, _ = _direct_fa4(monkeypatch, (12, 0), layer_idx, shape, segments)
+    stock_output, stock_grads, stock_calls, _ = _direct_fa4(monkeypatch, (10, 0), layer_idx, shape, segments)
     bounds = tuple(torch.tensor((0, *segments)).cumsum(0).tolist())
     assert stock_calls == [("varlen", bounds)]
     heads, dim = TINY_MUSE_GLIMMER_TEXT_CONFIG["num_attention_heads"], TINY_MUSE_GLIMMER_TEXT_CONFIG["head_dim"]
@@ -638,9 +642,51 @@ def test_sm120_runs_each_segment_of_a_varlen_batch_as_its_own_dense_fa4_call(mon
 
 
 def test_sm120_keeps_a_dense_batch_on_one_fa4_call(monkeypatch):
-    _, _, calls = _direct_fa4(monkeypatch, (12, 0), 0, (2, 32))
+    _, _, calls, _ = _direct_fa4(monkeypatch, (12, 0), 0, (2, 32))
     config = TINY_MUSE_GLIMMER_TEXT_CONFIG
     assert calls == [("dense", (2, 32, config["num_attention_heads"], config["head_dim"]))]
+
+
+@pytest.mark.parametrize("capability", [(12, 1), (10, 0)])
+def test_only_sm120_runs_a_multi_segment_batch_per_segment(monkeypatch, capability):
+    _, _, calls, _ = _direct_fa4(monkeypatch, capability, 0, (1, 64), (30, 34))
+    assert calls == [("varlen", (0, 30, 64))]
+
+
+@pytest.mark.parametrize("deterministic", [False, True])
+@pytest.mark.parametrize("layer_idx", [0, 3], ids=["sliding", "full"])
+def test_each_segment_call_takes_the_varlen_calls_keyword_arguments(monkeypatch, layer_idx, deterministic):
+    _, _, _, segment_kwargs = _direct_fa4(monkeypatch, (12, 0), layer_idx, (1, 64), (30, 34), deterministic)
+    _, _, _, (varlen_kwargs,) = _direct_fa4(monkeypatch, (10, 0), layer_idx, (1, 64), (30, 34), deterministic)
+    bounds = {"cu_seqlens_q", "cu_seqlens_k", "max_seqlen_q", "max_seqlen_k"}
+    expected = {key: value for key, value in varlen_kwargs.items() if key not in bounds}
+    assert expected["deterministic"] is deterministic
+    assert ("window_size" in expected) == (layer_idx == 0)
+    assert segment_kwargs == [expected, expected]
+
+
+def test_the_per_segment_route_slices_query_and_key_bounds_apart_and_skips_empty_query_segments():
+    calls = []
+
+    def flash_attn_func(q, k, v, **kwargs):
+        calls.append((q.flatten().tolist()[::2], k.flatten().tolist(), v.flatten().tolist(), kwargs))
+        return q * 2, None
+
+    q = torch.arange(10.0).view(10, 1, 1).expand(10, 2, 1)
+    k = torch.arange(12.0).view(12, 1, 1)
+    cu_q, cu_k = torch.tensor([0, 3, 3, 8, 10]), torch.tensor([0, 5, 9, 9, 12])
+    flash_kwargs = {"softmax_scale": 0.5, "causal": True, "deterministic": True, "window_size": (2, 2)}
+    output = muse_glimmer._run_fa4_per_segment(
+        SimpleNamespace(flash_attn_func=flash_attn_func), q, k, k + 100, cu_q, cu_k, flash_kwargs
+    )
+    # The empty query segment makes no call; an empty key segment still reaches FA4, as it does in the varlen call.
+    assert [call[:3] for call in calls] == [
+        ([0.0, 1.0, 2.0], [0.0, 1.0, 2.0, 3.0, 4.0], [100.0, 101.0, 102.0, 103.0, 104.0]),
+        ([3.0, 4.0, 5.0, 6.0, 7.0], [], []),
+        ([8.0, 9.0], [9.0, 10.0, 11.0], [109.0, 110.0, 111.0]),
+    ]
+    assert all(call[3] == flash_kwargs for call in calls)
+    torch.testing.assert_close(output, q * 2, atol=0, rtol=0)
 
 
 def test_rope_cache_requires_zero_based_positions_and_no_kv_cache(install_patches, monkeypatch):

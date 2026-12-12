@@ -431,10 +431,10 @@ def _fa4_sequence_metadata(hidden_shape, attention_mask, kwargs):
     return None
 
 
-def _splits_fa4_varlen_segments(cu_seqlens, device) -> bool:
-    """Whether a varlen batch runs each segment as its own dense FA4 call: on SM120, FA4's varlen backward over several
-    segments returns dk and dv tens of times off an fp32 reference when a boundary is not a multiple of 128 tokens,
-    while one segment and dense batches match it."""
+def _uses_fa4_per_segment(cu_seqlens, device) -> bool:
+    """Whether a varlen batch runs each segment as its own dense FA4 call: more than one segment on SM120, where FA4's
+    varlen backward returns dk and dv tens of times off an fp32 reference when a segment boundary is not a multiple
+    of 128 tokens."""
     return cu_seqlens is not None and cu_seqlens.numel() > 2 and torch.cuda.get_device_capability(device) == (12, 0)
 
 
@@ -517,7 +517,7 @@ def _run_fa4_direct(self, q_proj, k_proj, v_proj, hidden_states, position_embedd
         flash_kwargs["window_size"] = (window_left, window_left)
     if is_varlen:
         q, k, v = (t.view(-1, t.size(-2), self.head_dim) for t in (q, k, v))
-        if _splits_fa4_varlen_segments(cu_q, q.device):
+        if _uses_fa4_per_segment(cu_q, q.device):
             return _run_fa4_per_segment(fa4, q, k, v, cu_q, cu_k, flash_kwargs).view(*bs, -1), None
         flash_fn = fa4.flash_attn_varlen_func
         flash_kwargs.update(cu_seqlens_q=cu_q, cu_seqlens_k=cu_k, max_seqlen_q=mq, max_seqlen_k=mk)
@@ -1069,7 +1069,7 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
                 and _is_all_ones_mask(inputs.get("attention_mask"), ids.shape)
                 and (metadata := _fa4_sequence_metadata(ids.shape, None, inputs)) is not None
                 # A batch split into dense FA4 calls neither replays the varlen forward nor keeps its memory profile.
-                and not _splits_fa4_varlen_segments(metadata[0], ids.device)
+                and not _uses_fa4_per_segment(metadata[0], ids.device)
             )
             t_batch, sac_off_spec, bypass_off_spec, off_staging = self._plan_tensor_offload(
                 tokens, budget, can_bypass and direct_fa4

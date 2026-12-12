@@ -133,10 +133,12 @@ def test_sft_row_split_warns_once_when_row_has_no_valid_labels(caplog) -> None:
     assert "zero valid labels" in matches[0]
 
 
-def _split_unit_loss(monkeypatch, position_ids, row_valid, chunk_bsz):
-    """``_split_rows_loss`` on a batch whose every label token costs 1, through the real sideband memos and restart
-    check: the fused head (stood in) takes a slice unless that check refuses it, and the stock loss then averages the
-    slice's own labels. Returns the loss, its gradient and, per slice, whether the fused head took it."""
+def _split_unit_loss(monkeypatch, position_ids, row_valid, chunk_bsz, num_items_in_batch=None):
+    """The trainer's ``compute_loss`` splitting a batch whose every label token costs 1 into ``chunk_bsz``-row slices,
+    through the real sideband memos and restart check: the fused head (stood in) takes a slice unless that check
+    refuses it, and the stock loss then averages the slice's own labels. ``num_items_in_batch`` is the label count of
+    an accumulation window; without one, the step accumulates nothing. Returns the loss, its gradient and, per slice,
+    whether the fused head took it."""
     bsz, seq = len(row_valid), position_ids.shape[-1]
     labels = torch.full((bsz, seq), -100)
     for row, valid in enumerate(row_valid):
@@ -164,14 +166,26 @@ def _split_unit_loss(monkeypatch, position_ids, row_valid, chunk_bsz):
     monkeypatch.setattr(muse_glimmer_sft, "muse_glimmer_loss_forward", loss_gate)
     monkeypatch.setattr(muse_glimmer_sft, "_record_fused_loss_metrics", lambda *args: None)
     monkeypatch.setattr(DistributedSFTTrainer, "compute_loss", unit_loss)
+    monkeypatch.setenv("HALO_SFT_ROW_SPLIT", "1")
+    monkeypatch.setenv("HALO_SFT_ROW_SPLIT_TARGET_TOKENS", str(chunk_bsz * seq))
     trainer = object.__new__(MuseGlimmerSFTTrainer)
-    trainer.state = SimpleNamespace(global_step=0)
-    trainer.model_accepts_loss_kwargs = True
-    trainer.accelerator = SimpleNamespace(backward=lambda loss: loss.backward())
-    recompute = SimpleNamespace(for_batch=lambda chunk, step: nullcontext())
-    loss = trainer._split_rows_loss(
-        None, inputs, recompute, sum(row_valid), tuple(row_valid), False, chunk_bsz=chunk_bsz
+    trainer.__dict__.update(
+        _muse_glimmer_recompute=SimpleNamespace(for_batch=lambda chunk, step: nullcontext()),
+        _use_muse_glimmer_loss=True,
+        label_smoother=None,
+        compute_loss_func=None,
+        is_in_train=True,
+        accelerator=SimpleNamespace(
+            num_processes=1, scaler=None, gradient_accumulation_steps=1, backward=lambda loss: loss.backward()
+        ),
+        is_deepspeed_enabled=False,
+        aux_loss_enabled=False,
+        current_gradient_accumulation_steps=1 if num_items_in_batch is None else 2,
+        loss_is_scaled_for_ga=True,
+        model_accepts_loss_kwargs=True,
+        state=SimpleNamespace(global_step=0),
     )
+    loss = trainer.compute_loss(SimpleNamespace(training=True), inputs, num_items_in_batch=num_items_in_batch)
     loss.backward()
     return loss.item(), weight.grad.item(), fused
 
@@ -182,6 +196,14 @@ def test_a_slice_the_fused_head_declines_keeps_the_whole_batch_normalizer(monkey
     loss, grad, fused = _split_unit_loss(monkeypatch, position_ids, (3, 2), chunk_bsz=1)
     assert fused == [True, False]
     assert loss == pytest.approx(1.0) and grad == pytest.approx(1.0)
+
+
+def test_a_slice_the_fused_head_declines_takes_the_accumulation_windows_label_count(monkeypatch) -> None:
+    # The window holds 10 label tokens, this micro-batch 5: each slice is its unit losses over 10, declined or not.
+    position_ids = torch.tensor([[0, 1, 2, 3, 4, 5], [0, 1, 2, 0, 1, 2]])
+    loss, grad, fused = _split_unit_loss(monkeypatch, position_ids, (3, 2), 1, num_items_in_batch=torch.tensor(10))
+    assert fused == [True, False]
+    assert loss == pytest.approx(0.5) and grad == pytest.approx(0.5)
 
 
 @pytest.mark.parametrize("positions, singleton_fused", [([5, 6, 7, 8], True), ([0, 1, 0, 1], False)])
