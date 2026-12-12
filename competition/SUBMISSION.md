@@ -7,7 +7,7 @@
 - Category (optimization tracks): `sft-step-time`
 - Reference row (optimization tracks): `muse-glimmer-30b-sft-lora-1gpu`
 - Best-use tracks: none (no partner API used; `partner_tracks: []`)
-- Team lead: <!-- @github-handle -->
+- Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `submit/opt-meta`
 
 ## What changed and why

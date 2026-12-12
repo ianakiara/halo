@@ -76,7 +76,7 @@ def test_sft_row_split_skip_reason_reports_uneligible_batches() -> None:
         label_smoother=None,
         compute_loss_func=None,
         is_in_train=True,
-        accelerator=SimpleNamespace(num_processes=1, scaler=None),
+        accelerator=SimpleNamespace(num_processes=1, scaler=None, gradient_accumulation_steps=1),
         is_deepspeed_enabled=False,
         aux_loss_enabled=False,
         current_gradient_accumulation_steps=1,

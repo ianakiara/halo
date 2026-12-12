@@ -188,6 +188,8 @@ def _try_single_philox_lora(module: LoraLinear, name: str, x: torch.Tensor) -> t
         or has_module_call_hooks(b)
         or type(a.weight) is not nn.Parameter
         or type(b.weight) is not nn.Parameter
+        or hasattr(a.weight, "device_mesh")
+        or hasattr(b.weight, "device_mesh")
         or a.weight.device != x.device
         or b.weight.device != x.device
         or a.weight.dtype != x.dtype

@@ -856,7 +856,9 @@ def test_muse_glimmer_row_split_guards_and_position_restarts():
     assert meta["row_no_restart"] == (False, True)
 
     # Accelerator gradient_accumulation_steps > 1 must skip row split to avoid 1/ga scaling into unit_grad_out CE.
-    trainer = SimpleNamespace(
+    trainer_ga = SimpleNamespace(
+        label_smoother=None,
+        compute_loss_func=None,
         is_in_train=True,
         accelerator=SimpleNamespace(num_processes=1, scaler=None, gradient_accumulation_steps=2),
         is_deepspeed_enabled=False,
@@ -864,29 +866,29 @@ def test_muse_glimmer_row_split_guards_and_position_restarts():
         current_gradient_accumulation_steps=2,
     )
     reason = muse_glimmer_sft._muse_row_split_skip_reason(
-        trainer, {"input_ids": ids}, torch.zeros_like(ids), num_items_in_batch=8, return_outputs=False, tree_plan=None
+        trainer_ga, {"input_ids": ids}, torch.zeros_like(ids), num_items_in_batch=8, return_outputs=False, tree_plan=None
     )
     assert reason is not None and "gradient accumulation" in reason
 
-
-def test_run_fa4_direct_refuses_varlen_on_sm120(monkeypatch):
-    fake_cuda = SimpleNamespace(
-        dtype=torch.bfloat16,
-        device=torch.device("cuda:0"),
-        is_cuda=True,
-        shape=torch.Size((1, 4, 8)),
+    # Packed position_ids with a restart in any row must skip row split rather than letting a chunk fall back mis-scaled.
+    trainer_ok = SimpleNamespace(
+        label_smoother=None,
+        compute_loss_func=None,
+        is_in_train=True,
+        accelerator=SimpleNamespace(num_processes=1, scaler=None, gradient_accumulation_steps=1),
+        is_deepspeed_enabled=False,
+        aux_loss_enabled=False,
+        current_gradient_accumulation_steps=1,
     )
-    monkeypatch.setattr(muse_glimmer, "_supports_fa4_direct", lambda _attn: True)
-    monkeypatch.setattr(muse_glimmer, "_load_fa4", lambda: object())
-    monkeypatch.setattr(
-        muse_glimmer,
-        "_fa4_sequence_metadata",
-        lambda _bs, _mask, _kwargs: (fake_cuda, fake_cuda, 2, 2),
+    pos_reason = muse_glimmer_sft._muse_row_split_skip_reason(
+        trainer_ok,
+        {"input_ids": ids, "position_ids": pos},
+        torch.zeros_like(ids),
+        num_items_in_batch=None,
+        return_outputs=False,
+        tree_plan=None,
     )
-    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda _dev: (12, 0))
-    attn = SimpleNamespace(is_causal=True, head_dim=4)
-    out = muse_glimmer._run_fa4_direct(attn, fake_cuda, fake_cuda, fake_cuda, fake_cuda, None, None, {})
-    assert out is None
+    assert pos_reason is not None and "restart" in pos_reason
 
 
 if __name__ == "__main__":

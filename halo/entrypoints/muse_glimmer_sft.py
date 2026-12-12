@@ -67,15 +67,26 @@ def _muse_row_split_skip_reason(
         return "DeepSpeed is enabled"
     if trainer.aux_loss_enabled:
         return "router aux_loss is enabled"
-    if trainer.accelerator.gradient_accumulation_steps != 1:
-        return f"accelerator gradient accumulation ({trainer.accelerator.gradient_accumulation_steps} steps)"
+    ga_steps = getattr(trainer.accelerator, "gradient_accumulation_steps", 1)
+    if ga_steps != 1:
+        return f"accelerator gradient accumulation ({ga_steps} steps)"
     if trainer.current_gradient_accumulation_steps != 1 and num_items_in_batch is None:
         return "gradient accumulation without num_items_in_batch"
     ids = inputs.get("input_ids")
-    if not torch.is_tensor(labels) or labels.shape != ids.shape:
-        return "labels missing or shape mismatch"
+    if not torch.is_tensor(labels) or labels.dtype != torch.long or labels.shape != ids.shape:
+        return "labels missing, non-long, or shape mismatch"
     if "cu_seq_lens_q" in inputs or "cu_seq_lens_k" in inputs:
         return "packed varlen cu_seq_lens present"
+    pos = inputs.get("position_ids")
+    if torch.is_tensor(pos) and pos.ndim == 2 and pos.size(1) > 1:
+        pos_arange = getattr(pos, "_halo_is_arange", None)
+        if not (pos_arange is not None and pos_arange[0] == pos._version and pos_arange[1]):
+            pos_row_nr = getattr(pos, "_halo_row_no_restart", None)
+            if pos_row_nr is not None and pos_row_nr[0] == pos._version:
+                if not all(pos_row_nr[1]):
+                    return "packed position_ids restart present"
+            elif bool((pos[:, 1:] <= pos[:, :-1]).any().item()):
+                return "packed position_ids restart present"
     if any(
         inputs.get(k) is not None for k in ("pixel_values", "pixel_values_videos", "image_grid_thw", "video_grid_thw")
     ):
@@ -391,6 +402,10 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
                 chunk_loss, chunk_outputs = super().compute_loss(
                     model, chunk, return_outputs=True, num_items_in_batch=None
                 )
+            if not isinstance(chunk_outputs, MuseGlimmerLoss):
+                # Fallback forward divided by this chunk's own valid token count; re-normalize to total_valid.
+                chunk_valid = int((chunk["labels"][:, 1:] != LABEL_IGNORE_INDEX).sum().item())
+                chunk_loss = chunk_loss * (chunk_valid / total_valid)
             _record_fused_loss_metrics(self, chunk_outputs, chunk["labels"])
             if idx < len(ranges) - 1:
                 self.accelerator.backward(chunk_loss)
