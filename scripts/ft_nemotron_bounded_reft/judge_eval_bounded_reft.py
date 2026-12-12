@@ -25,6 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from halo.env import env_str
 from scripts.ft_nemotron_bounded_reft import eval_nemotron_bounded_reft as eval_nemotron_brick
 from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import DEFAULT_MODEL, DEFAULT_REVISION
 from scripts.ft_nemotron_sql.eval_nemotron_sql import ModelSource
@@ -34,7 +35,7 @@ JUDGE_SEEDS = (101, 102, 103)
 DEFAULT_TEMPERATURE = 0.2
 DEFAULT_TOP_P = 0.95
 DEFAULT_BATCH_SIZE = 40
-_DEFAULT_SCRATCH_ROOT = Path(os.environ.get("HALO_DATA_ROOT") or tempfile.gettempdir()) / "ft_nemotron_brick_judge"
+_DEFAULT_SCRATCH_ROOT = Path(env_str("HALO_DATA_ROOT") or tempfile.gettempdir()) / "ft_nemotron_brick_judge"
 DEFAULT_OUT_DIR = _DEFAULT_SCRATCH_ROOT / "out"
 DEFAULT_SEALED_TIER2_FRESH_PATH = _DEFAULT_SCRATCH_ROOT / "data" / "sealed_tier2_fresh.jsonl"
 EXPECTED_SEALED_TIER2_FRESH_SHA256 = "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668"
