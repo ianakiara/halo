@@ -1303,8 +1303,17 @@ def test_judge_public_model_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         assert resolve(value, brick_revision="abc123") == ("trained", tmp_path / "brick.safetensors")
         assert seen == [("org/adapter", name, "abc123") for name in ("brick.safetensors", "brick.safetensors.sha256")]
     seen.clear()
-    for value in ("https://huggingface.co/org/adapter/tree/other", "https://example.com/org/adapter"):
+    for value in (
+        "https://huggingface.co/org/adapter/tree/other",
+        "https://example.com/org/adapter",
+        "http://huggingface.co/org/adapter",
+        "https://huggingface.co/org/..",
+        "https://huggingface.co/../adapter",
+    ):
         with pytest.raises(ValueError, match="model URL"):
+            resolve(value)
+    for value in ("org/..", "org/.", "org/", "org/a?x=1", "org/adapter#main"):
+        with pytest.raises(ValueError, match="repo ID"):
             resolve(value)
     assert not seen
 

@@ -95,7 +95,7 @@ def resolve_model_target(
     """Classify `--model` as `('bare', None)` or `('trained', Path_to_brick_safetensors)`."""
     target = model.strip()
     if "://" in target:
-        page = re.fullmatch(r"https?://(?:www\.)?huggingface\.co/([\w.-]+/[\w.-]+)/?", target)
+        page = re.fullmatch(r"https://(?:www\.)?huggingface\.co/([\w.-]+/[\w.-]+)/?", target)
         if page is None or any(part in {".", ".."} for part in page[1].split("/")):
             raise ValueError("Expected a Hugging Face model URL ending in /owner/model")
         target = page[1]
@@ -126,6 +126,9 @@ def resolve_model_target(
     )
     if looks_local:
         raise FileNotFoundError(f"Local model path does not exist and is not a valid Hugging Face repo ID: {target}")
+
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", target) or any(part in {".", ".."} for part in target.split("/")):
+        raise ValueError("Expected a Hugging Face repo ID in owner/model format")
 
     downloader = hf_download_fn
     if downloader is None:
