@@ -92,6 +92,8 @@ Primary endpoint: unseen **`allenai/reward-bench-2`** (one HF read and three vLL
 
 Export `VLLM_SERVER_URL` before running `finetune.eval_command`. The launcher defaults to vLLM and exits immediately if the URL is missing. Set `ENGINE=hf` to use local Hugging Face generation.
 
+The launcher and evaluator reject output roots and symlinks beneath them that resolve into the checkout. The check excludes bind mounts and hard links.
+
 One command runs Base vs Trained on the primary RewardBench-2 (one HF read and three vLLM passes, same frozen adapter; `SUITE=rb2`, the default for `finetune.eval_command` and `--suite`, `1024` tokens; `bs=16` on the HF path, while the vLLM path that `finetune.eval_command` uses ignores the batch size and keeps up to `128` requests in flight, `scripts/competition/ft_gpt_oss_datadoctor/eval_rewardbench_genrm.py:979`, `:1001`), the fast verification tiers (`SUITE=rb2_quick` `120` items / `SUITE=rb2_300` `300` items; verification only, never headline), secondary RewardBench v1 (`SUITE=rb1`, or `SUITE=all` for RB2 + RB1, `1024` tokens, `bs=24` on the HF path), or **fresh judge items** (`SUITE=generic TASKS=/path/to/fresh.jsonl` or `--suite generic --tasks /path/to/fresh.jsonl`, any JSONL with `{prompt, chosen, rejected}` and optional `row_id`/`subset`), across `--gpus N` (`GPUS` env, default = visible CUDA GPUs on one node, requires `>= 48 GB` VRAM per GPU for one BF16 20B copy). When `MODEL` is unset, `run_submission_eval` uses a local `artifacts/datadoctor_gptoss/adapter` directory if present, else the HuggingFace adapter named by `finetune.checkpoint` in `competition/submission.yaml`; that field is empty until the adapter is published (`scripts/competition/ft_gpt_oss_datadoctor/run_submission_eval.py:135-142`), so until then pass `MODEL` as an adapter directory, or as a Hub adapter id with `ARM=trained` (the default `--arm auto` refuses a Hub id the manifest does not name, `:168-188`), or place the adapter in that directory. Decoding is greedy (`do_sample=False`), and one swap pass computes all 3 paired orientation seeds (`17, 29, 43`), so one run per arm scores every seed and is one measurement; the entry ran it three times per arm on vLLM (`result.repeats` is `3`; the passes differ, see Randomness sources). With one arm on an RB2 suite (`--arm auto`, the `finetune.eval_command` default, resolves to one arm), the run ends with `arm_headline.py`, which prints that arm's Blind micro all-3 headline from its receipt: hits/items, the exact rate and the value rounded against the entry (pass r1: trained `1212/1763` -> `68.74%`, base `812/1763` -> `46.06%`; the three passes' hits pooled give the result: trained `3602/5289` -> `68.10%`, base `2444/5289` -> `46.21%`). Multi-GPU sharding and subset runs change batch neighbors, so verification expects agreement within CI rather than byte-identical calls.
 
 
@@ -102,7 +104,10 @@ The judges set the model with `MODEL` and the seeds with `SEEDS` (space-separate
 ARM=both SUITE=all bash scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh eval
 
 # Fresh judge items (any pairwise JSONL with prompt/chosen/rejected; works on 1 GPU or --gpus N):
-PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval --arm both --suite generic --tasks /path/to/fresh_items.jsonl
+PYTHONDONTWRITEBYTECODE=1 PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. \
+  python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval \
+  --arm both --suite generic --tasks /path/to/fresh_items.jsonl \
+  --work-dir /tmp/datadoctor_gptoss/fresh_work --out-dir /tmp/datadoctor_gptoss/fresh_out
 ```
 
 Or run the individual steps directly:
@@ -150,7 +155,7 @@ Set `MODEL` to `checkpoint-264` under the training output directory printed by t
 
 ```bash
 # 1. vLLM server. ADAPTER is the same adapter as MODEL: a directory, or the Hub id in finetune.checkpoint.
-ADAPTER="$MODEL" PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.serve_vllm --port 8000 \
+ADAPTER="$MODEL" PYTHONPATH=. python -B -m scripts.competition.ft_gpt_oss_datadoctor.serve_vllm --port 8000 \
   --adapter-dir "${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss/served_adapter"
 # It prints, then runs:
 vllm serve unsloth/gpt-oss-20b-BF16 --revision cc89b3e7fd423253264883a80a4fa5abc619649f --tokenizer-revision cc89b3e7fd423253264883a80a4fa5abc619649f --dtype bfloat16 --max-model-len 4864 --enable-lora --max-lora-rank 16 --max-loras 1 --lora-modules 'datadoctor-<digest12>=<adapter dir>' --generation-config vllm --moe-backend triton --seed 0 --host 0.0.0.0 --port 8000

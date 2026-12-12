@@ -20,6 +20,8 @@ def test_training_command_stages_config_beside_output(tmp_path: Path, section: s
     root = tmp_path / "check out"
     (root / SCRIPT).parent.mkdir(parents=True)
     shutil.copy(REPO_ROOT / SCRIPT, root / SCRIPT)
+    output_paths = Path(SCRIPT).with_name("output_paths.py")
+    shutil.copy(REPO_ROOT / output_paths, root / output_paths)
     recipe = manifest["finetune"]["recipe"]
     (root / recipe).parent.mkdir(parents=True)
     shutil.copy(REPO_ROOT / recipe, root / recipe)

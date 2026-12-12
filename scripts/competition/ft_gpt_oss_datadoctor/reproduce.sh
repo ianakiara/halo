@@ -25,15 +25,14 @@ print(raw)
 }
 
 resolve_output_path() {
-    python -c '
+    PYTHONPATH=. python -c '
 import sys
 from pathlib import Path
 
+from scripts.competition.ft_gpt_oss_datadoctor.output_paths import resolve_output_path
+
 name, value = sys.argv[1:]
-path = Path(value).resolve()
-if path.is_relative_to(Path.cwd()):
-    sys.exit(f"Set {name} to a path outside the checkout (resolved to {path}).")
-print(path)
+print(resolve_output_path(Path(value), setting=name, scan_tree=True))
 ' "$1" "$2"
 }
 

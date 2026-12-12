@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -262,6 +263,57 @@ def test_eval_refuses_adapter_symlink_into_checkout(tmp_path: Path, monkeypatch:
     assert len(str(exc.value).splitlines()) == 1
     assert str(checkout) in str(exc.value)
     assert not out_dir.exists()
+
+
+def _copy_launcher(checkout: Path) -> Path:
+    launcher = Path("scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh")
+    (checkout / launcher).parent.mkdir(parents=True)
+    for path in (launcher, launcher.with_name("output_paths.py")):
+        (checkout / path).write_bytes((REPO_ROOT / path).read_bytes())
+    return launcher
+
+
+@pytest.mark.parametrize("shell", ["bash", "zsh"])
+@pytest.mark.parametrize("link_name", ["log", "log/run.log"])
+def test_launcher_refuses_log_symlink_into_checkout(tmp_path: Path, shell: str, link_name: str) -> None:
+    executable = shutil.which(shell)
+    if shell == "zsh" and executable is None:
+        pytest.skip("zsh is unavailable")
+    assert executable
+    checkout = tmp_path / "checkout"
+    launcher = _copy_launcher(checkout)
+    out_dir = tmp_path / "out"
+    link = out_dir / link_name
+    link.parent.mkdir(parents=True)
+    target = checkout if link_name == "log" else checkout / "run.log"
+    link.symlink_to(target)
+
+    stub = tmp_path / "python"
+    stub.write_text(
+        f"""#!/bin/bash
+if [[ $1 == -c ]]; then
+    exec {shlex.quote(sys.executable)} "$@"
+fi
+echo 'Unexpected corpus fetch or training call' >&2
+exit 7
+""",
+        encoding="utf-8",
+    )
+    stub.chmod(0o755)
+    env = {
+        "PATH": f"{tmp_path}:/usr/bin:/bin",
+        "TMPDIR": str(tmp_path),
+        "ZDOTDIR": str(tmp_path),
+        "DATASET_REPO": "test-org/corpus",
+        "OUT_DIR": str(out_dir),
+    }
+    proc = subprocess.run(
+        [executable, str(launcher)], cwd=checkout, env=env, capture_output=True, text=True, check=False, timeout=60
+    )
+    assert proc.returncode == 1, proc.stderr
+    assert proc.stdout == ""
+    assert proc.stderr == f"Set OUT_DIR to a path outside the checkout ({str(link)!r} resolves to {str(target)!r}).\n"
+    assert not (tmp_path / "datadoctor_gptoss").exists()
 
 
 def test_submission_manifest_and_cards_contract():
@@ -1051,9 +1103,7 @@ def test_halo044_default_suite_is_rb2_and_rb1_reachable(tmp_path: Path, capsys):
     sub = yaml.safe_load((REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8"))
     command = sub["finetune"]["eval_command"]
     checkout = tmp_path / "checkout"
-    launcher = Path("scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh")
-    (checkout / launcher).parent.mkdir(parents=True)
-    (checkout / launcher).write_bytes((REPO_ROOT / launcher).read_bytes())
+    _copy_launcher(checkout)
     stub = tmp_path / "python"
     stub.write_text(
         f"""#!/bin/bash

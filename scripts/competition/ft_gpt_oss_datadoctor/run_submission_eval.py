@@ -41,8 +41,8 @@ from scripts.competition.ft_gpt_oss_datadoctor.fetch_hf_artifacts import (
     fetch_adapter,
     sha256_file,
 )
+from scripts.competition.ft_gpt_oss_datadoctor.output_paths import REPO_ROOT, resolve_output_path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_BASE_MODEL = "unsloth/gpt-oss-20b-BF16"
 KNOWN_BASE_MODEL_IDS: frozenset[str] = frozenset(
     {
@@ -542,15 +542,6 @@ def merge_sharded_rollouts_and_build_receipt(
     return receipt
 
 
-def _reject_checkout_writes(paths: Sequence[Path]) -> None:
-    for path in paths:
-        resolved = path.resolve()
-        if resolved.is_relative_to(REPO_ROOT):
-            raise SystemExit(
-                f"Set --work-dir and --out-dir outside the checkout (write destination resolves to {str(resolved)!r})."
-            )
-
-
 def _cache_matches_source(
     local_dir: Path, *, repo_id: str, revision: str | None, expected_adapter_sha256: str | None
 ) -> bool:
@@ -590,9 +581,8 @@ def _resolve_trained_model(
     ):
         return str(local_dir)
     stamp_path = local_dir / FETCH_SOURCE_STAMP
-    _reject_checkout_writes(
-        (local_dir, local_dir / ADAPTER_CONFIG_FILENAME, local_dir / ADAPTER_WEIGHTS_FILENAME, stamp_path)
-    )
+    for path in (local_dir, local_dir / ADAPTER_CONFIG_FILENAME, local_dir / ADAPTER_WEIGHTS_FILENAME, stamp_path):
+        resolve_output_path(path, setting="--work-dir", checkout=REPO_ROOT)
     fetch_adapter(
         repo_id=model_arg,
         out_dir=local_dir,
@@ -714,6 +704,9 @@ def build_command_plan(
 ) -> list[dict[str, Any]]:
     if gpus < 1:
         raise ValueError(f"--gpus must be >= 1, got {gpus}")
+    if not dry_run:
+        resolve_output_path(work_dir, setting="--work-dir", checkout=REPO_ROOT, scan_tree=True)
+        resolve_output_path(out_dir, setting="--out-dir", checkout=REPO_ROOT, scan_tree=True)
     generic_n_groups = 0
     if suite == "generic":
         if tasks is None:
@@ -997,7 +990,8 @@ def build_command_plan(
                     }
                 )
     if not dry_run:
-        _reject_checkout_writes(write_paths)
+        for path in write_paths:
+            resolve_output_path(path, setting="--work-dir and --out-dir", checkout=REPO_ROOT)
         if "trained" in arms:
             resolve_trained(dry_run=False)
     return steps
