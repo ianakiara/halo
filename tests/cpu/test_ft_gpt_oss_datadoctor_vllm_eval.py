@@ -75,6 +75,7 @@ class _StubVllm:
         self.payloads: list[dict[str, Any]] = []
         self.status_queue: list[int] = []
         self.lock = threading.Lock()
+        self.closing = threading.Event()
         stub = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -106,13 +107,16 @@ class _StubVllm:
                     self._send(code, {"error": f"status {code}"})
                     return
                 time.sleep(random.random() * 0.01)
-                self._send(200, stub.reply(payload))
+                body = stub.reply(payload)
+                if not stub.closing.is_set():
+                    self._send(200, body)
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def close(self) -> None:
+        self.closing.set()
         self.server.shutdown()
         self.server.server_close()
 
@@ -534,7 +538,8 @@ def test_max_eval_s_ends_slow_responses_at_the_deadline(
     _write_rows(rows)
 
     def slow(p: dict[str, Any]) -> dict[str, Any]:
-        time.sleep(3.0)
+        # The client deliberately times out. Release the handler during teardown.
+        stub.closing.wait(timeout=3.0)
         return _choice(p, tok.encode_text(ALWAYS_A) + [RETURN])
 
     stub = _StubVllm(slow, [{"id": DEFAULT_BASE_MODEL}])
@@ -547,6 +552,7 @@ def test_max_eval_s_ends_slow_responses_at_the_deadline(
         took = time.monotonic() - t0  # the eval alone, before the stub's shutdown
     finally:
         stub.close()
+    assert stub.payloads  # Exercise a pending request, not just the setup timeout.
     assert took < 1.8  # requests and retry pauses end at the 1 s deadline, not after the 3 s replies
     assert not out.exists()
 

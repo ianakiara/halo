@@ -436,12 +436,21 @@ def test_multigpu_plans_1_2_4_base_then_trained(tmp_path: Path):
                 assert len(s["shards"]) == n
 
 
-def test_multigpu_merge_byte_identical_and_fail_closed(tmp_path: Path):
+def test_sharding_refuses_duplicate_row_within_subset(tmp_path: Path):
+    src = tmp_path / "duels.jsonl"
+    row = {"subset": "Factuality", "row_id": "rb2-0::d0"}
+    src.write_text((json.dumps(row) + "\n") * 2, encoding="utf-8")
+    with pytest.raises(ValueError, match="Duplicate row_id"):
+        eval_mod.shard_jsonl_round_robin(src, tmp_path / "sh", 1, prefix="t")
+
+
+@pytest.mark.parametrize("shared_ids", [False, True])
+def test_multigpu_merge_byte_identical_and_fail_closed(tmp_path: Path, shared_ids: bool):
     src = tmp_path / "duels.jsonl"
     rows = [
         {
-            "row_id": f"item-{i:03d}::d{d}",
-            "item_id": f"item-{i:03d}",
+            "row_id": f"item-{item_id:03d}::d{d}",
+            "item_id": f"item-{item_id:03d}",
             "duel_idx": d,
             "subset": ("Factuality", "Focus", "Safety", "Math")[i % 4],
             "prompt": f"P {i}",
@@ -449,6 +458,8 @@ def test_multigpu_merge_byte_identical_and_fail_closed(tmp_path: Path):
             "rejected": f"Bad {i} {d}",
         }
         for i in range(8)
+        # As in full RB2, an item ID can appear in two different subsets.
+        for item_id in [i // 2 if shared_ids else i]
         for d in range(3)
     ]
     src.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
@@ -485,13 +496,17 @@ def test_multigpu_merge_byte_identical_and_fail_closed(tmp_path: Path):
     assert info["shard_item_counts"] == [2, 2, 2, 2]
     assert info["shard_row_counts"] == [6, 6, 6, 6]
 
-    by_rid: dict[str, list[str]] = {}
+    def row_key(line: str) -> tuple[str, str]:
+        row = json.loads(line)
+        return row["subset"], row["row_id"]
+
+    by_rid: dict[tuple[str, str], list[str]] = {}
     for ln in unsh_rol.read_text(encoding="utf-8").splitlines():
         if ln.strip():
-            by_rid.setdefault(json.loads(ln)["row_id"], []).append(ln)
+            by_rid.setdefault(row_key(ln), []).append(ln)
     s_rols, s_metas = [], []
     for i, sp in enumerate(info["shard_paths"]):
-        rids = [json.loads(ln)["row_id"] for ln in sp.read_text().splitlines() if ln.strip()]
+        rids = [row_key(ln) for ln in sp.read_text().splitlines() if ln.strip()]
         rp = tmp_path / f"sr_{i}.jsonl"
         rp.write_text("\n".join(ln for r in rids for ln in by_rid[r]) + "\n", encoding="utf-8")
         s_rols.append(rp)
@@ -500,22 +515,39 @@ def test_multigpu_merge_byte_identical_and_fail_closed(tmp_path: Path):
 
     src_rows, src_sha = frozen_eval.load_pairwise_jsonl(src, expected_sha256=None)
     m_rec, m_rol = tmp_path / "m.json", tmp_path / "m.jsonl"
-    merged = eval_mod.merge_sharded_rollouts_and_build_receipt(
-        source_rows=src_rows,
-        source_sha256=src_sha,
-        shard_rollout_paths=s_rols,
-        shard_meta_receipts=s_metas,
-        arm="trained",
-        mode="swap",
-        dataset_kind="generic",
-        seeds=[17, 29, 43],
-        exclude_ids=set(),
-        elapsed_seconds=expected["extra"]["elapsed_seconds"],
-        out_rollouts=m_rol,
-        out_receipt=m_rec,
-    )
+
+    def merge_shards():
+        return eval_mod.merge_sharded_rollouts_and_build_receipt(
+            source_rows=src_rows,
+            source_sha256=src_sha,
+            shard_rollout_paths=s_rols,
+            shard_meta_receipts=s_metas,
+            arm="trained",
+            mode="swap",
+            dataset_kind="generic",
+            seeds=[17, 29, 43],
+            exclude_ids=set(),
+            elapsed_seconds=expected["extra"]["elapsed_seconds"],
+            out_rollouts=m_rol,
+            out_receipt=m_rec,
+        )
+
+    merged = merge_shards()
     assert json.dumps(merged, indent=2, sort_keys=True) == json.dumps(expected, indent=2, sort_keys=True)
     assert m_rol.read_text(encoding="utf-8") == unsh_rol.read_text(encoding="utf-8")
+
+    # Re-score the raw reply, even if a legacy shard credited valid JSON at the token cap.
+    legacy = [json.loads(line) for line in s_rols[0].read_text().splitlines()]
+    assert legacy[0]["orientation"] == "fwd"
+    reply = json.dumps({**json.loads(legacy[0]["reply"]), "winner": "A"})
+    legacy[0].update(
+        reply=reply, winner="A", at_cap=True, new_tokens=1024, hit=1.0, strict_valid=True, lenient_valid=True
+    )
+    s_rols[0].write_text("".join(json.dumps(row) + "\n" for row in legacy), encoding="utf-8")
+    merge_shards()
+    capped = json.loads(m_rol.read_text().splitlines()[0])
+    assert capped["at_cap"] and not capped["hit"] and capped["winner"] is None
+    assert not capped["strict_valid"] and not capped["lenient_valid"]
 
     # Fail-closed: missing row & duplicate row
     lines = [ln for ln in unsh_rol.read_text().splitlines() if ln.strip()]

@@ -402,3 +402,37 @@ def test_rb1_row_ids_stay_their_own_items(tmp_path: Path):
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+def test_paired_views_do_not_silently_drop_missing_calls(tmp_path: Path):
+    base, trained = tmp_path / "base.jsonl", tmp_path / "trained.jsonl"
+    row = {
+        "subset": "questions",
+        "row_id": "same",
+        "orientation": "fwd",
+        "at_cap": False,
+        "lenient_valid": True,
+        "strict_valid": True,
+        "hit": True,
+    }
+    _write_jsonl(base, [row, {**row, "subset": "answers"}])
+    _write_jsonl(trained, [row])
+    with pytest.raises(ValueError, match="keys differ"):
+        evaluate_validity_addendum(base, trained)
+
+
+def test_inconsistent_legacy_cap_requires_explicit_rescoring(tmp_path: Path):
+    base, trained = tmp_path / "base.jsonl", tmp_path / "trained.jsonl"
+    row = {
+        "subset": "questions",
+        "row_id": "a",
+        "orientation": "fwd",
+        "at_cap": False,
+        "lenient_valid": True,
+        "strict_valid": True,
+        "hit": True,
+    }
+    _write_jsonl(base, [{**row, "at_cap": True}])
+    _write_jsonl(trained, [row])
+    with pytest.raises(ValueError, match="capped"):
+        evaluate_validity_addendum(base, trained)

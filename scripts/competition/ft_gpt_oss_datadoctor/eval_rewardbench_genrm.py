@@ -259,6 +259,11 @@ def parse_judge_reply(text: str) -> dict[str, Any]:
     }
 
 
+def parse_scored_reply(text: str, *, at_cap: bool) -> dict[str, Any]:
+    """Keep the raw reply for inspection, but a generation at the limit has no scored verdict."""
+    return parse_judge_reply("" if at_cap else text)
+
+
 def compute_official_rb_scores(subset_hits: dict[str, Sequence[float]]) -> dict[str, float]:
     """Exact official allenai/reward-bench 4-category weighting (Lambert et al., 2024)."""
     cat_scores: dict[str, float] = {}
@@ -283,7 +288,8 @@ def compute_generic_scores(subset_hits: dict[str, Sequence[float]]) -> dict[str,
     all_vals = [float(v) for vals in subset_hits.values() for v in vals]
     macro = round(float(np.mean(list(per_sub.values()))), 4) if per_sub else 0.0
     micro = round(float(np.mean(all_vals)) * 100.0, 4) if all_vals else 0.0
-    return {"Overall": macro, "Micro": micro, **per_sub}
+    # Subset names are user data. _aggregate_items stores them under per_subset.
+    return {"Overall": macro, "Micro": micro}
 
 
 def _aggregate_items(items: Sequence[dict[str, Any]], score_key: str, *, dataset_kind: str) -> dict[str, Any]:
@@ -1021,7 +1027,7 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
     total_new_tokens = 0
 
     for (idx, orient, sw, _), (reply, n_tok, at_cap) in zip(jobs, raw_outputs, strict=True):
-        parsed = parse_judge_reply(reply)
+        parsed = parse_scored_reply(reply, at_cap=at_cap)
         expected_w = "B" if sw else "A"
         hit = 1.0 if parsed["winner"] == expected_w else 0.0
         strict_calls += int(parsed["strict_valid"])
@@ -1248,14 +1254,18 @@ def _compare_score_key(
             "ci95_hi": round(hi, 4),
         }
 
-    cat_keys = ("Chat", "Chat Hard", "Safety", "Reasoning") if dataset_kind == "rewardbench" else ("Overall",)
-    min_cat_delta = min(deltas[c]["delta_pp"] for c in cat_keys)
+    subset_deltas = {group: round(mt["per_subset"][group] - score, 4) for group, score in mb["per_subset"].items()}
+    if dataset_kind == "rewardbench":
+        min_cat_delta = min(deltas[c]["delta_pp"] for c in ("Chat", "Chat Hard", "Safety", "Reasoning"))
+    else:
+        min_cat_delta = min(subset_deltas.values())
     return {
         "n_items": n,
         "discordant_trained_only": t_only,
         "discordant_base_only": b_only,
         "mcnemar_p": p_val,
         "deltas": deltas,
+        "per_subset_delta_pp": subset_deltas,
         "min_category_delta_pp": round(min_cat_delta, 4),
     }
 
@@ -1282,13 +1292,19 @@ def compare_receipts(base: dict[str, Any], trained: dict[str, Any]) -> dict[str,
     ti_all = trained["items"]
     if len(bi_all) != len(ti_all):
         raise ValueError(f"Item count mismatch: {len(bi_all)} vs {len(ti_all)}")
+    if base["mode"] != trained["mode"] or base.get("seeds") != trained.get("seeds"):
+        raise ValueError("Mode or orientation seed mismatch between receipts")
     for b_row, t_row in zip(bi_all, ti_all, strict=True):
-        if b_row["row_id"] != t_row["row_id"]:
-            raise ValueError(f"Row alignment mismatch: {b_row['row_id']} vs {t_row['row_id']}")
+        if (b_row["subset"], b_row["row_id"]) != (t_row["subset"], t_row["row_id"]) or b_row.get(
+            "in_teacher_select_160", False
+        ) != t_row.get("in_teacher_select_160", False):
+            raise ValueError(f"Row alignment mismatch in subset, row ID or exclusion for {b_row['row_id']}")
 
     bi_unseen = [r for r in bi_all if not r.get("in_teacher_select_160", False)]
     ti_unseen = [r for r in ti_all if not r.get("in_teacher_select_160", False)]
-    has_swap = base["mode"] == "swap" and trained["mode"] == "swap"
+    if not bi_unseen:
+        raise ValueError("No paired items after teacher selection exclusions")
+    has_swap = base["mode"] == "swap"
 
     def _cmp_slice(
         b_sub: Sequence[dict[str, Any]], t_sub: Sequence[dict[str, Any]], metric_slot: str

@@ -100,4 +100,8 @@ with NamedTemporaryFile(mode="w", encoding="utf-8", dir=config_path.parent, dele
 PY
 
 CUDA_VISIBLE_DEVICES=0 PYTHONPATH=. python scripts/training/sft.py "$run_cfg"
-echo "trained adapter: $out_dir"
+printf 'training output: %s\n' "$out_dir"
+adapter_dir="$out_dir/checkpoint-264"
+if [[ -f "$adapter_dir/adapter_config.json" && -f "$adapter_dir/adapter_model.safetensors" ]]; then
+    printf 'trained adapter: %s\n' "$adapter_dir"
+fi

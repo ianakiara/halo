@@ -101,5 +101,82 @@ def test_repeats_pooled_and_per_pass_values_are_the_text():
     ]
 
 
+@pytest.fixture
+def rb2_inputs():
+    def read(file):
+        return {
+            name: json.loads((REPO_ROOT / path / file).read_text(encoding="utf-8")) for name, path in dv.RB2_PASSES
+        }
+
+    return read(dv.BLIND_HITS), read(dv.ARM_AGGREGATES)
+
+
+@pytest.mark.parametrize("receipt", [0, 1], ids=["blind_hits", "aggregates"])
+@pytest.mark.parametrize("missing", ["pass", "arm"])
+def test_repeats_require_all_passes_and_arms(rb2_inputs, receipt, missing):
+    rows = rb2_inputs[receipt]
+    if missing == "pass":
+        del rows["r2"]
+    else:
+        del rows["r2"]["arms"]["base"]
+    with pytest.raises(ValueError, match="passes" if missing == "pass" else "arms"):
+        dv.rb2_repeats(*rb2_inputs)
+
+
+@pytest.mark.parametrize("both_arms", [False, True])
+def test_repeats_require_paired_subset_and_item_keys_even_if_counts_match(rb2_inputs, both_arms):
+    hits, _ = rb2_inputs
+    for arm in ("base", "trained") if both_arms else ("trained",):
+        subsets = hits["r3"]["arms"][arm]["hits"]
+        left, right = subsets["Focus"], subsets["Safety"]
+        a = next(iter(left.keys() - right.keys()))
+        b = next(iter(right.keys() - left.keys()))
+        left[b], right[a] = left.pop(a), right.pop(b)
+    with pytest.raises(ValueError, match="item keys"):
+        dv.rb2_repeats(*rb2_inputs)
+
+
+@pytest.mark.parametrize("invalid", ["01", "0110", "00x", 101, None])
+def test_repeats_reject_malformed_duels_even_if_all3_count_is_unchanged(rb2_inputs, invalid):
+    hits, _ = rb2_inputs
+    subset = hits["r2"]["arms"]["base"]["hits"]["Focus"]
+    subset[next(k for k, v in subset.items() if v != "111")] = invalid
+    with pytest.raises(ValueError, match="duel hits"):
+        dv.rb2_repeats(*rb2_inputs)
+
+
+@pytest.mark.parametrize("copy_both", [False, True])
+def test_repeats_reject_mismatched_or_reused_source_receipts(rb2_inputs, copy_both):
+    hits, aggregates = rb2_inputs
+    hits["r2"]["arms"]["trained"] = hits["r1"]["arms"]["trained"].copy()
+    if copy_both:
+        aggregates["r2"]["arms"]["trained"] = aggregates["r1"]["arms"]["trained"].copy()
+    with pytest.raises(ValueError, match="reused" if copy_both else "source receipt"):
+        dv.rb2_repeats(*rb2_inputs)
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("arm", "trained", "source receipt mismatch"),
+        ("source_receipt_sha256", None, "source receipt SHA-256"),
+        ("n_items", 1763, "duel count"),
+    ],
+)
+def test_repeats_bind_each_arm_to_its_aggregate(rb2_inputs, field, value, message):
+    _, aggregates = rb2_inputs
+    aggregates["r2"]["arms"]["base"][field] = value
+    with pytest.raises(ValueError, match=message):
+        dv.rb2_repeats(*rb2_inputs)
+
+
+def test_repeats_share_dataset_across_arms_too(rb2_inputs):
+    _, aggregates = rb2_inputs
+    for receipt in aggregates.values():
+        receipt["arms"]["trained"]["dataset_sha256"] = "a" * 64
+    with pytest.raises(ValueError, match="dataset_sha256"):
+        dv.rb2_repeats(*rb2_inputs)
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))

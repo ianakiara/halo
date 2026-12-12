@@ -217,3 +217,69 @@ def test_dry_run_swap_3seed_compare_and_f7_short_prompt_overlap(tmp_path: Path) 
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+def test_generic_group_decline_cannot_hide_behind_macro_gain(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ev, "BOOTSTRAP_RESAMPLES", 64)
+
+    def scores(values):
+        return [
+            {"row_id": str(i), "subset": "Overall" if i < 20 else "Micro", "blind_hit": v}
+            for i, v in enumerate(values)
+        ]
+
+    base = scores([0] * 20 + [1] * 20)
+    trained = scores([1] * 38 + [0] * 2)
+    cmp = ev._compare_score_key(base, trained, "blind_hit", dataset_kind="generic")
+    assert cmp["deltas"]["Overall"]["base"] == 50
+    assert cmp["deltas"]["Micro"]["trained"] == 95
+    assert cmp["deltas"]["Overall"]["delta_pp"] == 45
+    assert cmp["per_subset_delta_pp"] == {"Overall": 100, "Micro": -10}
+    assert cmp["min_category_delta_pp"] == -10
+    gate = ev._gate_summary(cmp, 1.0)
+    assert gate["overall_ge_plus_3pp"] and gate["mcnemar_p_lt_0_01"]
+    assert not gate["no_category_drop_gt_2pp"] and not gate["all_pass"]
+    ok = ev._compare_score_key(base, scores([1] * 40), "blind_hit", dataset_kind="generic")
+    assert ev._gate_summary(ok, 1.0)["all_pass"]
+
+
+@pytest.mark.parametrize("field,value", [("subset", "different"), ("in_teacher_select_160", True)])
+def test_paired_comparison_checks_subset_and_inclusion(field: str, value: object) -> None:
+    row = {"subset": "first", "row_id": "shared", "blind_hit": 0, "blind_seed_mean": 0}
+    base = {"dataset_sha256": "same", "dataset_kind": "generic", "items": [row], "mode": "blind"}
+    with pytest.raises(ValueError, match="alignment"):
+        ev.compare_receipts(base, {**base, "items": [{**row, field: value}]})
+
+
+def test_capped_reply_cannot_earn_a_hit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    rb = tmp_path / "rows.jsonl"
+    _write_mini_rb(rb)
+    output = tmp_path / "out.json"
+    raw = tmp_path / "answers.jsonl"
+    txt = '{"critique":"Concise.","winner":"A","slice":"chat","confidence":0.9}'
+    assert ev.parse_judge_reply(txt)["strict_valid"]
+    monkeypatch.setattr(ev, "_dry_run_reply", lambda *args, **kw: (txt, 1024, True))
+    ev.main(
+        [
+            "--dataset-kind",
+            "generic",
+            "--mode",
+            "swap",
+            "--arm",
+            "base",
+            "--rewardbench",
+            str(rb),
+            "--dry-run",
+            "gold",
+            "--out-receipt",
+            str(output),
+            "--out-rollouts",
+            str(raw),
+        ]
+    )
+    calls = [json.loads(line) for line in raw.read_text().splitlines()]
+    assert calls and all(c["at_cap"] and c["reply"] == txt for c in calls)
+    assert all(
+        not c["lenient_valid"] and not c["strict_valid"] and c["winner"] is None and c["hit"] == 0 for c in calls
+    )
+    assert all(r["blind_hit"] == r["swap_vote_score"] == 0 for r in json.loads(output.read_text())["items"])

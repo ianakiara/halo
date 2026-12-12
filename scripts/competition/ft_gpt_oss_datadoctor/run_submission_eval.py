@@ -1,13 +1,13 @@
 """One-command judge evaluation wrapper for DataDoctor-gpt-oss-20b (RB2 primary + RB1 secondary).
 
-Keeps frozen `eval_rewardbench_genrm.py` (`bc716755`, manifest `75e7b225`) and `score_rb2_all3_duels_report.py` (`77ffa09c`)
-byte-identical while automating:
+Uses the shared parser and aggregation rules in `eval_rewardbench_genrm.py` with the registered RB2 all-3 scorer.
+This wrapper automates the following steps.
 1. Local download & SHA-256 verification of a HuggingFace LoRA adapter (if `--model` is an HF repo ID).
 2. Pinned dataset construction & SHA-256 verification for RB2 (`0ec1e0ca`), RB2-300 (`f788d9fe`),
    RB2-quick120 (`7a040d95`), and RB1 (`ff3af90a`).
 3. 1024-token greedy swap evaluation with `PYTORCH_ALLOC_CONF=expandable_segments:True` (`bs=16` RB2, `bs=24` RB1),
-   scaling cleanly across `--gpus N` (env `GPUS`, default = visible CUDA devices, 1 if none) by round-robin item
-   sharding and rebuilding the arm receipt strictly with frozen `eval_rewardbench_genrm.py` aggregation functions.
+   with round-robin item sharding for local HF generation (`--gpus N` or `GPUS`, default = visible GPUs, else 1).
+   When a vLLM server handles generation, the wrapper uses one client process.
 4. Paired scoring (`score_rb2_all3_duels_report` and `compare_rb1_receipts_report`) when `--arm both` is used.
 5. With one arm (the `finetune.eval_command` default) on an RB2 suite, that arm's headline (`arm_headline.py`): the
    all-3 blind micro accuracy as hits/items, exact, and rounded against the entry, as the manifest reports it.
@@ -250,7 +250,7 @@ def slice_rb2_duels_by_manifest(rb2_all3_jsonl: Path, manifest_path: Path, out_j
 
 
 def _item_group_key(row: dict[str, Any]) -> tuple[str, str]:
-    sub = str(row.get("subset", ""))
+    sub = str(row.get("subset", row.get("category", "default")))
     if row.get("item_id") is not None:
         return (sub, str(row["item_id"]))
     rid = str(row.get("row_id", ""))
@@ -259,7 +259,7 @@ def _item_group_key(row: dict[str, Any]) -> tuple[str, str]:
 
 def _group_jsonl_lines(source_jsonl: Path) -> tuple[list[list[str]], int]:
     n_nonempty = 0
-    seen_rids: set[str] = set()
+    seen_rows: set[tuple[str, str]] = set()
     groups: list[list[str]] = []
     group_idx: dict[tuple[str, str], int] = {}
     with source_jsonl.open("r", encoding="utf-8") as fh:
@@ -270,15 +270,17 @@ def _group_jsonl_lines(source_jsonl: Path) -> tuple[list[list[str]], int]:
             n_nonempty += 1
             row = json.loads(ln)
             rid = str(row.get("row_id", row.get("id", f"row-{idx}")))
-            if rid in seen_rids:
-                raise ValueError(f"Duplicate row_id in source JSONL: {rid}")
-            seen_rids.add(rid)
             if "row_id" not in row:
                 row["row_id"] = rid
                 out_ln = json.dumps(row, ensure_ascii=False)
             else:
                 out_ln = raw_ln.rstrip("\r\n")
             gk = _item_group_key(row)
+            # RB2 reuses item IDs across subsets. Keep each subset's three duels together.
+            row_key = (gk[0], rid)
+            if row_key in seen_rows:
+                raise ValueError(f"Duplicate row_id in source JSONL for subset {gk[0]!r}: {rid}")
+            seen_rows.add(row_key)
             if gk not in group_idx:
                 group_idx[gk] = len(groups)
                 groups.append([])
@@ -330,7 +332,7 @@ def merge_sharded_rollouts_and_build_receipt(
     out_rollouts: Path,
     out_receipt: Path,
 ) -> dict[str, Any]:
-    """Fail-closed merge rebuilding the arm receipt strictly with frozen eval_rewardbench_genrm helpers."""
+    """Fail-closed merge rebuilding the arm receipt using the same scoring helpers as an unsharded run."""
     if not shard_rollout_paths or len(shard_rollout_paths) != len(shard_meta_receipts):
         raise ValueError("Mismatched or empty shard rollout / receipt lists")
     ref = shard_meta_receipts[0]
@@ -347,12 +349,12 @@ def merge_sharded_rollouts_and_build_receipt(
                 raise ValueError(f"Shard {idx} metadata mismatch on {k!r}")
 
     orients = ("blind",) if mode == "blind" else ("fwd", "rev")
-    expected_rids = [str(r["row_id"]) for r in source_rows]
-    expected_set = set(expected_rids)
-    if len(expected_set) != len(expected_rids):
-        raise ValueError("Duplicate row_id in source_rows")
+    expected_rows = [(str(r["subset"]), str(r["row_id"])) for r in source_rows]
+    expected_set = set(expected_rows)
+    if len(expected_set) != len(expected_rows):
+        raise ValueError("Duplicate row_id within a subset in source_rows")
 
-    by_key: dict[tuple[str, str], dict[str, Any]] = {}
+    by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
     for sp in shard_rollout_paths:
         if not sp.is_file():
             raise FileNotFoundError(f"Missing shard rollout file: {sp}")
@@ -361,14 +363,15 @@ def merge_sharded_rollouts_and_build_receipt(
                 if not ln.strip():
                     continue
                 rec = json.loads(ln)
-                rid, ori = str(rec["row_id"]), str(rec["orientation"])
-                if rid not in expected_set or ori not in orients:
-                    raise ValueError(f"Unexpected rollout key ({rid!r}, {ori!r}) in {sp}")
-                if (rid, ori) in by_key:
-                    raise ValueError(f"Duplicate rollout key ({rid!r}, {ori!r}) across shards")
-                by_key[(rid, ori)] = rec
+                sub, rid, ori = str(rec["subset"]), str(rec["row_id"]), str(rec["orientation"])
+                key = (sub, rid, ori)
+                if (sub, rid) not in expected_set or ori not in orients:
+                    raise ValueError(f"Unexpected rollout key {key!r} in {sp}")
+                if key in by_key:
+                    raise ValueError(f"Duplicate rollout key {key!r} across shards")
+                by_key[key] = rec
 
-    missing = [(rid, ori) for rid in expected_rids for ori in orients if (rid, ori) not in by_key]
+    missing = [(sub, rid, ori) for sub, rid in expected_rows for ori in orients if (sub, rid, ori) not in by_key]
     if missing:
         raise ValueError(f"Missing {len(missing)} merged rollout(s), first={missing[:3]}")
 
@@ -378,9 +381,9 @@ def merge_sharded_rollouts_and_build_receipt(
     for idx, src in enumerate(source_rows):
         rid, sub = str(src["row_id"]), str(src["subset"])
         for ori in orients:
-            r = by_key[(rid, ori)]
+            r = by_key[(sub, rid, ori)]
             reply, sw, n_tok, at_cap = str(r["reply"]), bool(r["swapped"]), int(r["new_tokens"]), bool(r["at_cap"])
-            parsed = frozen_eval.parse_judge_reply(reply)
+            parsed = frozen_eval.parse_scored_reply(reply, at_cap=at_cap)
             exp_w = "B" if sw else "A"
             hit = 1.0 if parsed["winner"] == exp_w else 0.0
             strict_c += int(parsed["strict_valid"])

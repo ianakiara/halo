@@ -1,6 +1,7 @@
 """The GPT-OSS manifest commands share a training launcher that keeps its config out of the training output."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -14,7 +15,8 @@ SCRIPT = "scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh"
 
 
 @pytest.mark.parametrize("section", ["run", "finetune"])
-def test_training_command_stages_config_beside_output(tmp_path: Path, section: str) -> None:
+@pytest.mark.parametrize("use_default", [False, True])
+def test_training_command_stages_config_beside_output(tmp_path: Path, section: str, use_default: bool) -> None:
     manifest = yaml.safe_load((REPO_ROOT / "competition/submission.yaml").read_text(encoding="utf-8"))
     command = manifest[section]["command"]
     root = tmp_path / "check out"
@@ -30,6 +32,13 @@ def test_training_command_stages_config_beside_output(tmp_path: Path, section: s
             "$REAL_PYTHON" "$@"
         else
             { printf python; printf '|%s' "$@"; echo; } >> "$STUB_LOG"
+            if [[ $1 == scripts/training/sft.py && -z ${OUT_DIR:-} ]]; then
+                output=${2%.run_config.yaml}
+                [[ ! -e $output ]] || return 1
+                mkdir -p "$output/checkpoint-264"
+                : > "$output/checkpoint-264/adapter_config.json"
+                : > "$output/checkpoint-264/adapter_model.safetensors"
+            fi
         fi
     }
     export -f python"""
@@ -46,24 +55,36 @@ def test_training_command_stages_config_beside_output(tmp_path: Path, section: s
         "DATA_DIR": str(data_dir),
         "DATASET_REPO": "org/corpus",
     }
+    if use_default:
+        del env["OUT_DIR"]
     proc = subprocess.run(
         ["bash", "-c", f"{stubs}\n{command}"], cwd=root, env=env, capture_output=True, check=False, timeout=60
     )
-    assert (proc.returncode, proc.stdout, proc.stderr) == (0, f"trained adapter: {out_dir}\n".encode(), b"")
+    assert (proc.returncode, proc.stderr) == (0, b"")
     fetch_call, train_call = log.read_text(encoding="utf-8").splitlines()
     fetch = "python -m scripts.competition.ft_gpt_oss_datadoctor.fetch_hf_artifacts corpus --repo-id org/corpus"
     assert fetch_call.split("|") == [*fetch.split(), "--out-dir", str(data_dir)]
     python, train, config = train_call.split("|")
     assert (python, train) == ("python", "scripts/training/sft.py")
     run_config = Path(config)
+    if use_default:
+        out_dir = Path(config.removesuffix(".run_config.yaml"))
+        assert out_dir.parent == tmp_path / "datadoctor_gptoss" / "runs"
+        assert re.fullmatch(r"g1_sft_r16_ep2-\d{8}T\d{6}Z-\d+", out_dir.name)
+    lines = [f"training output: {out_dir}"]
+    if use_default:
+        lines.append(f"trained adapter: {out_dir}/checkpoint-264")
+    assert proc.stdout.decode().splitlines() == lines
     assert run_config.parent == out_dir.parent
     cfg = yaml.safe_load(run_config.read_text(encoding="utf-8"))
     assert cfg["dataset"] == str(data_dir / "sft_train.jsonl")
     assert cfg["output_dir"] == str(out_dir)
-    assert not out_dir.exists() or not any(out_dir.iterdir())
+    if not use_default:
+        assert not out_dir.exists() or not any(out_dir.iterdir())
 
     # Pin the clock so two launches in the same second must still get separate checkpoints.
-    env.pop("OUT_DIR")
+    if not use_default:
+        return
     env["HALO_DATA_ROOT"] = str(tmp_path)
     fixed_clock = "date() { echo 20261212T000000Z; }; export -f date"
     outputs = []
@@ -77,7 +98,9 @@ def test_training_command_stages_config_beside_output(tmp_path: Path, section: s
             text=True,
             timeout=60,
         )
-        chosen = Path(result.stdout.strip().removeprefix("trained adapter: "))
+        location, adapter = result.stdout.splitlines()
+        chosen = Path(location.removeprefix("training output: "))
+        assert adapter == f"trained adapter: {chosen}/checkpoint-264"
         assert chosen.parent == tmp_path / "datadoctor_gptoss" / "runs"
         assert chosen.name.startswith("g1_sft_r16_ep2-20261212T000000Z-")
         assert Path(f"{chosen}.run_config.yaml").is_file()

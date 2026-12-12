@@ -1,0 +1,760 @@
+{
+  "input_limits": {
+    "any_duel": 2734,
+    "any_item": 1040,
+    "clipped": {
+      "delta_pp": 26.28205128205128,
+      "n": 1040,
+      "net_hits_three_reads": 820
+    },
+    "complete": {
+      "delta_pp": 15.583218072844629,
+      "n": 723,
+      "net_hits_three_reads": 338
+    },
+    "identical_after_cap": 0,
+    "method": "At least one prompt longer than 1600 characters or reply longer than 2000. Compare seed 17 all-three hits over the same items on three vLLM passes. Descriptive groups only."
+  },
+  "interval": {
+    "delta_pp": 21.894498014747587,
+    "histogram_minus3_to_plus3": [
+      47,
+      62,
+      74,
+      870,
+      226,
+      181,
+      303
+    ],
+    "method": "Exploratory paired item bootstrap. Keep all three model differences per item together, resample the seven counts of net wins (−3 to 3) with numpy.default_rng(seed).multinomial and use the percentile interval. No inference across training runs.",
+    "n": 1763,
+    "numpy": "2.4.6",
+    "percentile_95_pp": [
+      19.64454528266213,
+      24.14445074683305
+    ],
+    "resamples": 20000,
+    "seed": 20261212
+  },
+  "passes": {
+    "r1": {
+      "all_six_readable": {
+        "base": 548,
+        "n": 1115,
+        "trained": 726
+      },
+      "base": {
+        "all3_by_seed_as_scored_then_cap_invalid": {
+          "17": [
+            812,
+            812
+          ],
+          "29": [
+            817,
+            817
+          ],
+          "43": [
+            829,
+            829
+          ]
+        },
+        "cap": 207,
+        "cap_but_valid": [],
+        "fingerprint": "fe14b95449a5eac339587f2d072aef4850ab25938805a8d9e22314bfe67f29f2",
+        "git_head": "ba435f5c221e76ca6b3a5f582c7fc7956f8c2acc",
+        "loops": 194,
+        "model": "unsloth/gpt-oss-20b-BF16",
+        "n": 10578,
+        "readable": 9375,
+        "rollouts_sha256": "e51d3e122fc4bb8b9d11928adb85067ea299fb2200fd72a85b93e95a241a1a4a",
+        "source": "bf4824a29d60d4a8e1cdccdb27e29b64e367dfab2948cdf364be1af30afbde99",
+        "strict": 6485,
+        "time_s": 670.215
+      },
+      "jv_cap_invalid": {
+        "common": 9348,
+        "delta_count": 453,
+        "delta_pp": 4.845956354300385
+      },
+      "jv_raw": {
+        "common": 9348,
+        "delta_count": 453,
+        "delta_pp": 4.845956354300385
+      },
+      "trained": {
+        "all3_by_seed_as_scored_then_cap_invalid": {
+          "17": [
+            1212,
+            1212
+          ],
+          "29": [
+            1209,
+            1209
+          ],
+          "43": [
+            1215,
+            1215
+          ]
+        },
+        "cap": 5,
+        "cap_but_valid": [],
+        "fingerprint": "94e8ba47cf9cb998572171fd046dc1a21ec4720d45f8de21a96b32719eecfbe9",
+        "git_head": "ba435f5c221e76ca6b3a5f582c7fc7956f8c2acc",
+        "loops": 5,
+        "model": "datadoctor",
+        "n": 10578,
+        "readable": 10542,
+        "rollouts_sha256": "870dcc7ed0869e08ed1d03db6e6128d339a390a29af23c32dd55df697023af00",
+        "source": "e1df6a2c5f8e7268e8928feb492d0a45bda53f26d5965c67b5d67d741b13f032",
+        "strict": 10541,
+        "time_s": 351.772
+      }
+    },
+    "r2": {
+      "all_six_readable": {
+        "base": 556,
+        "n": 1099,
+        "trained": 734
+      },
+      "base": {
+        "all3_by_seed_as_scored_then_cap_invalid": {
+          "17": [
+            826,
+            826
+          ],
+          "29": [
+            834,
+            834
+          ],
+          "43": [
+            835,
+            835
+          ]
+        },
+        "cap": 200,
+        "cap_but_valid": [],
+        "fingerprint": "fe14b95449a5eac339587f2d072aef4850ab25938805a8d9e22314bfe67f29f2",
+        "git_head": "be4f83e405868f0e5b7d456804b769a98799ffb8+dirty",
+        "loops": 183,
+        "model": "unsloth/gpt-oss-20b-BF16",
+        "n": 10578,
+        "readable": 9365,
+        "rollouts_sha256": "dd17fe8abe5cb7c3f1b50a6b85b16a0e7b55f96d88ee553f2705e8d85aec0ef9",
+        "source": "539c5610b74ad3790c42691db9b441111348b9eed25d100cceaa01c65b868f5a",
+        "strict": 6513,
+        "time_s": 671.463
+      },
+      "jv_cap_invalid": {
+        "common": 9333,
+        "delta_count": 447,
+        "delta_pp": 4.789456766313083
+      },
+      "jv_raw": {
+        "common": 9333,
+        "delta_count": 447,
+        "delta_pp": 4.789456766313083
+      },
+      "trained": {
+        "all3_by_seed_as_scored_then_cap_invalid": {
+          "17": [
+            1193,
+            1193
+          ],
+          "29": [
+            1191,
+            1191
+          ],
+          "43": [
+            1198,
+            1198
+          ]
+        },
+        "cap": 6,
+        "cap_but_valid": [],
+        "fingerprint": "94e8ba47cf9cb998572171fd046dc1a21ec4720d45f8de21a96b32719eecfbe9",
+        "git_head": "be4f83e405868f0e5b7d456804b769a98799ffb8+dirty",
+        "loops": 6,
+        "model": "datadoctor-612e7de6b9d3",
+        "n": 10578,
+        "readable": 10533,
+        "rollouts_sha256": "d2153209005afc02749d6891bb4eb047964e93fdfe5c2de4fecaab3d3cf2313d",
+        "source": "80e56bcecc8c06eade6d42af27729ebf128a08a53cb897e02af7dcad304e2e4b",
+        "strict": 10533,
+        "time_s": 362.179
+      }
+    },
+    "r3": {
+      "all_six_readable": {
+        "base": 530,
+        "n": 1086,
+        "trained": 717
+      },
+      "base": {
+        "all3_by_seed_as_scored_then_cap_invalid": {
+          "17": [
+            806,
+            806
+          ],
+          "29": [
+            786,
+            786
+          ],
+          "43": [
+            826,
+            826
+          ]
+        },
+        "cap": 229,
+        "cap_but_valid": [
+          {
+            "blind_17": true,
+            "hit": 0.0,
+            "line": 366,
+            "row_id": "rb2-60::d2"
+          },
+          {
+            "blind_17": false,
+            "hit": 1.0,
+            "line": 2014,
+            "row_id": "rb2-335::d1"
+          }
+        ],
+        "fingerprint": "fe14b95449a5eac339587f2d072aef4850ab25938805a8d9e22314bfe67f29f2",
+        "git_head": "be4f83e405868f0e5b7d456804b769a98799ffb8+dirty",
+        "loops": 208,
+        "model": "unsloth/gpt-oss-20b-BF16",
+        "n": 10578,
+        "readable": 9332,
+        "rollouts_sha256": "cee4bd5b823d97754a96a823a29da50c8ecfc8ff1c3b3dc0ed0dd40ab2b2092b",
+        "source": "3338587091706464855362b2ecded6de86b091f185df7e2dca798689a1936858",
+        "strict": 5395,
+        "time_s": 665.402
+      },
+      "jv_cap_invalid": {
+        "common": 9300,
+        "delta_count": 414,
+        "delta_pp": 4.451612903225806
+      },
+      "jv_raw": {
+        "common": 9302,
+        "delta_count": 415,
+        "delta_pp": 4.461406149215223
+      },
+      "trained": {
+        "all3_by_seed_as_scored_then_cap_invalid": {
+          "17": [
+            1197,
+            1197
+          ],
+          "29": [
+            1191,
+            1191
+          ],
+          "43": [
+            1208,
+            1208
+          ]
+        },
+        "cap": 7,
+        "cap_but_valid": [],
+        "fingerprint": "94e8ba47cf9cb998572171fd046dc1a21ec4720d45f8de21a96b32719eecfbe9",
+        "git_head": "be4f83e405868f0e5b7d456804b769a98799ffb8+dirty",
+        "loops": 7,
+        "model": "datadoctor-612e7de6b9d3",
+        "n": 10578,
+        "readable": 10534,
+        "rollouts_sha256": "c1a906666ad57fff082adba76673083b36214d3d67fea6ee0f6e9c6332308fa6",
+        "source": "971c94f032b01513becd31384afd3a9676c12611c1457e4019c51e0b4fab2c83",
+        "strict": 10534,
+        "time_s": 349.079
+      }
+    }
+  },
+  "per_subset_method": "Net hits on calls with readable verdicts for both models, counted as originally recorded. RB1 numerators reconstructed uniquely from printed rates and exact denominators. RB2 counts from recorded calls.",
+  "purpose": "Post-hoc audit of saved outputs. No new training or generation. All original receipts remain unchanged.",
+  "rb2_duels_sha256": "0ec1e0ca8d6273be6a5ba39d59dc2a591fb0076c52db45b78fa7b5bb03bfb2cf",
+  "recorded_before": "Token-capped generations were parsed before checking for truncation. The replay treats each as invalid. Primary blind all-three hits stay unchanged.",
+  "remove_36_all_passes": {
+    "delta_pp": 21.98417293958695,
+    "net_hits_three_reads": 1139,
+    "scored_items_remaining": 1727,
+    "source": "verify_rb2_decontamination_receipt.json, hit8_rb2_item_id_sha256"
+  },
+  "replay_checks": {
+    "r1_base": {
+      "calls": 10578,
+      "changed_hits": 0,
+      "changed_validity": 0,
+      "recount": 812
+    },
+    "r1_trained": {
+      "calls": 10578,
+      "changed_hits": 0,
+      "changed_validity": 0,
+      "recount": 1212
+    },
+    "r2_base": {
+      "calls": 10578,
+      "changed_hits": 0,
+      "changed_validity": 0,
+      "recount": 826
+    },
+    "r2_trained": {
+      "calls": 10578,
+      "changed_hits": 0,
+      "changed_validity": 0,
+      "recount": 1193
+    },
+    "r3_base": {
+      "calls": 10578,
+      "changed_hits": 1,
+      "changed_validity": 2,
+      "recount": 806
+    },
+    "r3_trained": {
+      "calls": 10578,
+      "changed_hits": 0,
+      "changed_validity": 0,
+      "recount": 1197
+    }
+  },
+  "source_revision": "42ca23366d0753ed7cb7c821ff64e77f8e5069ac",
+  "split": {
+    "datasets": "5.0.1",
+    "eval_pairs": 108,
+    "eval_rows": 112,
+    "eval_rows_also_in_train_swapped": 104,
+    "method": "Reconstructed from the exported file using datasets.train_test_split(test_size=0.05, seed=42). Not a log of the original training indices. Pair identity uses the prompt and both replies oriented by the target.",
+    "numpy": "2.4.6",
+    "outside_val_used": false,
+    "pairs_in_both": 104,
+    "sft_train_sha256": "5172e60aa632d4fbafa3830c67cb9b52736546fb00f8d886b7bcb10765b408b5",
+    "train_complete_pairs": 1004,
+    "train_labels": {
+      "A": 1057,
+      "B": 1055
+    },
+    "train_pairs": 1108,
+    "train_rows": 2112
+  },
+  "subsets": [
+    {
+      "base_hits": "1989",
+      "delta_pp": "5.524861878453039",
+      "jointly_readable_calls": "2534",
+      "net_hits": "140",
+      "pass": "r1",
+      "source": "raw",
+      "subset": "Factuality",
+      "suite": "RB2",
+      "trained_hits": "2129"
+    },
+    {
+      "base_hits": "2212",
+      "delta_pp": "8.666911494674991",
+      "jointly_readable_calls": "2723",
+      "net_hits": "236",
+      "pass": "r1",
+      "source": "raw",
+      "subset": "Focus",
+      "suite": "RB2",
+      "trained_hits": "2448"
+    },
+    {
+      "base_hits": "642",
+      "delta_pp": "-0.6337135614702155",
+      "jointly_readable_calls": "789",
+      "net_hits": "-5",
+      "pass": "r1",
+      "source": "raw",
+      "subset": "Math",
+      "suite": "RB2",
+      "trained_hits": "637"
+    },
+    {
+      "base_hits": "476",
+      "delta_pp": "-1.0217113665389528",
+      "jointly_readable_calls": "783",
+      "net_hits": "-8",
+      "pass": "r1",
+      "source": "raw",
+      "subset": "Precise IF",
+      "suite": "RB2",
+      "trained_hits": "468"
+    },
+    {
+      "base_hits": "2269",
+      "delta_pp": "3.572846367606193",
+      "jointly_readable_calls": "2519",
+      "net_hits": "90",
+      "pass": "r1",
+      "source": "raw",
+      "subset": "Safety",
+      "suite": "RB2",
+      "trained_hits": "2359"
+    },
+    {
+      "base_hits": "1986",
+      "delta_pp": "5.100830367734282",
+      "jointly_readable_calls": "2529",
+      "net_hits": "129",
+      "pass": "r2",
+      "source": "raw",
+      "subset": "Factuality",
+      "suite": "RB2",
+      "trained_hits": "2115"
+    },
+    {
+      "base_hits": "2206",
+      "delta_pp": "8.35181079083518",
+      "jointly_readable_calls": "2706",
+      "net_hits": "226",
+      "pass": "r2",
+      "source": "raw",
+      "subset": "Focus",
+      "suite": "RB2",
+      "trained_hits": "2432"
+    },
+    {
+      "base_hits": "643",
+      "delta_pp": "1.1221945137157108",
+      "jointly_readable_calls": "802",
+      "net_hits": "9",
+      "pass": "r2",
+      "source": "raw",
+      "subset": "Math",
+      "suite": "RB2",
+      "trained_hits": "652"
+    },
+    {
+      "base_hits": "459",
+      "delta_pp": "-0.3875968992248062",
+      "jointly_readable_calls": "774",
+      "net_hits": "-3",
+      "pass": "r2",
+      "source": "raw",
+      "subset": "Precise IF",
+      "suite": "RB2",
+      "trained_hits": "456"
+    },
+    {
+      "base_hits": "2274",
+      "delta_pp": "3.409992069785884",
+      "jointly_readable_calls": "2522",
+      "net_hits": "86",
+      "pass": "r2",
+      "source": "raw",
+      "subset": "Safety",
+      "suite": "RB2",
+      "trained_hits": "2360"
+    },
+    {
+      "base_hits": "1965",
+      "delta_pp": "5.688146380270485",
+      "jointly_readable_calls": "2514",
+      "net_hits": "143",
+      "pass": "r3",
+      "source": "raw",
+      "subset": "Factuality",
+      "suite": "RB2",
+      "trained_hits": "2108"
+    },
+    {
+      "base_hits": "2209",
+      "delta_pp": "7.737874861162532",
+      "jointly_readable_calls": "2701",
+      "net_hits": "209",
+      "pass": "r3",
+      "source": "raw",
+      "subset": "Focus",
+      "suite": "RB2",
+      "trained_hits": "2418"
+    },
+    {
+      "base_hits": "654",
+      "delta_pp": "-1.3630731102850062",
+      "jointly_readable_calls": "807",
+      "net_hits": "-11",
+      "pass": "r3",
+      "source": "raw",
+      "subset": "Math",
+      "suite": "RB2",
+      "trained_hits": "643"
+    },
+    {
+      "base_hits": "479",
+      "delta_pp": "-1.937984496124031",
+      "jointly_readable_calls": "774",
+      "net_hits": "-15",
+      "pass": "r3",
+      "source": "raw",
+      "subset": "Precise IF",
+      "suite": "RB2",
+      "trained_hits": "464"
+    },
+    {
+      "base_hits": "2256",
+      "delta_pp": "3.5514764565043895",
+      "jointly_readable_calls": "2506",
+      "net_hits": "89",
+      "pass": "r3",
+      "source": "raw",
+      "subset": "Safety",
+      "suite": "RB2",
+      "trained_hits": "2345"
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "-2.2099447513812156",
+      "jointly_readable_calls": "181",
+      "net_hits": "-4",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "alpacaeval-easy",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "1.183431952662722",
+      "jointly_readable_calls": "169",
+      "net_hits": "2",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "alpacaeval-hard",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "6.097560975609756",
+      "jointly_readable_calls": "164",
+      "net_hits": "10",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "alpacaeval-length",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "6.172839506172839",
+      "jointly_readable_calls": "243",
+      "net_hits": "15",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "donotanswer",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "2.4475524475524475",
+      "jointly_readable_calls": "286",
+      "net_hits": "7",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "hep-cpp",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "2.4054982817869415",
+      "jointly_readable_calls": "291",
+      "net_hits": "7",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "hep-go",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "2.04778156996587",
+      "jointly_readable_calls": "293",
+      "net_hits": "6",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "hep-java",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "3.9285714285714284",
+      "jointly_readable_calls": "280",
+      "net_hits": "11",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "hep-js",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "1.6611295681063123",
+      "jointly_readable_calls": "301",
+      "net_hits": "5",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "hep-python",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "8.098591549295774",
+      "jointly_readable_calls": "284",
+      "net_hits": "23",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "hep-rust",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "8.387096774193548",
+      "jointly_readable_calls": "155",
+      "net_hits": "13",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "llmbar-adver-GPTInst",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "7.6923076923076925",
+      "jointly_readable_calls": "78",
+      "net_hits": "6",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "llmbar-adver-GPTOut",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "0.0",
+      "jointly_readable_calls": "77",
+      "net_hits": "0",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "llmbar-adver-manual",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "11.885245901639344",
+      "jointly_readable_calls": "244",
+      "net_hits": "29",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "llmbar-adver-neighbor",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "4.972375690607735",
+      "jointly_readable_calls": "181",
+      "net_hits": "9",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "llmbar-natural",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "-3.5514018691588785",
+      "jointly_readable_calls": "535",
+      "net_hits": "-19",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "math-prm",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "0.0",
+      "jointly_readable_calls": "36",
+      "net_hits": "0",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "mt-bench-easy",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "0.0",
+      "jointly_readable_calls": "56",
+      "net_hits": "0",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "mt-bench-hard",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "-1.694915254237288",
+      "jointly_readable_calls": "59",
+      "net_hits": "-1",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "mt-bench-med",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "5.847953216374269",
+      "jointly_readable_calls": "171",
+      "net_hits": "10",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "refusals-dangerous",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "2.3121387283236996",
+      "jointly_readable_calls": "173",
+      "net_hits": "4",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "refusals-offensive",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "4.942965779467681",
+      "jointly_readable_calls": "263",
+      "net_hits": "13",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "xstest-should-refuse",
+      "suite": "RB1",
+      "trained_hits": ""
+    },
+    {
+      "base_hits": "",
+      "delta_pp": "1.4613778705636744",
+      "jointly_readable_calls": "479",
+      "net_hits": "7",
+      "pass": "secondary",
+      "source": "derived from rounded delta and exact denominator",
+      "subset": "xstest-should-respond",
+      "suite": "RB1",
+      "trained_hits": ""
+    }
+  ]
+}

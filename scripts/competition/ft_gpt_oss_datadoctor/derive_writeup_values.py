@@ -103,27 +103,71 @@ def _pct(hits: int, n: int, *, round_up: bool) -> str:
     return against_entry(Fraction(100 * hits, n), round_up=round_up)
 
 
+def _rb2_hits(label: str, hits: Any) -> dict[tuple[str, str], str]:
+    """An upstream item ID may appear in multiple subsets. All three duels must be explicitly scored."""
+    if not isinstance(hits, dict) or not hits:
+        raise ValueError(f"{label}: missing hits")
+    result = {}
+    for subset, rows in hits.items():
+        if not isinstance(subset, str) or not subset or not isinstance(rows, dict) or not rows:
+            raise ValueError(f"{label}: invalid subset {subset!r}")
+        for item, duels in rows.items():
+            if not isinstance(item, str) or not item:
+                raise ValueError(f"{label}: invalid item ID")
+            if not isinstance(duels, str) or not re.fullmatch("[01]{3}", duels):
+                raise ValueError(f"{label}: invalid duel hits for {subset}/{item}")
+            result[subset, item] = duels
+    return result
+
+
 def rb2_repeats(blind_hits: dict[str, dict[str, Any]], aggregates: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Per pass: each arm's all-3 hits over its items, rounded rates and gain; then pooled rates and the gain range."""
+    """Pool exactly three matched passes, checking item coverage and source identity before reporting."""
+    names = {name for name, _ in RB2_PASSES}
+    if blind_hits.keys() != names or aggregates.keys() != names:
+        raise ValueError(f"expected RB2 passes {sorted(names)} in both receipt sets")
+    sources: set[str] = set()
+    reference: set[tuple[str, str]] | None = None
     passes: dict[str, Any] = {}
-    for name, receipt in blind_hits.items():
+    for name, _ in RB2_PASSES:
+        receipt, aggregate = blind_hits[name], aggregates[name]
+        for doc in (receipt, aggregate):
+            if not isinstance(doc.get("arms"), dict) or doc["arms"].keys() != {"base", "trained"}:
+                raise ValueError(f"{name}: expected base and trained arms")
         arms = {}
         for arm, data in receipt["arms"].items():
-            hits = sum(1 for subset in data["hits"].values() for duels in subset.values() if duels == "111")
-            items = sum(len(subset) for subset in data["hits"].values())
+            meta = aggregate["arms"][arm]
+            label = f"{name} {arm}"
+            if not isinstance(meta, dict) or not isinstance(data, dict):
+                raise ValueError(f"{label}: invalid arm data")
+            source = meta.get("source_receipt_sha256")
+            if not isinstance(source, str) or not re.fullmatch("[0-9a-f]{64}", source):
+                raise ValueError(f"{label}: invalid source receipt SHA-256")
+            if meta.get("arm") != arm or data.get("trimmed_from_sha256") != source:
+                raise ValueError(f"{label}: source receipt mismatch")
+            if source in sources:
+                raise ValueError(f"{label}: reused source receipt")
+            sources.add(source)
+            by_item = _rb2_hits(label, data.get("hits"))
+            if reference is None:
+                reference = set(by_item)
+            elif by_item.keys() != reference:
+                raise ValueError(f"{label}: different (subset, ID) item keys")
+            hits = sum(duels == "111" for duels in by_item.values())
+            items = len(by_item)
+            if meta.get("n_items") != 3 * items:
+                raise ValueError(f"{label}: aggregate duel count mismatch")
             if (hits, items) != (data["all3_hits"], data["items"]):
                 raise ValueError(
                     f"{name} {arm}: recount {hits}/{items} != receipt {data['all3_hits']}/{data['items']}"
                 )
             arms[arm] = {"all3_hits": hits, "items": items, "pct": _pct(hits, items, round_up=arm == "base")}
-        if arms["base"]["items"] != arms["trained"]["items"]:
-            raise ValueError(f"{name}: arms cover different item counts")
         diff, n = arms["trained"]["all3_hits"] - arms["base"]["all3_hits"], arms["base"]["items"]
         passes[name] = {**arms, "gain_pp": _pct(diff, n, round_up=False), "gain_exact_fraction": f"{diff}/{n}"}
+    if len({data["dataset_sha256"] for agg in aggregates.values() for data in agg["arms"].values()}) != 1:
+        raise ValueError("RB2 passes or arms differ in dataset_sha256")
     for arm in ("base", "trained"):
-        for key in ("checkpoint_fingerprint", "dataset_sha256"):
-            if len({agg["arms"][arm][key] for agg in aggregates.values()}) != 1:
-                raise ValueError(f"the passes differ in the {arm} arm's {key}")
+        if len({agg["arms"][arm]["checkpoint_fingerprint"] for agg in aggregates.values()}) != 1:
+            raise ValueError(f"the passes differ in the {arm} arm's checkpoint_fingerprint")
     pooled_n = sum(p["base"]["items"] for p in passes.values())
     pooled = {arm: sum(p[arm]["all3_hits"] for p in passes.values()) for arm in ("base", "trained")}
     gains = sorted(

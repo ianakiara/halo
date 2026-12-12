@@ -62,6 +62,8 @@ def load_rollouts_by_key(path: Path) -> dict[tuple[str, str, str], dict[str, Any
             key = (str(r["subset"]), str(r["row_id"]), str(r["orientation"]))
             if key in out:
                 raise ValueError(f"Duplicate rollout key {key} in {path}")
+            if r["at_cap"] and (r["lenient_valid"] or r.get("strict_valid") or r["hit"]):
+                raise ValueError(f"Inconsistent capped verdict at {key}. Re-score both arms before comparison.")
             out[key] = r
     return out
 
@@ -317,7 +319,11 @@ def evaluate_validity_addendum(
 ) -> dict[str, Any]:
     b = load_rollouts_by_key(base_rollouts_path)
     t = load_rollouts_by_key(trained_rollouts_path)
-    common_all = sorted(set(b) & set(t))
+    if b.keys() != t.keys():
+        raise ValueError(
+            f"Rollout keys differ: {len(b.keys() - t.keys())} base-only, {len(t.keys() - b.keys())} trained-only"
+        )
+    common_all = sorted(b)
     if not common_all:
         raise ValueError("Zero common rollout keys between base and trained rollouts")
 
