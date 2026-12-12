@@ -1,0 +1,44 @@
+{
+ "what": "git tree ids behind the measured-commit, lock, this-branch and shared-code statements",
+ "sources": {
+  "landing_pack_manifest_sha256": "ad84ed4ffa4e2e48fe09f67404256e4cb7f29043d437f218b650ca237353e8eb",
+  "measured_trees": "landing pack MANIFEST.json entries[].measured_*_tree (the measured commit is a Colab build, not in this branch's history); csrc = git rev-parse <native_bpe tree>:csrc",
+  "other_trees": "git rev-parse <commit>:<path> on the landing bundle"
+ },
+ "entry": "opt-inkling",
+ "measured": {
+  "commit": "1743e2c1daebed36abdc717e320ee516a4999f3d",
+  "trees": {
+   "halo": "f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57",
+   "halo/data/pipeline/native_bpe": "66c12d394f3de578bce178c380b6f8c7d25f9a82",
+   "halo/data/pipeline/native_bpe/csrc": "f579cfb86832198c3675fe24c964a6acc3764ae6",
+   "tests": "2535c227680e11d2cd45c34299f6ea9bf08a3ac6"
+  }
+ },
+ "lock": {
+  "commit": "f4a681f4508f2c9706a60eec80d634bcecf521b0",
+  "trees": {
+   "halo": "a121e7f94eb30fc4ad26cd4f2a1df55099c65a6e",
+   "halo/data/pipeline/native_bpe": "e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7",
+   "halo/data/pipeline/native_bpe/csrc": "e7058df354f1596eab315cf1c360ac5da89dc711",
+   "tests": "49058197e684b3084d4967a7f694c1414470d0fa"
+  }
+ },
+ "this_branch": {
+  "commit": "62bd9837faa16d347dc00ca6c3275a62dee6c85e",
+  "trees": {
+   "halo": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+   "halo/data/pipeline/native_bpe": "7ecd5293a5856aa54053939ac5d17dd23c26a11c",
+   "halo/data/pipeline/native_bpe/csrc": "f579cfb86832198c3675fe24c964a6acc3764ae6",
+   "tests": "54a71f5100f94c339319a5652ec01d5b56f32cb6"
+  }
+ },
+ "halo_tree_per_branch": {
+  "opt-nemotron": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "opt-gemma": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "opt-gpt-oss": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "opt-hf": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "opt-inkling": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "opt-mistral": "fca8e3a3d1acae8aba885e690c586542bf262f66"
+ }
+}
