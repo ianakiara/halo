@@ -6,7 +6,7 @@ from collections import Counter
 from contextlib import ExitStack
 from functools import partial
 from inspect import signature
-from types import MethodType
+from types import MethodType, SimpleNamespace
 
 import pytest
 import torch
@@ -18,6 +18,7 @@ from torch.utils.checkpoint import CheckpointPolicy, checkpoint, set_checkpoint_
 from transformers.models.muse_glimmer import modeling_muse_glimmer as hf
 from transformers.models.muse_glimmer.configuration_muse_glimmer import MuseGlimmerConfig, MuseGlimmerTextConfig
 
+from halo.entrypoints import muse_glimmer_sft
 from halo.env import muse_glimmer_packed_token_limit
 from halo.kernels import lora_addmm
 from halo.kernels.centered_rmsnorm import fused_centered_rmsnorm
@@ -843,6 +844,29 @@ def test_importing_muse_glimmer_registers_the_frozen_mm_saved_probe():
         "importing halo.models.families.muse_glimmer did not register selective_recompute.is_frozen_mm_saved as the "
         f"lora_addmm frozen-GEMM probe (exit {result.returncode}).\n{result.stdout}\n{result.stderr}"
     )
+
+
+def test_muse_glimmer_row_split_guards_and_position_restarts():
+    ids = torch.zeros((2, 4), dtype=torch.long)
+    # Row 0 restarts position_ids at token 2 (packed docs); row 1 is monotonic.
+    pos = torch.tensor([[0, 1, 0, 1], [0, 1, 2, 3]], dtype=torch.long)
+    meta = muse_glimmer_sft._collect_cpu_sideband({"input_ids": ids, "position_ids": pos})
+    assert meta is not None
+    assert meta["is_arange_pos"] is False
+    assert meta["row_no_restart"] == (False, True)
+
+    # Accelerator gradient_accumulation_steps > 1 must skip row split to avoid 1/ga scaling into unit_grad_out CE.
+    trainer = SimpleNamespace(
+        is_in_train=True,
+        accelerator=SimpleNamespace(num_processes=1, scaler=None, gradient_accumulation_steps=2),
+        is_deepspeed_enabled=False,
+        aux_loss_enabled=False,
+        current_gradient_accumulation_steps=2,
+    )
+    reason = muse_glimmer_sft._muse_row_split_skip_reason(
+        trainer, {"input_ids": ids}, torch.zeros_like(ids), num_items_in_batch=8, return_outputs=False, tree_plan=None
+    )
+    assert reason is not None and "gradient accumulation" in reason
 
 
 if __name__ == "__main__":
