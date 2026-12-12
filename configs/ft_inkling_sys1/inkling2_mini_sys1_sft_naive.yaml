@@ -1,0 +1,60 @@
+# Arm A: Naive stock Halo SFT baseline on Inkling-2-Mini (System-1, non-thinking).
+# Runs directly with stock scripts/training/sft.py (0 custom trainer code, 0 halo/ edits).
+# Sized for 1x RTX PRO 6000 (96 GB) <= 25-30 min on LocalLLaMA/typed-decisions train_fit.
+
+# --- Model & Attention (eager required on RTX PRO 6000 / SM120 for exact parity & stability) ---
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+model_revision: fcd43a4241eb71e9f56f5f4d4bb125438cc613d9
+attn_implementation: eager
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+# --- LoRA (Transformers 5.24 text-tower attention linears; experts stay frozen) ---
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset (built by scripts/ft_inkling_sys1/build_mvp_dataset.py; reasoning_effort="none") ---
+dataset: data/ft_inkling_sys1/arm_a_train.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+assistant_message_template: "<|message_model|>"
+train_on_completions_only: true
+test_size: 0.02
+dataset_num_proc: 4
+
+# --- Sequence Packing & Memory Budget ---
+packing: true
+max_length: 2048
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+bf16: true
+
+# --- Optimizer & Schedule (~2.56M tokens over 160 steps / ~0.87 epoch, <= 45 min on 1x RTX PRO 6000) ---
+learning_rate: 1.0e-4
+lr_scheduler_type: cosine
+warmup_steps: 16
+weight_decay: 0.01
+max_grad_norm: 1.0
+max_steps: 160
+seed: 42
+data_seed: 42
+
+# --- Checkpointing & Eval ---
+output_dir: /tmp/ft_inkling_sys1/runs/arm_a_sft_naive
+save_strategy: steps
+save_steps: 80
+save_total_limit: 3
+save_only_model: true
+eval_strategy: steps
+eval_steps: 80
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2

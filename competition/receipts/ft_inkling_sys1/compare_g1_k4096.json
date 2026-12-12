@@ -1,0 +1,128 @@
+{
+  "bare_at_cap_count": 4,
+  "bare_at_cap_rate": 0.008,
+  "bare_lenient": 0.894,
+  "bare_strict": 0.894,
+  "bootstrap_95ci_lenient": [
+    -0.012,
+    0.016
+  ],
+  "bootstrap_95ci_strict": [
+    -0.012,
+    0.016
+  ],
+  "by_benchmark_lenient": {
+    "aqua_rat": {
+      "bare": 0.9,
+      "delta": 0.0,
+      "n": 200,
+      "trained": 0.9
+    },
+    "mmlu": {
+      "bare": 0.89,
+      "delta": 0.003333,
+      "n": 300,
+      "trained": 0.893333
+    }
+  },
+  "by_benchmark_strict": {
+    "aqua_rat": {
+      "bare": 0.9,
+      "delta": 0.0,
+      "n": 200,
+      "trained": 0.9
+    },
+    "mmlu": {
+      "bare": 0.89,
+      "delta": 0.003333,
+      "n": 300,
+      "trained": 0.893333
+    }
+  },
+  "decision": "REGRESSION_FAIL",
+  "delta_lenient": 0.002,
+  "delta_strict": 0.002,
+  "errors": [
+    "at_cap_exceeds_1pct:trained:9"
+  ],
+  "losses_lenient": 6,
+  "losses_strict": 6,
+  "margin_ok_full_strict_and_lenient": true,
+  "margin_ok_uncapped_strict_and_lenient": true,
+  "max_allowed_drop": 0.02,
+  "n_items": 500,
+  "sign_test_p_lenient": 1.0,
+  "sign_test_p_strict": 1.0,
+  "trained_at_cap_count": 9,
+  "trained_at_cap_rate": 0.018,
+  "trained_lenient": 0.896,
+  "trained_strict": 0.896,
+  "uncapped_both_arms": {
+    "bare_lenient": 0.902041,
+    "bare_strict": 0.902041,
+    "bootstrap_95ci_lenient": [
+      0.0,
+      0.022449
+    ],
+    "bootstrap_95ci_strict": [
+      0.0,
+      0.020408
+    ],
+    "by_benchmark_lenient": {
+      "aqua_rat": {
+        "bare": 0.913265,
+        "delta": 0.005102,
+        "n": 196,
+        "trained": 0.918367
+      },
+      "mmlu": {
+        "bare": 0.894558,
+        "delta": 0.013605,
+        "n": 294,
+        "trained": 0.908163
+      }
+    },
+    "by_benchmark_strict": {
+      "aqua_rat": {
+        "bare": 0.913265,
+        "delta": 0.005102,
+        "n": 196,
+        "trained": 0.918367
+      },
+      "mmlu": {
+        "bare": 0.894558,
+        "delta": 0.013605,
+        "n": 294,
+        "trained": 0.908163
+      }
+    },
+    "delta_lenient": 0.010204,
+    "delta_strict": 0.010204,
+    "excluded_bare_cap": 4,
+    "excluded_either_cap": 10,
+    "excluded_ids": [
+      "aqua_rat__test__172",
+      "aqua_rat__test__176",
+      "aqua_rat__test__187",
+      "aqua_rat__test__54",
+      "mmlu__anatomy__229",
+      "mmlu__econometrics__1860",
+      "mmlu__international_law__6510",
+      "mmlu__philosophy__9892",
+      "mmlu__professional_law__11548",
+      "mmlu__professional_medicine__12314"
+    ],
+    "excluded_trained_cap": 9,
+    "losses_lenient": 1,
+    "losses_strict": 1,
+    "n_items": 490,
+    "sign_test_p_lenient": 0.125,
+    "sign_test_p_strict": 0.125,
+    "trained_lenient": 0.912245,
+    "trained_strict": 0.912245,
+    "wins_lenient": 6,
+    "wins_strict": 6
+  },
+  "wins_lenient": 7,
+  "wins_strict": 7
+}

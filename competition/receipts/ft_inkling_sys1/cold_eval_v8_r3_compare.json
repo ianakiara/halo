@@ -1,0 +1,55 @@
+{
+  "conv_native_ok": true,
+  "diag_detect_conv_path": "native_causal_conv1d",
+  "diag_reason": "native causal_conv1d_fn and causal_conv1d_update resolved cleanly via transformers",
+  "gpu_kernel_smoke_ok": true,
+  "invariant_errors": [],
+  "json_case": {
+    "accuracy": 0.6805,
+    "band": [
+      0.6705,
+      0.6905
+    ],
+    "conv_path": "native_causal_conv1d",
+    "extra": {
+      "at_cap_rate": 0.0,
+      "elapsed_seconds": 644.7394226719625,
+      "lenient_json_case_rate": 1.0,
+      "mean_new_tokens": 117.4725,
+      "ms_per_case": 1611.8485566799063,
+      "strict_json_case_rate": 1.0
+    },
+    "inside_band": true,
+    "metrics": {
+      "accuracy": 0.6805,
+      "brier": 0.1899190893430335,
+      "ece": 0.11038000000000181,
+      "kl_from_gold": 0.3769269918583168,
+      "mean_confidence": 0.7751899999999999,
+      "n_decisions": 2000
+    },
+    "present": true
+  },
+  "logprob": {
+    "accuracy": 0.687,
+    "band": [
+      0.677,
+      0.697
+    ],
+    "conv_path": "native_causal_conv1d",
+    "inside_band": true,
+    "metrics": {
+      "accuracy": 0.687,
+      "brier": 0.32785874018300537,
+      "ece": 0.24087625038585544,
+      "kl_from_gold": 2.241151139636497,
+      "mean_confidence": 0.9261441654090197,
+      "mean_option_mass": 0.9999936214089393,
+      "n_decisions": 2000
+    },
+    "present": true
+  },
+  "skipped_packages": [],
+  "tracked_dirty": [],
+  "verdict": "PASS"
+}

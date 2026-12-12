@@ -1,0 +1,121 @@
+{
+  "bare_at_cap_count": 2,
+  "bare_at_cap_rate": 0.004,
+  "bare_lenient": 0.894,
+  "bare_strict": 0.894,
+  "bootstrap_95ci_lenient": [
+    -0.008,
+    0.016
+  ],
+  "bootstrap_95ci_strict": [
+    -0.008,
+    0.018
+  ],
+  "by_benchmark_lenient": {
+    "aqua_rat": {
+      "bare": 0.905,
+      "delta": 0.0,
+      "n": 200,
+      "trained": 0.905
+    },
+    "mmlu": {
+      "bare": 0.886667,
+      "delta": 0.006667,
+      "n": 300,
+      "trained": 0.893333
+    }
+  },
+  "by_benchmark_strict": {
+    "aqua_rat": {
+      "bare": 0.905,
+      "delta": 0.0,
+      "n": 200,
+      "trained": 0.905
+    },
+    "mmlu": {
+      "bare": 0.886667,
+      "delta": 0.006667,
+      "n": 300,
+      "trained": 0.893333
+    }
+  },
+  "decision": "NON_REGRESSION_PASS",
+  "delta_lenient": 0.004,
+  "delta_strict": 0.004,
+  "errors": [],
+  "losses_lenient": 4,
+  "losses_strict": 4,
+  "margin_ok_full_strict_and_lenient": true,
+  "margin_ok_uncapped_strict_and_lenient": true,
+  "max_allowed_drop": 0.02,
+  "n_items": 500,
+  "sign_test_p_lenient": 0.75390625,
+  "sign_test_p_strict": 0.75390625,
+  "trained_at_cap_count": 5,
+  "trained_at_cap_rate": 0.01,
+  "trained_lenient": 0.898,
+  "trained_strict": 0.898,
+  "uncapped_both_arms": {
+    "bare_lenient": 0.89697,
+    "bare_strict": 0.89697,
+    "bootstrap_95ci_lenient": [
+      0.0,
+      0.022222
+    ],
+    "bootstrap_95ci_strict": [
+      0.0,
+      0.022222
+    ],
+    "by_benchmark_lenient": {
+      "aqua_rat": {
+        "bare": 0.913706,
+        "delta": 0.005076,
+        "n": 197,
+        "trained": 0.918782
+      },
+      "mmlu": {
+        "bare": 0.885906,
+        "delta": 0.013423,
+        "n": 298,
+        "trained": 0.899329
+      }
+    },
+    "by_benchmark_strict": {
+      "aqua_rat": {
+        "bare": 0.913706,
+        "delta": 0.005076,
+        "n": 197,
+        "trained": 0.918782
+      },
+      "mmlu": {
+        "bare": 0.885906,
+        "delta": 0.013423,
+        "n": 298,
+        "trained": 0.899329
+      }
+    },
+    "delta_lenient": 0.010101,
+    "delta_strict": 0.010101,
+    "excluded_bare_cap": 2,
+    "excluded_either_cap": 5,
+    "excluded_ids": [
+      "aqua_rat__test__172",
+      "aqua_rat__test__187",
+      "aqua_rat__test__54",
+      "mmlu__anatomy__229",
+      "mmlu__philosophy__9892"
+    ],
+    "excluded_trained_cap": 5,
+    "losses_lenient": 1,
+    "losses_strict": 1,
+    "n_items": 495,
+    "sign_test_p_lenient": 0.125,
+    "sign_test_p_strict": 0.125,
+    "trained_lenient": 0.907071,
+    "trained_strict": 0.907071,
+    "wins_lenient": 6,
+    "wins_strict": 6
+  },
+  "wins_lenient": 6,
+  "wins_strict": 6
+}

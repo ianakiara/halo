@@ -1,0 +1,155 @@
+{
+  "bare_at_cap_count": 20,
+  "bare_at_cap_rate": 0.04,
+  "bare_lenient": 0.876,
+  "bare_strict": 0.876,
+  "bootstrap_95ci_lenient": [
+    -0.026,
+    0.002
+  ],
+  "bootstrap_95ci_strict": [
+    -0.028,
+    0.002
+  ],
+  "by_benchmark_lenient": {
+    "aqua_rat": {
+      "bare": 0.88,
+      "delta": -0.005,
+      "n": 200,
+      "trained": 0.875
+    },
+    "mmlu": {
+      "bare": 0.873333,
+      "delta": -0.016667,
+      "n": 300,
+      "trained": 0.856667
+    }
+  },
+  "by_benchmark_strict": {
+    "aqua_rat": {
+      "bare": 0.88,
+      "delta": -0.005,
+      "n": 200,
+      "trained": 0.875
+    },
+    "mmlu": {
+      "bare": 0.873333,
+      "delta": -0.016667,
+      "n": 300,
+      "trained": 0.856667
+    }
+  },
+  "decision": "REGRESSION_FAIL",
+  "delta_lenient": -0.012,
+  "delta_strict": -0.012,
+  "errors": [
+    "at_cap_exceeds_1pct:bare:20",
+    "at_cap_exceeds_1pct:trained:33"
+  ],
+  "losses_lenient": 10,
+  "losses_strict": 10,
+  "margin_ok_full_strict_and_lenient": true,
+  "margin_ok_uncapped_strict_and_lenient": true,
+  "max_allowed_drop": 0.02,
+  "n_items": 500,
+  "sign_test_p_lenient": 0.17956543,
+  "sign_test_p_strict": 0.17956543,
+  "trained_at_cap_count": 33,
+  "trained_at_cap_rate": 0.066,
+  "trained_lenient": 0.864,
+  "trained_strict": 0.864,
+  "uncapped_both_arms": {
+    "bare_lenient": 0.924569,
+    "bare_strict": 0.924569,
+    "bootstrap_95ci_lenient": [
+      -0.00431,
+      0.012931
+    ],
+    "bootstrap_95ci_strict": [
+      -0.00431,
+      0.012931
+    ],
+    "by_benchmark_lenient": {
+      "aqua_rat": {
+        "bare": 0.961326,
+        "delta": 0.0,
+        "n": 181,
+        "trained": 0.961326
+      },
+      "mmlu": {
+        "bare": 0.90106,
+        "delta": 0.007067,
+        "n": 283,
+        "trained": 0.908127
+      }
+    },
+    "by_benchmark_strict": {
+      "aqua_rat": {
+        "bare": 0.961326,
+        "delta": 0.0,
+        "n": 181,
+        "trained": 0.961326
+      },
+      "mmlu": {
+        "bare": 0.90106,
+        "delta": 0.007067,
+        "n": 283,
+        "trained": 0.908127
+      }
+    },
+    "delta_lenient": 0.00431,
+    "delta_strict": 0.00431,
+    "excluded_bare_cap": 20,
+    "excluded_either_cap": 36,
+    "excluded_ids": [
+      "aqua_rat__test__106",
+      "aqua_rat__test__108",
+      "aqua_rat__test__112",
+      "aqua_rat__test__122",
+      "aqua_rat__test__139",
+      "aqua_rat__test__152",
+      "aqua_rat__test__159",
+      "aqua_rat__test__16",
+      "aqua_rat__test__165",
+      "aqua_rat__test__169",
+      "aqua_rat__test__172",
+      "aqua_rat__test__176",
+      "aqua_rat__test__187",
+      "aqua_rat__test__238",
+      "aqua_rat__test__241",
+      "aqua_rat__test__250",
+      "aqua_rat__test__54",
+      "aqua_rat__test__77",
+      "aqua_rat__test__82",
+      "mmlu__anatomy__229",
+      "mmlu__clinical_knowledge__692",
+      "mmlu__college_biology__805",
+      "mmlu__econometrics__1860",
+      "mmlu__high_school_mathematics__4477",
+      "mmlu__high_school_physics__4835",
+      "mmlu__high_school_statistics__5466",
+      "mmlu__international_law__6510",
+      "mmlu__jurisprudence__6662",
+      "mmlu__nutrition__9533",
+      "mmlu__philosophy__9892",
+      "mmlu__philosophy__9986",
+      "mmlu__professional_accounting__10512",
+      "mmlu__professional_law__10773",
+      "mmlu__professional_law__10908",
+      "mmlu__professional_law__11548",
+      "mmlu__professional_medicine__12314"
+    ],
+    "excluded_trained_cap": 33,
+    "losses_lenient": 1,
+    "losses_strict": 1,
+    "n_items": 464,
+    "sign_test_p_lenient": 0.625,
+    "sign_test_p_strict": 0.625,
+    "trained_lenient": 0.928879,
+    "trained_strict": 0.928879,
+    "wins_lenient": 3,
+    "wins_strict": 3
+  },
+  "wins_lenient": 4,
+  "wins_strict": 4
+}

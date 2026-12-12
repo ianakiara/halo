@@ -1,0 +1,405 @@
+{
+  "bit_identical_across_3_passes": true,
+  "dataset_sha256": "4f294f218ea1da27f3efef936359389c62ea4d3973a41457732990f1d31b647c",
+  "modes": {
+    "json_case": {
+      "bare": {
+        "at_cap_rate": 0.0,
+        "conv_path": "native_causal_conv1d",
+        "max_abs_diff_across_metrics": 0.0,
+        "mean_new_tokens": {
+          "max": 117.4725,
+          "mean": 117.47250000000001,
+          "min": 117.4725,
+          "passes": [
+            117.4725,
+            117.4725,
+            117.4725
+          ]
+        },
+        "metrics": {
+          "accuracy": {
+            "max": 0.6805,
+            "max_abs_diff": 0.0,
+            "mean": 0.6805,
+            "min": 0.6805,
+            "passes": [
+              0.6805,
+              0.6805,
+              0.6805
+            ]
+          },
+          "brier": {
+            "max": 0.1899190893430335,
+            "max_abs_diff": 0.0,
+            "mean": 0.1899190893430335,
+            "min": 0.1899190893430335,
+            "passes": [
+              0.1899190893430335,
+              0.1899190893430335,
+              0.1899190893430335
+            ]
+          },
+          "ece": {
+            "max": 0.11038000000000181,
+            "max_abs_diff": 0.0,
+            "mean": 0.11038000000000181,
+            "min": 0.11038000000000181,
+            "passes": [
+              0.11038000000000181,
+              0.11038000000000181,
+              0.11038000000000181
+            ]
+          },
+          "kl_from_gold": {
+            "max": 0.3769269918583168,
+            "max_abs_diff": 0.0,
+            "mean": 0.37692699185831674,
+            "min": 0.3769269918583168,
+            "passes": [
+              0.3769269918583168,
+              0.3769269918583168,
+              0.3769269918583168
+            ]
+          }
+        },
+        "n_passes": 3,
+        "seeds": [
+          101
+        ],
+        "strict_json_case_rate": 1.0
+      },
+      "prompted_bare": {
+        "at_cap_rate": 0.0,
+        "conv_path": "native_causal_conv1d",
+        "max_abs_diff_across_metrics": 0.0,
+        "mean_new_tokens": {
+          "max": 117.4675,
+          "mean": 117.46750000000002,
+          "min": 117.4675,
+          "passes": [
+            117.4675,
+            117.4675,
+            117.4675
+          ]
+        },
+        "metrics": {
+          "accuracy": {
+            "max": 0.7025,
+            "max_abs_diff": 0.0,
+            "mean": 0.7025,
+            "min": 0.7025,
+            "passes": [
+              0.7025,
+              0.7025,
+              0.7025
+            ]
+          },
+          "brier": {
+            "max": 0.15092769627470018,
+            "max_abs_diff": 0.0,
+            "mean": 0.15092769627470018,
+            "min": 0.15092769627470018,
+            "passes": [
+              0.15092769627470018,
+              0.15092769627470018,
+              0.15092769627470018
+            ]
+          },
+          "ece": {
+            "max": 0.06353000000000222,
+            "max_abs_diff": 0.0,
+            "mean": 0.06353000000000222,
+            "min": 0.06353000000000222,
+            "passes": [
+              0.06353000000000222,
+              0.06353000000000222,
+              0.06353000000000222
+            ]
+          },
+          "kl_from_gold": {
+            "max": 0.30683679842101785,
+            "max_abs_diff": 0.0,
+            "mean": 0.30683679842101785,
+            "min": 0.30683679842101785,
+            "passes": [
+              0.30683679842101785,
+              0.30683679842101785,
+              0.30683679842101785
+            ]
+          }
+        },
+        "n_passes": 3,
+        "seeds": [
+          101
+        ],
+        "strict_json_case_rate": 1.0
+      },
+      "trained": {
+        "at_cap_rate": 0.0,
+        "conv_path": "native_causal_conv1d",
+        "max_abs_diff_across_metrics": 0.0,
+        "mean_new_tokens": {
+          "max": 117.6425,
+          "mean": 117.6425,
+          "min": 117.6425,
+          "passes": [
+            117.6425,
+            117.6425,
+            117.6425
+          ]
+        },
+        "metrics": {
+          "accuracy": {
+            "max": 0.7675,
+            "max_abs_diff": 0.0,
+            "mean": 0.7675,
+            "min": 0.7675,
+            "passes": [
+              0.7675,
+              0.7675,
+              0.7675
+            ]
+          },
+          "brier": {
+            "max": 0.09462568964220017,
+            "max_abs_diff": 0.0,
+            "mean": 0.09462568964220015,
+            "min": 0.09462568964220017,
+            "passes": [
+              0.09462568964220017,
+              0.09462568964220017,
+              0.09462568964220017
+            ]
+          },
+          "ece": {
+            "max": 0.10893499999999909,
+            "max_abs_diff": 0.0,
+            "mean": 0.10893499999999907,
+            "min": 0.10893499999999909,
+            "passes": [
+              0.10893499999999909,
+              0.10893499999999909,
+              0.10893499999999909
+            ]
+          },
+          "kl_from_gold": {
+            "max": 0.23673196868169616,
+            "max_abs_diff": 0.0,
+            "mean": 0.23673196868169613,
+            "min": 0.23673196868169616,
+            "passes": [
+              0.23673196868169616,
+              0.23673196868169616,
+              0.23673196868169616
+            ]
+          }
+        },
+        "n_passes": 3,
+        "seeds": [
+          101
+        ],
+        "strict_json_case_rate": 1.0
+      }
+    },
+    "logprob": {
+      "bare": {
+        "conv_path": "native_causal_conv1d",
+        "max_abs_diff_across_metrics": 0.0,
+        "metrics": {
+          "accuracy": {
+            "max": 0.687,
+            "max_abs_diff": 0.0,
+            "mean": 0.6869999999999999,
+            "min": 0.687,
+            "passes": [
+              0.687,
+              0.687,
+              0.687
+            ]
+          },
+          "brier": {
+            "max": 0.32785874018300537,
+            "max_abs_diff": 0.0,
+            "mean": 0.32785874018300537,
+            "min": 0.32785874018300537,
+            "passes": [
+              0.32785874018300537,
+              0.32785874018300537,
+              0.32785874018300537
+            ]
+          },
+          "ece": {
+            "max": 0.24087625038585544,
+            "max_abs_diff": 0.0,
+            "mean": 0.24087625038585544,
+            "min": 0.24087625038585544,
+            "passes": [
+              0.24087625038585544,
+              0.24087625038585544,
+              0.24087625038585544
+            ]
+          },
+          "kl_from_gold": {
+            "max": 2.241151139636497,
+            "max_abs_diff": 0.0,
+            "mean": 2.241151139636497,
+            "min": 2.241151139636497,
+            "passes": [
+              2.241151139636497,
+              2.241151139636497,
+              2.241151139636497
+            ]
+          }
+        },
+        "n_passes": 3,
+        "seeds": [
+          101,
+          102,
+          103
+        ]
+      },
+      "prompted_bare": {
+        "conv_path": "native_causal_conv1d",
+        "max_abs_diff_across_metrics": 0.0,
+        "metrics": {
+          "accuracy": {
+            "max": 0.704,
+            "max_abs_diff": 0.0,
+            "mean": 0.7040000000000001,
+            "min": 0.704,
+            "passes": [
+              0.704,
+              0.704,
+              0.704
+            ]
+          },
+          "brier": {
+            "max": 0.3184919862526302,
+            "max_abs_diff": 0.0,
+            "mean": 0.3184919862526302,
+            "min": 0.3184919862526302,
+            "passes": [
+              0.3184919862526302,
+              0.3184919862526302,
+              0.3184919862526302
+            ]
+          },
+          "ece": {
+            "max": 0.22714291573386086,
+            "max_abs_diff": 0.0,
+            "mean": 0.22714291573386083,
+            "min": 0.22714291573386086,
+            "passes": [
+              0.22714291573386086,
+              0.22714291573386086,
+              0.22714291573386086
+            ]
+          },
+          "kl_from_gold": {
+            "max": 2.48462796693054,
+            "max_abs_diff": 0.0,
+            "mean": 2.48462796693054,
+            "min": 2.48462796693054,
+            "passes": [
+              2.48462796693054,
+              2.48462796693054,
+              2.48462796693054
+            ]
+          }
+        },
+        "n_passes": 3,
+        "seeds": [
+          101,
+          102,
+          103
+        ]
+      },
+      "trained": {
+        "conv_path": "native_causal_conv1d",
+        "max_abs_diff_across_metrics": 0.0,
+        "metrics": {
+          "accuracy": {
+            "max": 0.7795,
+            "max_abs_diff": 0.0,
+            "mean": 0.7795,
+            "min": 0.7795,
+            "passes": [
+              0.7795,
+              0.7795,
+              0.7795
+            ]
+          },
+          "brier": {
+            "max": 0.05467135012115186,
+            "max_abs_diff": 0.0,
+            "mean": 0.05467135012115185,
+            "min": 0.05467135012115186,
+            "passes": [
+              0.05467135012115186,
+              0.05467135012115186,
+              0.05467135012115186
+            ]
+          },
+          "ece": {
+            "max": 0.14218189298282294,
+            "max_abs_diff": 0.0,
+            "mean": 0.14218189298282294,
+            "min": 0.14218189298282294,
+            "passes": [
+              0.14218189298282294,
+              0.14218189298282294,
+              0.14218189298282294
+            ]
+          },
+          "kl_from_gold": {
+            "max": 0.10138331370636218,
+            "max_abs_diff": 0.0,
+            "mean": 0.10138331370636218,
+            "min": 0.10138331370636218,
+            "passes": [
+              0.10138331370636218,
+              0.10138331370636218,
+              0.10138331370636218
+            ]
+          }
+        },
+        "n_passes": 3,
+        "seeds": [
+          101,
+          102,
+          103
+        ]
+      }
+    }
+  },
+  "n_passes": 3,
+  "pass_labels": [
+    "pass1_post_pick",
+    "pass2_rep2",
+    "pass3_rep3_rep3b"
+  ],
+  "source_sha256s": {
+    "pass1_bare_json_case": "7b0d254160e93fad16bbb84c96d72a64849b4a984b809017cf9b870c5a597990",
+    "pass1_bare_logprob": "c753872ba0d1bd8df3f2d5665db500ba7d260669cf099e2fb968a514a1a14ca1",
+    "pass1_prompted_bare_json_case": "40f944b738c53db95fa91be5669946e2fd24b1eac254e8d776ae5b0801105e7c",
+    "pass1_prompted_bare_logprob": "e14f51f8eb8ee1fc02788021d5c5832e5a365f9d0fcf43133ca4223834c9a8bf",
+    "pass1_trained_json_case": "eab703cf106cae6625218b3632f88188f2382b832755134cfd70cd90eb20d07a",
+    "pass1_trained_logprob": "f2d083c4672ac52620593da81ca6e44ee28264664e0cd9c77d8262273ce01e3b",
+    "pass2_pod_sha256sums": "51d402cdaac24099c0cfc89716f03d6b6da2d0e843b56b5619239f5ba958eeb8",
+    "pass2_summary": "1d9005cdca3c4b91f4288fec6644718f524ba2a25765c99191aa2f8bbb8a4f07",
+    "pass3_rep3_bare_json_case.json": "4cddeed19f2d16245eb276a8fd9d62a45d3fd66f67491d1a93029807f02f9df4",
+    "pass3_rep3_bare_logprob.json": "cf51b51411697d803110b4a6874c22812ef267ee435386adefb65e76e025bfce",
+    "pass3_rep3_compare_vs_bare_logprob.json": "2a74e1e9e5cdf196cf1b7d7091bec254346b3b202e3ee261dfafea17a6ea27d3",
+    "pass3_rep3_compare_vs_prompted_logprob.json": "0484a694d276d10f6cde9cd075583bcf56a39a4fe59527b33074326bd3d72e37",
+    "pass3_rep3_prompted_bare_logprob.json": "0e18c87609a45502aa053dee6fd886482b3547e6bb6e0f24c7c1ffa0b114f7aa",
+    "pass3_rep3_trained_logprob.json": "833f8014467fe7803dc40a23a7cefa1b246ca5260b73274a87a1e2bcfa295311",
+    "pass3_rep3b_compare_vs_bare_json_case.json": "fc20a8cb79a02863c3bf6332d6340b0888e84aa9668318efe9ff395042fef27d",
+    "pass3_rep3b_compare_vs_prompted_json_case.json": "cbf146fb0f74a20b11b205d2e35d9a8773f00393fc39285abde95130c7f7c393",
+    "pass3_rep3b_pod_sha256sums": "7a9d75abe3ca3a98d80173c7a524052666bf5b070717f9e5485d756daaf6478c",
+    "pass3_rep3b_prompted_bare_json_case.json": "e55c6933fadc3602e487ee97f4c919cdae565f3a9f516342b5afb9ae98da0ccb",
+    "pass3_rep3b_summary.json": "e47c4488967951cb9a43a37bed2a2bbb4eec46b852c87298d3d35176192a076a",
+    "pass3_rep3b_trained_json_case.json": "ccb6257cc67637f5782884365f3422abdc8f4061be89cefd1a01501aca10a472"
+  },
+  "train_sha256": "2ac8ce2041fce297f0a60a8b3de3552d246f3c4974870b1dcdbc250f3937cfbe"
+}

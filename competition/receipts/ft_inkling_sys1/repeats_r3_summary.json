@@ -1,0 +1,270 @@
+{
+  "arms": {
+    "bare": {
+      "json_case": {
+        "accuracy": 0.6805,
+        "at_cap_rate": 0.0,
+        "brier": 0.1899190893430335,
+        "conv_path": "native_causal_conv1d",
+        "ece": 0.11038000000000181,
+        "elapsed_seconds": 645.0907430332154,
+        "kl_from_gold": 0.3769269918583168,
+        "mean_new_tokens": 117.4725,
+        "seeds": [
+          101
+        ],
+        "strict_json_case_rate": 1.0
+      },
+      "logprob": {
+        "accuracy": 0.687,
+        "brier": 0.32785874018300537,
+        "conv_path": "native_causal_conv1d",
+        "ece": 0.24087625038585544,
+        "elapsed_seconds": 164.93094324693084,
+        "kl_from_gold": 2.241151139636497,
+        "seeds": [
+          101,
+          102,
+          103
+        ]
+      }
+    },
+    "prompted_bare": {
+      "json_case": {
+        "accuracy": 0.7025,
+        "at_cap_rate": 0.0,
+        "brier": 0.15092769627470018,
+        "conv_path": "native_causal_conv1d",
+        "ece": 0.06353000000000222,
+        "elapsed_seconds": 658.5898685841821,
+        "kl_from_gold": 0.30683679842101785,
+        "mean_new_tokens": 117.4675,
+        "seeds": [
+          101
+        ],
+        "strict_json_case_rate": 1.0
+      },
+      "logprob": {
+        "accuracy": 0.704,
+        "brier": 0.3184919862526302,
+        "conv_path": "native_causal_conv1d",
+        "ece": 0.22714291573386086,
+        "elapsed_seconds": 194.75755952904,
+        "kl_from_gold": 2.48462796693054,
+        "seeds": [
+          101,
+          102,
+          103
+        ]
+      }
+    },
+    "trained": {
+      "json_case": {
+        "accuracy": 0.7675,
+        "at_cap_rate": 0.0,
+        "brier": 0.09462568964220017,
+        "conv_path": "native_causal_conv1d",
+        "ece": 0.10893499999999909,
+        "elapsed_seconds": 665.0409576501697,
+        "kl_from_gold": 0.23673196868169616,
+        "mean_new_tokens": 117.6425,
+        "seeds": [
+          101
+        ],
+        "strict_json_case_rate": 1.0
+      },
+      "logprob": {
+        "accuracy": 0.7795,
+        "brier": 0.05467135012115186,
+        "conv_path": "native_causal_conv1d",
+        "ece": 0.14218189298282294,
+        "elapsed_seconds": 171.866687820293,
+        "kl_from_gold": 0.10138331370636218,
+        "seeds": [
+          101,
+          102,
+          103
+        ]
+      }
+    }
+  },
+  "comparisons": {
+    "bare": {
+      "json_case": {
+        "accuracy": {
+          "bare": 0.6805,
+          "ci95": [
+            0.0615,
+            0.11050000000000004
+          ],
+          "delta": 0.08699999999999997,
+          "trained": 0.7675
+        },
+        "brier": {
+          "bare": 0.1899190893430335,
+          "ci95": [
+            -0.10847161010833332,
+            -0.08316196373666666
+          ],
+          "delta": -0.09529339970083334,
+          "trained": 0.09462568964220017
+        },
+        "ece": {
+          "bare": 0.11038000000000181,
+          "ci95": [
+            -0.03645000000000201,
+            0.03210999999999764
+          ],
+          "delta": -0.0014450000000027219,
+          "trained": 0.10893499999999909
+        },
+        "kl_from_gold": {
+          "bare": 0.3769269918583168,
+          "ci95": [
+            -0.16377970391520025,
+            -0.11701286360871058
+          ],
+          "delta": -0.14019502317662064,
+          "trained": 0.23673196868169616
+        }
+      },
+      "logprob": {
+        "accuracy": {
+          "bare": 0.687,
+          "ci95": [
+            0.0695,
+            0.11449999999999994
+          ],
+          "delta": 0.09249999999999992,
+          "trained": 0.7795
+        },
+        "brier": {
+          "bare": 0.32785874018300537,
+          "ci95": [
+            -0.2921918088591117,
+            -0.25455512634645616
+          ],
+          "delta": -0.2731873900618535,
+          "trained": 0.05467135012115186
+        },
+        "ece": {
+          "bare": 0.24087625038585544,
+          "ci95": [
+            -0.13256566805616188,
+            -0.06588211082438164
+          ],
+          "delta": -0.0986943574030325,
+          "trained": 0.14218189298282294
+        },
+        "kl_from_gold": {
+          "bare": 2.241151139636497,
+          "ci95": [
+            -2.2738937726288864,
+            -2.0002763831254353
+          ],
+          "delta": -2.139767825930135,
+          "trained": 0.10138331370636218
+        }
+      }
+    },
+    "prompted": {
+      "json_case": {
+        "accuracy": {
+          "bare": 0.7025,
+          "ci95": [
+            0.04200000000000004,
+            0.08699999999999997
+          ],
+          "delta": 0.06499999999999995,
+          "trained": 0.7675
+        },
+        "brier": {
+          "bare": 0.15092769627470018,
+          "ci95": [
+            -0.06687961162249999,
+            -0.04654446882499999
+          ],
+          "delta": -0.05630200663250001,
+          "trained": 0.09462568964220017
+        },
+        "ece": {
+          "bare": 0.06353000000000222,
+          "ci95": [
+            0.009409999999996727,
+            0.07514499999999727
+          ],
+          "delta": 0.045404999999996865,
+          "trained": 0.10893499999999909
+        },
+        "kl_from_gold": {
+          "bare": 0.30683679842101785,
+          "ci95": [
+            -0.0904839972435239,
+            -0.050107418398807946
+          ],
+          "delta": -0.0701048297393217,
+          "trained": 0.23673196868169616
+        }
+      },
+      "logprob": {
+        "accuracy": {
+          "bare": 0.704,
+          "ci95": [
+            0.051999999999999935,
+            0.09849999999999992
+          ],
+          "delta": 0.07550000000000001,
+          "trained": 0.7795
+        },
+        "brier": {
+          "bare": 0.3184919862526302,
+          "ci95": [
+            -0.28245777953493967,
+            -0.24625164284741807
+          ],
+          "delta": -0.2638206361314783,
+          "trained": 0.05467135012115186
+        },
+        "ece": {
+          "bare": 0.22714291573386086,
+          "ci95": [
+            -0.11958672436661202,
+            -0.05339247168444944
+          ],
+          "delta": -0.08496102275103792,
+          "trained": 0.14218189298282294
+        },
+        "kl_from_gold": {
+          "bare": 2.48462796693054,
+          "ci95": [
+            -2.5302235828433948,
+            -2.232442952504165
+          ],
+          "delta": -2.3832446532241782,
+          "trained": 0.10138331370636218
+        }
+      }
+    }
+  },
+  "dataset_sha256": "4f294f218ea1da27f3efef936359389c62ea4d3973a41457732990f1d31b647c",
+  "eval_wall_seconds_part2": 1526,
+  "has_rep3_bare_compare": true,
+  "pass_label": "rep3",
+  "provenance": "Pass 3 completed all 3 logprob arms plus bare json_case in the initial pass before reaching the 55 min job limit due to ~6 min weight loading per arm, and completed prompted_bare + trained json_case (seed 101) in a fresh-OUT finishing pass (1526s) with read-only comparison against Pass 3 bare_json_case.json.",
+  "source_file_sha256s": {
+    "rep3_bare_json_case.json": "4cddeed19f2d16245eb276a8fd9d62a45d3fd66f67491d1a93029807f02f9df4",
+    "rep3_bare_logprob.json": "cf51b51411697d803110b4a6874c22812ef267ee435386adefb65e76e025bfce",
+    "rep3_compare_vs_bare_logprob.json": "2a74e1e9e5cdf196cf1b7d7091bec254346b3b202e3ee261dfafea17a6ea27d3",
+    "rep3_compare_vs_prompted_logprob.json": "0484a694d276d10f6cde9cd075583bcf56a39a4fe59527b33074326bd3d72e37",
+    "rep3_prompted_bare_logprob.json": "0e18c87609a45502aa053dee6fd886482b3547e6bb6e0f24c7c1ffa0b114f7aa",
+    "rep3_trained_logprob.json": "833f8014467fe7803dc40a23a7cefa1b246ca5260b73274a87a1e2bcfa295311",
+    "rep3b_compare_vs_bare_json_case.json": "fc20a8cb79a02863c3bf6332d6340b0888e84aa9668318efe9ff395042fef27d",
+    "rep3b_compare_vs_prompted_json_case.json": "cbf146fb0f74a20b11b205d2e35d9a8773f00393fc39285abde95130c7f7c393",
+    "rep3b_pod_sha256sums": "7a9d75abe3ca3a98d80173c7a524052666bf5b070717f9e5485d756daaf6478c",
+    "rep3b_prompted_bare_json_case.json": "e55c6933fadc3602e487ee97f4c919cdae565f3a9f516342b5afb9ae98da0ccb",
+    "rep3b_summary.json": "e47c4488967951cb9a43a37bed2a2bbb4eec46b852c87298d3d35176192a076a",
+    "rep3b_trained_json_case.json": "ccb6257cc67637f5782884365f3422abdc8f4061be89cefd1a01501aca10a472"
+  },
+  "staged_sha256sums": "29e2793ac55e9bcd3b3e9d0307344335c8760ad69d040a306633126bf492258d",
+  "train_sha256": "2ac8ce2041fce297f0a60a8b3de3552d246f3c4974870b1dcdbc250f3937cfbe"
+}

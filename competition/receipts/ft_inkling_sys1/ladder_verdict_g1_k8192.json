@@ -1,0 +1,14 @@
+{
+  "bare_at_cap_count": 2,
+  "bare_at_cap_rate": 0.004,
+  "compare_decision": "NON_REGRESSION_PASS",
+  "compare_errors": [],
+  "delta_lenient": 0.004,
+  "delta_strict": 0.004,
+  "margin_ok_full_strict_and_lenient": true,
+  "margin_ok_uncapped_strict_and_lenient": true,
+  "non_trained_cap_errors": [],
+  "plan_ladder_decision": "LADDER_PASS",
+  "trained_at_cap_count": 5,
+  "trained_at_cap_rate": 0.01
+}

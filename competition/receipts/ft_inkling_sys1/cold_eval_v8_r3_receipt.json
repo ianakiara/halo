@@ -1,0 +1,133 @@
+{
+  "arm": "bare (MODEL=thinkingmachines/Inkling-2-Mini, no adapter)",
+  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "compare": {
+    "conv_native_ok": true,
+    "diag_detect_conv_path": "native_causal_conv1d",
+    "diag_reason": "native causal_conv1d_fn and causal_conv1d_update resolved cleanly via transformers",
+    "gpu_kernel_smoke_ok": true,
+    "invariant_errors": [],
+    "json_case": {
+      "accuracy": 0.6805,
+      "band": [
+        0.6705,
+        0.6905
+      ],
+      "conv_path": "native_causal_conv1d",
+      "extra": {
+        "at_cap_rate": 0.0,
+        "elapsed_seconds": 644.7394226719625,
+        "lenient_json_case_rate": 1.0,
+        "mean_new_tokens": 117.4725,
+        "ms_per_case": 1611.8485566799063,
+        "strict_json_case_rate": 1.0
+      },
+      "inside_band": true,
+      "metrics": {
+        "accuracy": 0.6805,
+        "brier": 0.1899190893430335,
+        "ece": 0.11038000000000181,
+        "kl_from_gold": 0.3769269918583168,
+        "mean_confidence": 0.7751899999999999,
+        "n_decisions": 2000
+      },
+      "present": true
+    },
+    "logprob": {
+      "accuracy": 0.687,
+      "band": [
+        0.677,
+        0.697
+      ],
+      "conv_path": "native_causal_conv1d",
+      "inside_band": true,
+      "metrics": {
+        "accuracy": 0.687,
+        "brier": 0.32785874018300537,
+        "ece": 0.24087625038585544,
+        "kl_from_gold": 2.241151139636497,
+        "mean_confidence": 0.9261441654090197,
+        "mean_option_mass": 0.9999936214089393,
+        "n_decisions": 2000
+      },
+      "present": true
+    },
+    "skipped_packages": [],
+    "tracked_dirty": [],
+    "verdict": "PASS"
+  },
+  "eval": {
+    "oom_detected": false,
+    "peak_gpu_mem_used_mib": 96264,
+    "rc": 0,
+    "seconds": 885.74,
+    "timeout_s": 2910
+  },
+  "eval_command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judge_eval --submission competition/submission.yaml ${MODEL:+--model \"$MODEL\"} --seeds \"${SEEDS:-101,102,103}\" --json-case-seeds \"${JSON_SEEDS:-101}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"}",
+  "final_rc": 0,
+  "head": "32cd2923e2dbf212f4867b5b8ee73eee1a323046",
+  "hf_cache_empty_before": true,
+  "host": {
+    "cuda_runtime_driver": "CUDA Version: 13.2",
+    "df_tmp": "overlay         300G   37G  264G  13% /",
+    "df_workspace": "redacted",
+    "env_torch_cuda_arch_list": null,
+    "etc_cuda_arch": "missing",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB, 595.112.07",
+    "gpu_mem_total_mib": 97887,
+    "gpu_mem_used_mib_before": 0,
+    "mem": "1511 GiB",
+    "nproc": "256",
+    "nvcc_version": "missing",
+    "os": "Ubuntu 24.04.5 LTS",
+    "system_python": "Python 3.12.3",
+    "uname": "Linux 6.8.0-149-generic x86_64"
+  },
+  "image_env_from_dockerfile": {
+    "CUDA_DEVICE_MAX_CONNECTIONS": "1",
+    "CUTE_DSL_ENABLE_TVM_FFI": "1",
+    "EP_SUPPRESS_NCCL_CHECK": "1",
+    "FLASH_ATTENTION_CUTE_DSL_CACHE_ENABLED": "1",
+    "HF_HUB_DISABLE_TELEMETRY": "1",
+    "HF_XET_HIGH_PERFORMANCE": "1",
+    "NCCL_DEBUG": "WARN",
+    "NCCL_IB_DISABLE": "0",
+    "NCCL_IB_HCA": "mlx5",
+    "NCCL_NET_GDR_LEVEL": "2",
+    "NCCL_P2P_LEVEL": "NVL",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUNBUFFERED": "1",
+    "TOKENIZERS_PARALLELISM": "false",
+    "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": "0",
+    "TRANSFORMERS_NO_ADVISORY_WARNINGS": "1",
+    "TZ": "UTC"
+  },
+  "model_env": "thinkingmachines/Inkling-2-Mini",
+  "raw_receipt_sha256": "2e38cfc81bff39486f6ccd1c031fe5c66e4fa3f389fa41d65d7d56c8b91bc0f0",
+  "redacted_fields": [
+    "host.df_workspace",
+    "venv.uv_source"
+  ],
+  "staged_sha256sums": "d9c900ae5b026df0ff2857058cb27d32ffefb2a260657e404ffd57142bab48da",
+  "total_seconds": 976,
+  "tracked_dirty": [],
+  "tree": "533d7fc6f5dd3b02c138295d2524598fba578d9d",
+  "venv": {
+    "conv_path_diag_summary": {
+      "detect_conv_path": "native_causal_conv1d",
+      "gpu_kernel_smoke_ok": true,
+      "import_causal_conv1d_cuda_ok": true,
+      "import_causal_conv1d_ok": true,
+      "reason": "native causal_conv1d_fn and causal_conv1d_update resolved cleanly via transformers"
+    },
+    "full_rc": 0,
+    "rc": 0,
+    "seconds": 0,
+    "skipped_packages": [],
+    "uv": "none (locked env, no uv sync)",
+    "uv_lock_sha256": "250b814354a025f65081ccf38259458272e74e6eaac89881d9572f491b58f936",
+    "uv_pin_from": "n/a",
+    "uv_source": "locked_env:cf403fe0"
+  },
+  "verdict": "PASS"
+}
