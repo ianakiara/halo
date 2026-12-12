@@ -48,7 +48,8 @@ native module present and removed (`tests/cpu/data/test_native_bpe_and_fast_text
   exit, best effort, by the creating PID only, `engine.py:98-107`, `engine.py:429-430`; fork handlers reset the lock
   and prewarm-thread state and keep a finished library load, `engine.py:118-146`; if `dlopen` fails on a `noexec`
   mount, `_relocate_and_load_from_noexec` relocates the built `.so` at most once to an exec-capable alternate parent
-  excluding interpreter directories and the Halo checkout, `engine.py:433-444`, `1440-1474`). Includes a C99 `tokenizer.json` parser that reads the whole file (`hbpe_json_build.c:345`)
+  excluding interpreter directories and the Halo checkout, `engine.py:433-444`, `1442-1479`, and warns and falls back
+  only if relocation fails). Includes a C99 `tokenizer.json` parser that reads the whole file (`hbpe_json_build.c:345`)
   and can resolve merges in parallel (`hbpe_json_build.c:429-470`), direct vocabulary lookup (`hbpe_bpe_core.c`),
   SWAR/ASCII fast-path pre-tokenization fused into hot-TU encoding (`hbpe_ascii_inl.h`, `hbpe_pretok.c`,
   `hbpe_bpe_merge.c`), an embedded compressed Unicode 16.0 two-level lookup table
@@ -120,12 +121,15 @@ Both receipts were recorded on measured commit `bbac7971b3e69cd173be851288db2297
 branch's history (code trees per `receipts/source_trees.json`: `halo/` `f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57`,
 `halo/data/pipeline/native_bpe` `66c12d394f3de578bce178c380b6f8c7d25f9a82`, `native_bpe/csrc`
 `f579cfb86832198c3675fe24c964a6acc3764ae6`, `tests/` `2535c227680e11d2cd45c34299f6ea9bf08a3ac6`). Relative to that
-measured tree, this branch's landing tree adds Python-only hardening (warn-once logging on more Parquet metadata and
-page-status declines, idle-fork Rayon env preservation and child single-thread clamp, staged split-dir swap with a
-best-effort restore and `BaseException` cleanup, lowercase mutable module state names, plus unit tests), giving final
-trees `halo/` `fca8e3a3d1acae8aba885e690c586542bf262f66`, `native_bpe` `7ecd5293a5856aa54053939ac5d17dd23c26a11c`,
-`native_bpe/csrc` `f579cfb86832198c3675fe24c964a6acc3764ae6` (the same git tree as measured, so byte-identical C
-sources), and `tests/` `54a71f5100f94c339319a5652ec01d5b56f32cb6`. Prose rounds against the entry (this branch's rates
+measured tree, lock `77a6cf8a` (checkout `9c68658d8b019ee746df84ff2dd0c548a6fc8204`) added Python-only hardening
+(warn-once logging on more Parquet metadata and page-status declines, idle-fork Rayon env preservation and child
+single-thread clamp, staged split-dir swap with a best-effort restore and `BaseException` cleanup, lowercase mutable
+module state names, plus unit tests), giving lock trees `halo/` `fca8e3a3d1acae8aba885e690c586542bf262f66`, `native_bpe`
+`7ecd5293a5856aa54053939ac5d17dd23c26a11c`, `native_bpe/csrc` `f579cfb86832198c3675fe24c964a6acc3764ae6` (the same git
+tree as measured, so byte-identical C sources), and `tests/` `54a71f5100f94c339319a5652ec01d5b56f32cb6`. This candidate
+adds Python-only load-triggered `noexec` relocation in `native_bpe/engine.py` (keeping `native_bpe/csrc`
+`f579cfb86832198c3675fe24c964a6acc3764ae6` byte-identical; candidate Colab timing not yet measured; all timings below
+belong to their recorded checkouts `bbac7971` and `9c68658d8b01`). Prose rounds against the entry (this branch's rates
 and ratios down, the base's rates up, noise margins up, the base's launch seconds down and this branch's up); the
 structured `result:` YAML block in `competition/submission.yaml` is the print of
 `scripts/benchmarks/reference/compare.py report` (`judging.build_result_block`) plus the template's `seed: null` line
@@ -157,7 +161,7 @@ structured `result:` YAML block in `competition/submission.yaml` is the print of
   `transformers 5.24.1`, `pyarrow 24.0.0` (`result.json` `versions`; kernel in `receipts/lscpu_full.txt`, compiler in
   `receipts/host_info.txt`), CPU-only, scratch and output under `/tmp` (`logs/vs_db5cca3f/compare.log`). Each
   comparison was paired within runtime `33d4e98388da` without mixing numbers across hosts.
-- This branch's `halo/` tree (checkout `9c68658d8b019ee746df84ff2dd0c548a6fc8204`,
+- Lock `77a6cf8a`'s `halo/` tree (`fca8e3a3d1acae8aba885e690c586542bf262f66`, checkout `9c68658d8b019ee746df84ff2dd0c548a6fc8204`,
   `receipts/final_tree_x3_result.json`) against measured `bbac7971b3e69cd173be851288db22977d4c6d14`, 3 interleaved
   repeats per side, same host: median-rate ratio `0.9836x`, within the ±9.14% noise, all kit checks passed.
 
