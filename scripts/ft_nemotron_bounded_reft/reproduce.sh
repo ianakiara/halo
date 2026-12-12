@@ -15,7 +15,7 @@ fi
 OUT_DIR="${OUT_DIR:-$scratch_root/runs/run-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 
 # Fall back to competition/submission.yaml finetune.dataset when HF_DATASET_REPO is unset and files are not staged.
-if [[ -z "${HF_DATASET_REPO:-}" && ! -f "$DATA_DIR/train.jsonl" ]]; then
+if [[ -z "${HF_DATASET_REPO:-}" && ( ! -f "$DATA_DIR/train.jsonl" || ! -f "$DATA_DIR/wc_contrastive.jsonl" ) ]]; then
   HF_DATASET_REPO="$(python -c '
 import re
 from ruamel.yaml import YAML

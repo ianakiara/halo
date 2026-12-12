@@ -8,13 +8,14 @@ Supports:
 
 Runs `--seeds` (default `101,102,103`) on `--tasks` (`realdb` or `v2` mode), verifies BRICKS
 SHA-256, `off_bit_identical`, and exact `0.0` prefill drift before generation, writes atomic
-non-clobbering receipts under `out/ft_nemotron_brick_judge/`, and prints a JSON summary.
+non-clobbering receipts under `${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_nemotron_brick_judge/out`, and prints a JSON summary.
 """
 
 from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -25,6 +26,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from halo.env import env_str
 from scripts.ft_nemotron_bounded_reft import eval_nemotron_bounded_reft as eval_nemotron_brick
 from scripts.ft_nemotron_bounded_reft.train_nemotron_bounded_reft import DEFAULT_MODEL, DEFAULT_REVISION
 from scripts.ft_nemotron_sql.eval_nemotron_sql import ModelSource
@@ -34,7 +36,7 @@ JUDGE_SEEDS = (101, 102, 103)
 DEFAULT_TEMPERATURE = 0.2
 DEFAULT_TOP_P = 0.95
 DEFAULT_BATCH_SIZE = 40
-_DEFAULT_SCRATCH_ROOT = Path(os.environ.get("HALO_DATA_ROOT") or tempfile.gettempdir()) / "ft_nemotron_brick_judge"
+_DEFAULT_SCRATCH_ROOT = Path(env_str("HALO_DATA_ROOT", "") or tempfile.gettempdir()) / "ft_nemotron_brick_judge"
 DEFAULT_OUT_DIR = _DEFAULT_SCRATCH_ROOT / "out"
 DEFAULT_SEALED_TIER2_FRESH_PATH = _DEFAULT_SCRATCH_ROOT / "data" / "sealed_tier2_fresh.jsonl"
 EXPECTED_SEALED_TIER2_FRESH_SHA256 = "903a6cf0cb8a3376c59f74e776d18cbdb0862b9afa47625817211563b1045668"
@@ -111,6 +113,13 @@ def resolve_model_target(
             f"Local directory {local} contains neither brick.safetensors nor a bare model config.json"
         )
 
+    # Normalize full Hugging Face model URLs (e.g. from submission.yaml finetune.checkpoint) to repo IDs.
+    hf_url = re.match(r"^https?://(?:www\.)?huggingface\.co/([^/?#]+/[^/?#]+)(?:/.*)?$", target)
+    if hf_url:
+        target = hf_url.group(1)
+        if target == base_model:
+            return "bare", None
+
     # Reject missing local-looking paths cleanly instead of falling through to Hugging Face Hub.
     looks_local = (
         target.startswith(("/", "./", "../", "~")) or target.endswith(".safetensors") or target.count("/") != 1
@@ -122,7 +131,7 @@ def resolve_model_target(
     if downloader is None:
         from huggingface_hub import hf_hub_download  # noqa: PLC0415
 
-        downloader = hf_hub_download
+        downloader = functools.partial(hf_hub_download, token=False)
 
     # Keep the un-resolved HF snapshot path so sibling `brick.safetensors.sha256` stays next to `brick.safetensors`.
     brick_file = Path(downloader(repo_id=target, filename="brick.safetensors", revision=brick_revision))

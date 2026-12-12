@@ -945,6 +945,23 @@ def test_judge_eval_brick_resolve_model_target_and_atomic_publish(tmp_path: Path
         ("example-org/nemotron-bricks", "brick.safetensors.sha256", "abc123"),
     ]
 
+    # Full Hugging Face URLs normalize to the same repo ID (and base URL resolves to bare).
+    calls.clear()
+    arm_url, brick_url = judge_eval_brick.resolve_model_target(
+        "https://huggingface.co/example-org/nemotron-bricks",
+        brick_revision="abc123",
+        hf_download_fn=_fake_download,
+    )
+    assert arm_url == "trained" and brick_url == snap_w
+    assert calls == [
+        ("example-org/nemotron-bricks", "brick.safetensors", "abc123"),
+        ("example-org/nemotron-bricks", "brick.safetensors.sha256", "abc123"),
+    ]
+    assert judge_eval_brick.resolve_model_target(f"https://huggingface.co/{judge_eval_brick.DEFAULT_MODEL}") == (
+        "bare",
+        None,
+    )
+
     # Fail closed if HF .sha256 download fails when verify_sha256=True.
     def _fake_download_no_sha(*, repo_id: str, filename: str, revision: str | None = None) -> str:
         if filename.endswith(".sha256"):

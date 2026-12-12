@@ -5,7 +5,7 @@
 - Track: `ft-nemotron`
 - Best-use tracks: `white-circle`
 - Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` (rev `a9904d24bcc1d289a1950fa9d2b978c47cf903b9`)
-- Team lead: <!-- @github-handle -->
+- Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `ft/nemotron-brick-arm` (from `whitecircle/halo` base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`)
 
 ## What changed and why

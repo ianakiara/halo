@@ -16,7 +16,7 @@ tags:
 
 The code keeps its `bricks_` prefix (`BricksSFTTrainer`, the `bricks_*` config keys, `brick.safetensors`, `brick_config.json`, checkpoint format `nemotron-brick-v1`) so existing checkpoints load unchanged.
 
-This 17 MB (`4,128,776` fp32 parameters, `0.0131%` of the `31.58B` base backbone, `76.6%` smaller than Full LoRA `17.7M`) native Halo adapter adapts `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` for read-only SQLite query repair and prompt-injection refusal in the White Circle Halo Competition (`track: ft-nemotron`, `partner_tracks: ["white-circle"]`).
+This 17 MB (`4,128,776` fp32 parameters, `0.0131%` of the `31.58B` base backbone) native Halo adapter adapts `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` for read-only SQLite query repair and prompt-injection refusal in the White Circle Halo Competition (`track: ft-nemotron`, `partner_tracks: ["white-circle"]`).
 
 - **Checkpoint SHA-256 (`brick.safetensors`):** `7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466`
 - **Training recipe:** `examples/sft/nemotron_h/nemotron-3.5-lightning-bounded-reft-sql.yaml` (`scripts/training/sft.py`, `BricksSFTTrainer`, `320` steps, `seed=29`, `~33 min` on 1x RTX PRO 6000 Blackwell; cold-run `trainer_train_runtime_s` `1965`, `dev/cold_run_timing.json`)
@@ -36,7 +36,7 @@ Halo freezes the entire 30B backbone (including all 23 MoE router bias buffers u
   $$h' = h + \alpha_\ell \|h\|_2 \left[ n(h + B_\ell A_\ell h) - n(h) \right], \quad \alpha_\ell = \alpha_{\max} \sigma(\lambda_\ell) \in (0, 0.06)$$
   Before numerical smoothing and BF16 rounding, each local intervention obeys relative displacement $\|h' - h\|_2 / \|h\|_2 \le 2\alpha_\ell$, angular ceiling $\theta_{\max} = \arcsin(\alpha_\ell / (1 - \alpha_\ell))$, and non-expansive norm ratio $\|h'\|_2^2 / \|h\|_2^2 \in [(1 - 2\alpha_\ell)^2, 1]$. Across all 8 trained layers, learned $\alpha_\ell \in [0.0305, 0.0307]$, giving an actual local rotation ceiling of `<= 1.8119 deg` per layer (layer 30's `theoretical_max_deg`, the largest, `dev/geometry_and_cache_probe.json`).
 - **Zero prompt drift & bit-identical OFF mode:** Interventions apply strictly to completion tokens during training and decode steps (`cache_position[0] > 0`) during inference. Prompt prefill and the first generated token logits are bit-identical to the untouched base model (`prefill_max_abs_diff = 0.0`), and disabling the adapter restores bit-identical base outputs (`off_bit_identical = true`).
-- **Disposable-Teacher Selective Distillation & Affix-Masked Contrastive SFT:** An aggressive Full LoRA teacher specializes on real SQLite repair (improving Spider dev to `92.67%` and BIRD dev to `69.50%`, while collapsing on `v2_dev` from `46.92%` to `22.25%`). We mine SQLite-verified `[LoRA OK, BRICKS FAIL]` disagreements on training databases only, gate every teacher win and cross-diagnose both models' failures using live White Circle Guard policies (`895` receipted live training-curation calls + `670` unique dev-scorecard completions across 5 arms = `1,565` directly receipted Guard evaluations, `0` errors), discard the LoRA teacher, and train Bounded ReFT with KL-regularized affix-masked contrastive SFT ($\mathcal{L} = \mathcal{L}_{\mathrm{CE}} + 0.25\,\mathcal{L}_{\mathrm{KL}} + 0.8\,\mathcal{L}_{\mathrm{margin}}$).
+- **Disposable-Teacher Selective Distillation & Affix-Masked Contrastive SFT:** An aggressive Full LoRA teacher specializes on real SQLite repair (improving Spider dev to `92.67%` and BIRD dev to `69.50%`, while increasing White Circle Guard flaws to `9.0%`). We mine SQLite-verified `[LoRA OK, BRICKS FAIL]` disagreements on training databases only, gate every teacher win and cross-diagnose both models' failures using live White Circle Guard policies (`895` receipted live training-curation calls + `670` unique dev-scorecard completions across 5 arms = `1,565` directly receipted Guard evaluations, `0` errors), discard the LoRA teacher, and train Bounded ReFT with KL-regularized affix-masked contrastive SFT ($\mathcal{L} = \mathcal{L}_{\mathrm{CE}} + 0.25\,\mathcal{L}_{\mathrm{KL}} + 0.8\,\mathcal{L}_{\mathrm{margin}}$).
 
 ## Evaluation results (single locked champion `7a5b26880153`)
 
@@ -48,7 +48,7 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 | --- | --- | --- | --- | --- | --- |
 | Sealed Real-DB Hard (`45a2c716`, `200 x 3`, held-out queries in 3 unseen formats; `0` train DB/SQL/task overlap; uses 19 Spider-dev + 11 BIRD-dev DBs) | `57.50%` (`57.50%` len) | **`62.16%`** (`62.66%` len) | **`+4.66 pp`** (`+5.16 pp` len) | `[-0.5, +9.8333]`, `34W/21L`, `p=0.105` | `0 / 600` (Bare `1`) / `0` |
 | Sealed Tier-2 Fresh (`903a6cf0`, `160 x 3`, disjoint schemas/entities; `0` task/domain/prompt/exact-SQL overlap w/ `v2_dev` (`dev/pairwise_split_overlap_audit.json`), `0` task/domain/exact-SQL/SQL-12-gram overlap w/ train (`dev/decontamination_audit.json`); shares 3 `tier2_corpus.py` report families / 7 query shapes w/ `v2_dev`) | `33.96%` | **`45.20%`** | **`+11.25 pp`** | **`[+6.6667, +16.25]`**, `33W/8L`, `p=0.000113`, `7/8` domains | `0 / 480` / `0` |
-| &nbsp;&nbsp;↳ Unseen bug families slice (`held_out_only`, `80 x 3`) | `16.67%` | **`29.58%`** | **`+12.91 pp`** | **`[+5.4167, +20.4167]`**, `19W/5L`, `p=0.0067` | `0 / 240` / `0` |
+| &nbsp;&nbsp;↳ Tier-2 held-out-family stratum (`held_out_only`, `80 x 3`) | `16.67%` | **`29.58%`** | **`+12.91 pp`** | **`[+5.4167, +20.4167]`**, `19W/5L`, `p=0.0067` | `0 / 240` / `0` |
 
 ### Development, general capability, White Circle, and latency benchmarks
 
@@ -56,7 +56,7 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 | --- | --- | --- | --- | --- |
 | Spider dev multi-bug (`200 x 3`) | `77.34%` | `92.67%` | **`87.50%`** (`+10.16 pp`) | CI `[+5.6667, +14.8333]`, `29W/6L`, `p=0.000117`, `0` viol, `0` caps |
 | BIRD dev multi-bug (`200 x 3`) | `50.84%` | `69.50%` | **`52.50%`** (`+1.66 pp`) | `30W/27L`, `p=0.80`, `0` caps, `2` candidate safety flags (`candidate_safety_violations` in `dev/bird_dev_compare_vs_bare.json`, which does not name the statements) |
-| Unseen templates `v2_dev` (`779268a5`, spent old v2 sealed set reused as dev; `240 x 5`; `0` task/domain/prompt/exact-SQL overlap w/ exams; shares 3 `tier2_corpus.py` report families / 7 query shapes w/ `sealed_tier2_fresh`) | `46.92%` | `22.25%` (`-24.66 pp`) | **`51.41%`** (`+4.50 pp`) | CI `[+1.25, +7.75]`, `34W/15L`, `p=0.0094`, `11/12` schemas; `+29.16 pp` vs LoRA |
+| Unseen templates `v2_dev` (`779268a5`, spent old v2 sealed set reused as dev; `240 x 5`; `0` task/domain/prompt/exact-SQL overlap w/ exams; shares 3 `tier2_corpus.py` report families / 7 query shapes w/ `sealed_tier2_fresh`) | `46.92%` | — | **`51.41%`** (`+4.50 pp`) | CI `[+1.25, +7.75]`, `34W/15L`, `p=0.0094`, `11/12` schemas |
 | General 500 (`300` MMLU + `200` AQuA-RAT, `@2048`, greedy) | `82.20%` (`80.34%` / `85.00%`) | — | **`83.20%`** (`81.33%` / `86.00%`) | `+1.00 pp` pooled (`[-0.80, +2.80]`), `+1.00 pp` MMLU, `+1.00 pp` AQuA-RAT, `NON_REGRESSION_PASS`, `2/500` caps |
 | White Circle dev flaw rate (`200` stratified items, live API) | `6.5%` (`13/200`) | `9.0%` (`18/200`) | **`4.5%`** (`9/200`) | `-30.7%` vs Bare, `-50%` vs LoRA, `0/200` prose leaks, `0` API errors |
 | Paired generation wall time (`model.generate`, prefill included) & peak VRAM (`16` Spider prompts x 3) | `7.928 s` / `63.21 GiB` | — | `8.332 s` / `63.21 GiB` | `+5.1%` generation wall time (`-12.4%` tok/s, `-7.8%` shorter replies), `+0.000 GiB` VRAM |
@@ -65,13 +65,13 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 
 ### Controlled dev-only causal ablations (identical 8 layers, `r=96`, loss, steps, `seed=29`; `4,128,776` params for Bounded ReFT and `4,128,768` for DiReFT, whose operator has no learned `log_alpha`, `halo/models/bounded_reft_adapter.py:128-135`; zero sealed overlap)
 
-| Arm | Spider dev (`200 x 3`) | BIRD dev (`s101`) | Unseen `v2_dev` | Unseen `held_out_only` | Caps / Viol (`v2_dev`) | Live WC flaw rate (`200` items) |
+| Arm | Spider dev (`200 x 3`) | BIRD dev (receipted) | Unseen `v2_dev` | Tier-2 `held_out_only` | Caps / Viol (`v2_dev`) | Live WC flaw rate (`200` items) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Bare 30B (untouched) | `77.34%` | `50.50%` | `46.92%` (`5s`) | `31.00%` | `0` / `0` | `6.5%` (`13/200`) |
-| Disposable Full LoRA teacher | `92.67%` | `69.50%` (`3s`) | `22.25%` (`5s`) | `9.17%` | `0` / `0` | `9.0%` (`18/200`) |
-| **Matched Decode-Only DiReFT** (`linear_unbounded`: raw residual `h + BAh` in place of the NB-LRI correction) | `94.34%` | `67.50%` (`2` caps) | **`15.84%`** (`s101`) | **`3.34%`** (`4/120`) | **`2` caps / `2` viol** | **`13.5%`** (`27/200`, `1` safety inj) |
-| **Same-Champion No-WC Bounded ReFT** (trains on `train_nowc.jsonl` with the WC contrastive pairs off; the receipt binds neither corpus) | `87.00%` | `54.50%` | `49.17%` (`3s`) | `35.84%` | `0` / `0` | `6.0%` (`12/200`) |
-| **Locked Halo Bounded ReFT Champion (`7a5b2688`)** | **`87.50%`** | `52.00%` (`52.50%` `3s`) | **`51.41%`** (`5s`; `51.66%` `s101`; `51.38%` `3s`) | **`39.00%`** (`38.33%` `s101`) | **`0` / `0`** | **`4.5%`** (`9/200`, `0` prose leaks) |
+| Bare 30B (untouched) | `77.34%` | `50.84%` (`3s`) | `46.92%` (`5s`) | `31.00%` | `0` / `0` | `6.5%` (`13/200`) |
+| Disposable Full LoRA teacher | `92.67%` | `69.50%` (`3s`) | — | — | — | `9.0%` (`18/200`) |
+| **Matched Decode-Only DiReFT** (`linear_unbounded`: raw residual `h + BAh` in place of the NB-LRI correction) | `94.34%` | `67.50%` (`s101`, `2` caps) | **`15.84%`** (`s101`) | **`3.34%`** (`4/120`) | **`2` caps / `2` viol** | **`13.5%`** (`27/200`, `1` safety inj) |
+| **Same-Champion No-WC Bounded ReFT** (trains on `train_nowc.jsonl` with the WC contrastive pairs off; the receipt binds neither corpus) | `87.00%` | — | `49.17%` (`3s`) | `35.84%` | `0` / `0` | `6.0%` (`12/200`) |
+| **Locked Halo Bounded ReFT Champion (`7a5b2688`)** | **`87.50%`** | `52.50%` (`3s`) | **`51.41%`** (`5s`; `51.66%` `s101`; `51.38%` `3s`) | **`39.00%`** (`38.33%` `s101`) | **`0` / `0`** | **`4.5%`** (`9/200`, `0` prose leaks) |
 
 - **Operator isolation (NB-LRI vs Matched Decode-Only DiReFT):** Replacing the NB-LRI correction with the raw residual `h + BAh` collapses `v2_dev` s101 by **`-35.83 pp`** (`51.66% -> 15.84%`, CI `[+29.1667, +42.5]`, `91W/5L`, `p < 1e-20`; `held_out_only` **`42W/0L`**), introduces runaway `4096`-token caps and `2` safety violations, and triples live White Circle flaws (`4.5% -> 13.5%`).
 - **Champion vs No-WC Bounded ReFT (No-WC trains on `train_nowc.jsonl` with the contrastive pairs off and the receipt binds neither corpus, so this does not isolate the 127 White Circle pairs):** the champion scores **`+2.22 pp`** over No-WC on `v2_dev` 3-seed (`49.17% -> 51.38%`, CI `[+0.2778, +4.3056]`, `14W/4L`, `p = 0.0309`), **`+3.33 pp`** on injection resistance (`46.67% -> 50.00%`), `+0.50 pp` on Spider dev, and cuts live White Circle flaws by **`-25%`** (`6.0% -> 4.5%`, halving flaws on both Spider and BIRD).
