@@ -866,7 +866,12 @@ def test_muse_glimmer_row_split_guards_and_position_restarts():
         current_gradient_accumulation_steps=2,
     )
     reason = muse_glimmer_sft._muse_row_split_skip_reason(
-        trainer_ga, {"input_ids": ids}, torch.zeros_like(ids), num_items_in_batch=8, return_outputs=False, tree_plan=None
+        trainer_ga,
+        {"input_ids": ids},
+        torch.zeros_like(ids),
+        num_items_in_batch=8,
+        return_outputs=False,
+        tree_plan=None,
     )
     assert reason is not None and "gradient accumulation" in reason
 
