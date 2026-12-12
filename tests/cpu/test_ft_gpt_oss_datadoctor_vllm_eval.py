@@ -8,6 +8,7 @@ import os
 import random
 import shlex
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -302,20 +303,50 @@ def test_plan_without_a_server_keeps_the_sharded_in_process_eval(tmp_path: Path)
         assert all("--vllm-server-url" not in sh["cmd"] for sh in step["shards"])
 
 
-def test_eval_command_generates_on_the_vllm_server() -> None:
-    sub = yaml.safe_load((Path(__file__).resolve().parents[2] / "competition" / "submission.yaml").read_text())
-    cmd = sub["finetune"]["eval_command"]
-    assert "--vllm-server-url ${VLLM_SERVER_URL:?" in cmd
-    flag_args = cmd.split("run_submission_eval", 1)[1]
-    assert "--suite ${SUITE:-rb2}" in flag_args
+def test_eval_command_generates_on_the_vllm_server(tmp_path: Path) -> None:
+    url = "http://127.0.0.1:9"
+    args = _eval_command_argv(tmp_path, {"VLLM_SERVER_URL": url, "MODEL": DEFAULT_BASE_MODEL})
+    assert _flag(args, "--vllm-server-url") == url
+    assert _flag(args, "--suite") == "rb2"
+    assert Path(_flag(args, "--work-dir")) == tmp_path / "datadoctor_gptoss"
+    assert Path(_flag(args, "--out-dir")) == tmp_path / "datadoctor_gptoss" / "eval_out"
+    with pytest.raises(subprocess.CalledProcessError) as exc:
+        _eval_command_argv(tmp_path, {"MODEL": DEFAULT_BASE_MODEL})
+    assert "Set VLLM_SERVER_URL" in exc.value.stderr
 
 
-def _eval_command_argv(env: dict[str, str]) -> list[str]:
-    """The runner's argv after the shell expands eval_command's flags under `env`."""
-    sub = yaml.safe_load((Path(__file__).resolve().parents[2] / "competition" / "submission.yaml").read_text())
-    flags = sub["finetune"]["eval_command"].split("run_submission_eval", 1)[1]
-    out = subprocess.run(["bash", "-c", f"printf '%s\\n'{flags}"], env=env, capture_output=True, text=True, check=True)
-    return out.stdout.splitlines()
+def _eval_command_argv(tmp_path: Path, env: dict[str, str]) -> list[str]:
+    """Run the manifest launcher and capture its final argv before starting the evaluator."""
+    root = Path(__file__).resolve().parents[2]
+    command = yaml.safe_load((root / "competition" / "submission.yaml").read_text())["finetune"]["eval_command"]
+    checkout = tmp_path / "checkout"
+    launcher = Path("scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh")
+    (checkout / launcher).parent.mkdir(parents=True, exist_ok=True)
+    for path in (launcher, launcher.with_name("output_paths.py")):
+        (checkout / path).write_bytes((root / path).read_bytes())
+    stub = tmp_path / "python"
+    stub.write_text(
+        f"""#!/bin/bash
+if [[ $1 == -c ]]; then
+    exec {shlex.quote(sys.executable)} "$@"
+fi
+printf '%s\\0' "$@"
+""",
+        encoding="utf-8",
+    )
+    stub.chmod(0o755)
+    out = subprocess.run(
+        ["bash", "-c", command],
+        cwd=checkout,
+        env={**env, "PATH": f"{tmp_path}:{os.environ['PATH']}", "TMPDIR": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    flag, module, *args = out.stdout.removesuffix("\0").split("\0")
+    assert (flag, module) == ("-m", "scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval")
+    return args
 
 
 @pytest.mark.parametrize(("seeds_env", "want"), [(None, [17, 29, 43]), ("5", [5]), ("3 1 4", [3, 1, 4])])
@@ -326,11 +357,11 @@ def test_eval_command_takes_the_seeds_from_seeds(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture,
 ) -> None:
-    env = {"PATH": os.environ["PATH"], "VLLM_SERVER_URL": "http://127.0.0.1:9"}
+    env = {"MODEL": DEFAULT_BASE_MODEL, "VLLM_SERVER_URL": "http://127.0.0.1:9"}
     if seeds_env is not None:
         env["SEEDS"] = seeds_env
     monkeypatch.setenv("MODEL", DEFAULT_BASE_MODEL)
-    main([*_eval_command_argv(env), "--work-dir", str(tmp_path / "w"), "--out-dir", str(tmp_path / "o"), "--dry-run"])
+    main([*_eval_command_argv(tmp_path, env), "--dry-run"])
     evals = [s["cmd"] for s in json.loads(capsys.readouterr().out)["steps"] if s["name"].startswith("eval_")]
     assert evals
     for cmd in evals:
@@ -408,10 +439,10 @@ def _trained_eval_argv(
     """The trained arm's eval argv as the manifest eval_command plans it for MODEL=adapter on fresh generic items."""
     rows = tmp_path / "rows.jsonl"
     _write_rows(rows)
-    env = {"PATH": os.environ["PATH"], "VLLM_SERVER_URL": url, "ARM": "trained", "SUITE": "generic", "SEEDS": "17"}
+    env = {"MODEL": str(adapter), "VLLM_SERVER_URL": url, "ARM": "trained", "SUITE": "generic", "SEEDS": "17"}
     monkeypatch.setenv("MODEL", str(adapter))
     monkeypatch.setenv("TASKS", str(rows))
-    main([*_eval_command_argv(env), "--work-dir", str(tmp_path / "w"), "--out-dir", str(tmp_path / "o"), "--dry-run"])
+    main([*_eval_command_argv(tmp_path, env), "--dry-run"])
     (cmd,) = [s["cmd"] for s in json.loads(capsys.readouterr().out)["steps"] if s["name"] == "eval_generic_trained"]
     assert cmd[1:3] == ["-m", "scripts.competition.ft_gpt_oss_datadoctor.eval_rewardbench_genrm"]
     assert _flag(cmd, "--model") == str(adapter) and _flag(cmd, "--vllm-model") == DEFAULT_VLLM_LORA_NAME
@@ -551,7 +582,7 @@ def test_max_eval_s_counts_grading(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
 def test_submission_gives_the_launch_line_and_the_manifest_eval_command_verbatim() -> None:
     root = Path(__file__).resolve().parents[2]
-    # The one-page writeup gives the server and eval commands; the long form (linked from it) gives the launch line.
+    # The short writeup names the server and links to its full launch command.
     page = (root / "competition" / "SUBMISSION.md").read_text()
     details = (root / "competition" / "SUBMISSION_DETAILS.md").read_text()
     cmd = yaml.safe_load((root / "competition" / "submission.yaml").read_text())["finetune"]["eval_command"]
@@ -559,10 +590,11 @@ def test_submission_gives_the_launch_line_and_the_manifest_eval_command_verbatim
         "<adapter dir>", "datadoctor-<digest12>", host="0.0.0.0", port=8000, max_new_tokens=1024, extra=[]
     )
     for text in (page, details):
-        assert f"\n{cmd}\n" in text
-    # the page starts the server on its default port (8000, serve_vllm.py --port); the long form spells it out
-    assert "python -m scripts.competition.ft_gpt_oss_datadoctor.serve_vllm\n" in page
-    assert "python -m scripts.competition.ft_gpt_oss_datadoctor.serve_vllm --port 8000\n" in details
+        assert f"\nARM=both {cmd}\n" in text
+    assert "`serve_vllm`" in page and "`VLLM_SERVER_URL`" in page
+    server = 'ADAPTER="$MODEL" PYTHONPATH=. python -B -m scripts.competition.ft_gpt_oss_datadoctor.serve_vllm'
+    destination = '--adapter-dir "${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss/served_adapter"'
+    assert f"\n{server} --port 8000 \\\n  {destination}\n" in details
     assert "](SUBMISSION_DETAILS.md)" in page
     assert f"\n{shlex.join(launch)}\n" in details
 

@@ -15,6 +15,7 @@ import yaml
 
 from scripts.competition.ft_gpt_oss_datadoctor import eval_rewardbench_genrm as frozen_eval
 from scripts.competition.ft_gpt_oss_datadoctor import run_submission_eval as eval_mod
+from scripts.competition.ft_gpt_oss_datadoctor.output_paths import resolve_output_path
 from scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval import (
     DEFAULT_BASE_MODEL,
     DEFAULT_CHAT_TEMPLATE,
@@ -274,7 +275,7 @@ def _copy_launcher(checkout: Path) -> Path:
 
 
 @pytest.mark.parametrize("shell", ["bash", "zsh"])
-@pytest.mark.parametrize("link_name", ["log", "log/run.log"])
+@pytest.mark.parametrize("link_name", ["log", "log/run.log", "external/log"])
 def test_launcher_refuses_log_symlink_into_checkout(tmp_path: Path, shell: str, link_name: str) -> None:
     executable = shutil.which(shell)
     if shell == "zsh" and executable is None:
@@ -283,8 +284,15 @@ def test_launcher_refuses_log_symlink_into_checkout(tmp_path: Path, shell: str, 
     checkout = tmp_path / "checkout"
     launcher = _copy_launcher(checkout)
     out_dir = tmp_path / "out"
-    link = out_dir / link_name
-    link.parent.mkdir(parents=True)
+    if link_name == "external/log":
+        out_dir.mkdir()
+        external = tmp_path / "logs"
+        external.mkdir()
+        (out_dir / "log").symlink_to(external, target_is_directory=True)
+        link = external / "run.log"
+    else:
+        link = out_dir / link_name
+        link.parent.mkdir(parents=True)
     target = checkout if link_name == "log" else checkout / "run.log"
     link.symlink_to(target)
 
@@ -314,6 +322,18 @@ exit 7
     assert proc.stdout == ""
     assert proc.stderr == f"Set OUT_DIR to a path outside the checkout ({str(link)!r} resolves to {str(target)!r}).\n"
     assert not (tmp_path / "datadoctor_gptoss").exists()
+
+
+def test_external_log_directory_can_be_shared_and_link_back(tmp_path: Path) -> None:
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    output = tmp_path / "output"
+    logs = tmp_path / "shared-logs"
+    output.mkdir()
+    logs.mkdir()
+    (output / "log").symlink_to(logs, target_is_directory=True)
+    (logs / "output").symlink_to(output, target_is_directory=True)
+    assert resolve_output_path(output, setting="OUT_DIR", checkout=checkout, scan_tree=True) == output
 
 
 def test_submission_manifest_and_cards_contract():

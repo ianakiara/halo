@@ -40,7 +40,7 @@ the speed and token ratios (`1.90x`, `2.49x`, `2.03x`) and the per-subset reweig
 - Eval decoding is greedy on both engines (HF `do_sample=False`, `eval_rewardbench_genrm.py:644-670`; vLLM requests at
   temperature `0.0`), so no sampling seed changes a reply; the vLLM launcher also passes `--seed 0`
   (`serve_vllm.py:84-88`).
-- Orientation seeds `17`, `29`, `43` (`run_submission_eval.py:1045`): a seed sets each duel's blind A/B order (an RB2 row is
+- Orientation seeds `17`, `29`, `43` (`run_submission_eval.py:1068`): a seed sets each duel's blind A/B order (an RB2 row is
   one duel, `<item_id>::d0..d2`) from the low bit of the first byte of `sha256("<seed>:<row_id>")`
   (`eval_rewardbench_genrm.py:122-124`). Swap mode generates each order once per arm and scores the same replies under
   every seed, so the seeds vary only which order counts as the blind read, never the generated text.

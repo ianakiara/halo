@@ -1,12 +1,9 @@
 """Resolve output paths and refuse checkout destinations."""
 
+import os
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-
-
-def _raise_walk_error(error: OSError) -> None:
-    raise error
 
 
 def resolve_output_path(path: Path, *, setting: str, checkout: Path = REPO_ROOT, scan_tree: bool = False) -> Path:
@@ -23,12 +20,22 @@ def resolve_output_path(path: Path, *, setting: str, checkout: Path = REPO_ROOT,
     try:
         resolved = checked_resolve(path)
         if scan_tree and resolved.is_dir():
-            # With follow_symlinks=False, Path.walk lists directory symlinks with the files.
-            for directory, _, filenames in resolved.walk(on_error=_raise_walk_error, follow_symlinks=False):
-                for filename in filenames:
-                    candidate = directory / filename
-                    if candidate.is_symlink():
-                        checked_resolve(candidate)
+            # Scan each real directory once, including shared log directories and links back to a parent.
+            pending = [resolved]
+            visited: set[Path] = set()
+            while pending:
+                directory = pending.pop()
+                if directory in visited:
+                    continue
+                visited.add(directory)
+                with os.scandir(directory) as entries:
+                    for entry in entries:
+                        if entry.is_symlink():
+                            target = checked_resolve(Path(entry.path))
+                            if target.is_dir():
+                                pending.append(target)
+                        elif entry.is_dir(follow_symlinks=False):
+                            pending.append(Path(entry.path))
     except (OSError, RuntimeError) as error:
         raise SystemExit(f"Cannot check {setting} path {str(path)!r} ({str(error)!r}).") from error
     return resolved
