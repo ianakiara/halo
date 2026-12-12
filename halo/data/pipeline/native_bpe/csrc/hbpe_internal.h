@@ -168,4 +168,11 @@ int hbpe_json_parse_normalizer(hbpe_json_cur_t *c, hbpe_parse_state_t *st);
 int hbpe_json_parse_pre_tokenizer(hbpe_json_cur_t *c, hbpe_parse_state_t *st);
 int hbpe_json_parse_added_tokens(hbpe_json_cur_t *c, hbpe_parse_state_t *st);
 
+/* Split-TU internal symbols (hbpe_json_build.c, hbpe_direct_verify.c) */
+size_t hbpe_table_pow2(size_t count);
+int hbpe_decode_bytelevel_raw(
+    const int16_t inv_cp[512], const uint8_t *s, size_t slen, uint8_t raw16[16], size_t *out_rlen
+);
+int hbpe_build_verified_direct_vocab(hbpe_tokenizer_t *tok, const hbpe_parse_state_t *st, int32_t num_threads);
+
 #endif /* HBPE_INTERNAL_H */

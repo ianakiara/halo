@@ -33,9 +33,11 @@ library tokenizes the text, and lazy local Parquet can go through native Parquet
 (`fast_text_prep.py:1258-1292`, `fast_text_prep.py:903-913`). If the combined gate fails, splits are dispatched one by
 one through Halo's standard path, which gates each text split again (`preparation.py:133-152`,
 `tokenization.py:230-245`). A multi-process launch is refused (`prepare_dataset_tool.py:319-325`). Without a C
-compiler, a gated run warns (`native_bpe/engine.py:415-422`), encodes with the Rust library
+compiler, a gated run warns (`native_bpe/engine.py:421-428`), encodes with the Rust library
 (`fast_text_prep.py:71-87`) and, when packing, uses TRL's packer (`fast_text_prep.py:930-953`,
-`native_bpe/engine.py:1298-1299`). Which declines warn and which are silent:
+`native_bpe/engine.py:1316-1317`). If `dlopen` fails on a `noexec` temporary mount, the loader relocates the built
+`.so` at most once to an exec-capable directory outside interpreter/checkout trees (`native_bpe/engine.py:434-445`,
+`1441-1475`) before warning and falling back. Which declines warn and which are silent:
 [details](SUBMISSION_DETAILS.md#general-workload-guarantee); CPU tests check parity, fork safety and these fallbacks.
 
 ## Result
@@ -86,7 +88,7 @@ python scripts/benchmarks/reference/compare.py run qwen3-4b-data-processing-cpu1
 
 - CPU text data processing only.
 - The reported paired benchmarks used CPUs 0-15 on the host above.
-- The C99 path needs a host C compiler (`$CC`, else `gcc` or `clang`; `native_bpe/engine.py:163-173`); without one, it
+- The C99 path needs a host C compiler (`$CC`, else `gcc` or `clang`; `native_bpe/engine.py:164-174`); without one, it
   falls back as above.
 - One existing test helper also stubs both fast text entry points
   ([`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md#limits)).

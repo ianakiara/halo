@@ -5,7 +5,9 @@
 
 static inline size_t hbpe_match_contraction(const uint8_t *s, size_t j, size_t len) {
     if (j + 1 >= len || s[j] != '\'') return j;
-    uint8_t c1 = s[j + 1] | 0x20U;
+    uint8_t raw1 = s[j + 1];
+    if (raw1 == 0xC5U && j + 2 < len && s[j + 2] == 0xBFU) return j + 3;
+    uint8_t c1 = raw1 | 0x20U;
     if (c1 == 's' || c1 == 't' || c1 == 'm' || c1 == 'd') return j + 2;
     if (j + 2 < len) {
         uint8_t c2 = s[j + 2] | 0x20U;
@@ -122,6 +124,73 @@ static inline size_t hbpe_next_piece_mistral_ascii_core(
             while (j < len && hbpe_ascii_is_punct(s[j])) j++;
             if (utf8_guard && j < len && s[j] >= 0x80U) return 0;
             while (j < len && (s[j] == '\r' || s[j] == '\n' || s[j] == '/')) j++;
+            return j;
+        }
+    }
+    size_t w = i + 1;
+    while (w < len && hbpe_ascii_is_ws(s[w])) w++;
+    if (utf8_guard && w < len && s[w] >= 0x80U) return 0;
+    for (size_t k = w; k > i; k--) {
+        if (hbpe_ascii_is_rn(s[k - 1])) return k;
+    }
+    if (w == len) return w;
+    return (w - i > 1) ? (w - 1) : (i + 1);
+}
+
+static inline size_t hbpe_next_piece_cl100k_ascii_core(const uint8_t *s, size_t i, size_t len, int utf8_guard) {
+    uint8_t c = s[i];
+    if (utf8_guard && c >= 0x80U) return 0;
+    if (c == '\'') {
+        size_t m = hbpe_match_contraction(s, i, len);
+        if (m > i) return m;
+    }
+    if (c == ' ') {
+        if (i + 1 < len) {
+            uint8_t c1 = s[i + 1];
+            if (hbpe_ascii_is_alpha(c1)) {
+                size_t j = hbpe_scan_ascii_alpha(s, i + 2, len);
+                if (utf8_guard && j < len && s[j] >= 0x80U) return 0;
+                return j;
+            }
+            if (hbpe_ascii_is_punct(c1)) {
+                size_t j = i + 2;
+                while (j < len && hbpe_ascii_is_punct(s[j])) j++;
+                if (utf8_guard && j < len && s[j] >= 0x80U) return 0;
+                while (j < len && hbpe_ascii_is_rn(s[j])) j++;
+                return j;
+            }
+            if (utf8_guard && c1 >= 0x80U) return 0;
+        }
+        size_t w = i + 1;
+        while (w < len && hbpe_ascii_is_ws(s[w])) w++;
+        if (utf8_guard && w < len && s[w] >= 0x80U) return 0;
+        for (size_t k = w; k > i; k--) {
+            if (hbpe_ascii_is_rn(s[k - 1])) return k;
+        }
+        if (w == len) return w;
+        return (w - i > 1) ? (w - 1) : (i + 1);
+    }
+    if (hbpe_ascii_is_alpha(c)) {
+        size_t j = hbpe_scan_ascii_alpha(s, i + 1, len);
+        if (utf8_guard && j < len && s[j] >= 0x80U) return 0;
+        return j;
+    }
+    if (hbpe_ascii_is_digit(c)) return i + 1;
+    if (!hbpe_ascii_is_rn(c)) {
+        if (i + 1 < len) {
+            uint8_t c1 = s[i + 1];
+            if (utf8_guard && c1 >= 0x80U) return 0;
+            if (hbpe_ascii_is_alpha(c1)) {
+                size_t j = hbpe_scan_ascii_alpha(s, i + 2, len);
+                if (utf8_guard && j < len && s[j] >= 0x80U) return 0;
+                return j;
+            }
+        }
+        if (hbpe_ascii_is_punct(c)) {
+            size_t j = i + 1;
+            while (j < len && hbpe_ascii_is_punct(s[j])) j++;
+            if (utf8_guard && j < len && s[j] >= 0x80U) return 0;
+            while (j < len && hbpe_ascii_is_rn(s[j])) j++;
             return j;
         }
     }

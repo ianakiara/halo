@@ -1,4 +1,4 @@
-#include "hbpe_common.h"
+#include "hbpe_internal.h"
 
 static size_t hbpe_next_pow2(size_t v) {
     size_t p = 16;
@@ -9,7 +9,7 @@ static size_t hbpe_next_pow2(size_t v) {
     return p;
 }
 
-static size_t hbpe_table_pow2(size_t count) {
+size_t hbpe_table_pow2(size_t count) {
     if (count > (SIZE_MAX - 16U) / 2U) return 0;
     return hbpe_next_pow2(count + (count >> 1) + 16U);
 }
@@ -17,7 +17,7 @@ static size_t hbpe_table_pow2(size_t count) {
 /* Decode a ByteLevel UTF-8 vocab token back to raw bytes.
  * Writes up to 16 raw bytes into raw16 and always returns the full raw byte length in *out_rlen.
  * Returns 0 if the string contains any byte sequence outside the 256-entry ByteLevel image. */
-static int hbpe_decode_bytelevel_raw(
+int hbpe_decode_bytelevel_raw(
     const int16_t inv_cp[512], const uint8_t *s, size_t slen, uint8_t raw16[16], size_t *out_rlen
 ) {
     size_t i = 0;
@@ -525,6 +525,15 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
             if (b > 0 && tok->gemma_ascii_id[b] < 0) tok->fast_flag[b] |= HBPE_FF_FALLBACK;
         } else {
             tok->gemma_ascii_id[b] = -1;
+        }
+    }
+
+    if (!tok->has_direct_vocab && !tok->ignore_merges) {
+        if (!hbpe_build_verified_direct_vocab(tok, &st, num_threads)) {
+            if (err_buf && err_cap > 0) snprintf(err_buf, err_cap, "direct-vocab build failed");
+            hbpe_free_tokenizer(tok);
+            hbpe_free_parse_state(&st);
+            return NULL;
         }
     }
 
