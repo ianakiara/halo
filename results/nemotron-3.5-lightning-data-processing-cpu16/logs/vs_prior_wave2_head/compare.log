@@ -1,0 +1,31 @@
+[compare] scratch root /tmp/halo134_v2_confirm_work/ref (from --root)
+[compare] nemotron-3.5-lightning-data-processing-cpu16: 20 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1027.84it/s]
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/warm-up-head
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/warm-up-base
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-1
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-1
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-2
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-2
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-3
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-3
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-4
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-4
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-5
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-5
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-6
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-6
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-7
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-7
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-8
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-8
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-9
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-9
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/head-10
+[compare] nemotron-3.5-lightning-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/sample/base-10
+nemotron-3.5-lightning-data-processing-cpu16: base 2e642071f2e3, head 4e06b6ec111c
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                     126,777.1           126,592.2    1.000  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok (within noise)
+gain (geometric mean over 1 of 1 points): 1.000 (+0.0%, 0 points outside noise)
+[compare] wrote /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-nemotron_vs_w2/result.json

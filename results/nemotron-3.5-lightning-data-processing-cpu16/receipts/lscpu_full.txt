@@ -1,0 +1,98 @@
+python=/content/venv/bin/python 3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0]
+
+os.cpu_count=24
+
+sched_getaffinity=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+
+=== /proc/self/cgroup ===
+0::/../../jupyter-children
+
+=== /sys/fs/cgroup/cpu.max ===
+max 100000
+
+=== /sys/fs/cgroup/cpuset.cpus.effective ===
+0-23
+
+=== uname -a (rc=0) ===
+Linux 33d4e98388da 6.6.159+ #1 SMP Thu Oct 22 03:07:54 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+
+=== lscpu (rc=0) ===
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  24
+On-line CPU(s) list:                     0-23
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD EPYC 7B13
+CPU family:                              25
+Model:                                   1
+Thread(s) per core:                      2
+Core(s) per socket:                      12
+Socket(s):                               1
+Stepping:                                0
+BogoMIPS:                                4899.99
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext ssbd ibrs ibpb stibp vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 clzero xsaveerptr arat umip vaes vpclmulqdq rdpid fsrm
+Hypervisor vendor:                       KVM
+Virtualization type:                     full
+L1d cache:                               384 KiB (12 instances)
+L1i cache:                               384 KiB (12 instances)
+L2 cache:                                6 MiB (12 instances)
+L3 cache:                                64 MiB (2 instances)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-23
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Vulnerable
+Vulnerability Spec store bypass:         Vulnerable
+Vulnerability Spectre v1:                Vulnerable: __user pointer sanitization and usercopy barriers only; no swapgs barriers
+Vulnerability Spectre v2:                Vulnerable; IBPB: disabled; STIBP: disabled; PBRSB-eIBRS: Not affected; BHI: Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Vulnerable
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+
+=== lscpu -e (rc=0) ===
+CPU NODE SOCKET CORE L1d:L1i:L2:L3 ONLINE
+  0    0      0    0 0:0:0:0          yes
+  1    0      0    1 1:1:1:0          yes
+  2    0      0    2 2:2:2:0          yes
+  3    0      0    3 3:3:3:0          yes
+  4    0      0    4 4:4:4:0          yes
+  5    0      0    5 5:5:5:0          yes
+  6    0      0    6 6:6:6:0          yes
+  7    0      0    7 7:7:7:0          yes
+  8    0      0    8 8:8:8:1          yes
+  9    0      0    9 9:9:9:1          yes
+ 10    0      0   10 10:10:10:1       yes
+ 11    0      0   11 11:11:11:1       yes
+ 12    0      0    0 0:0:0:0          yes
+ 13    0      0    1 1:1:1:0          yes
+ 14    0      0    2 2:2:2:0          yes
+ 15    0      0    3 3:3:3:0          yes
+ 16    0      0    4 4:4:4:0          yes
+ 17    0      0    5 5:5:5:0          yes
+ 18    0      0    6 6:6:6:0          yes
+ 19    0      0    7 7:7:7:0          yes
+ 20    0      0    8 8:8:8:1          yes
+ 21    0      0    9 9:9:9:1          yes
+ 22    0      0   10 10:10:10:1       yes
+ 23    0      0   11 11:11:11:1       yes
+
+=== free -h (rc=0) ===
+               total        used        free      shared  buff/cache   available
+Mem:            47Gi       4.7Gi       3.6Gi       8.1Mi        39Gi        42Gi
+Swap:             0B          0B          0B
+
+=== df -h / /content /tmp (rc=0) ===
+Filesystem      Size  Used Avail Use% Mounted on
+overlay         226G  5.3G  221G   3% /
+overlay         226G  5.3G  221G   3% /
+overlay         226G  5.3G  221G   3% /
