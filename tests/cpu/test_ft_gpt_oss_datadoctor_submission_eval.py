@@ -197,6 +197,7 @@ def test_missing_local_model_path_fails_fast_but_hf_repo_ids_work(tmp_path: Path
 
 def test_adapter_cache_refetches_when_repo_or_revision_changes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     work_dir = tmp_path / "work"
+    monkeypatch.setattr(eval_mod, "REPO_ROOT", tmp_path / "checkout")
     fetched: list[tuple[str | None, str | None]] = []
 
     def fake_fetch(*, repo_id, out_dir, revision=None, expected_weights_sha256=None):
@@ -229,6 +230,38 @@ def test_adapter_cache_refetches_when_repo_or_revision_changes(tmp_path: Path, m
         ("example-org/repo-b", "rev1"),
         ("example-org/repo-b", "rev2"),
     ]
+
+
+def test_eval_refuses_adapter_symlink_into_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+    work_dir = tmp_path / "work"
+    work_dir.mkdir()
+    (work_dir / "adapter").symlink_to(checkout, target_is_directory=True)
+    out_dir = tmp_path / "out"
+
+    monkeypatch.setattr(eval_mod, "REPO_ROOT", checkout)
+    monkeypatch.setattr(eval_mod, "fetch_adapter", lambda **_: pytest.fail("Refusal must precede adapter fetch"))
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+
+    with pytest.raises(SystemExit, match="outside the checkout") as exc:
+        main(
+            [
+                "--arm",
+                "trained",
+                "--model",
+                "test-org/adapter",
+                "--work-dir",
+                str(work_dir),
+                "--out-dir",
+                str(out_dir),
+                "--gpus",
+                "1",
+            ]
+        )
+    assert len(str(exc.value).splitlines()) == 1
+    assert str(checkout) in str(exc.value)
+    assert not out_dir.exists()
 
 
 def test_submission_manifest_and_cards_contract():
@@ -1017,6 +1050,10 @@ def test_halo043_cut_known_aliases_and_unknown_model_refusals(tmp_path: Path, ca
 def test_halo044_default_suite_is_rb2_and_rb1_reachable(tmp_path: Path, capsys):
     sub = yaml.safe_load((REPO_ROOT / "competition" / "submission.yaml").read_text(encoding="utf-8"))
     command = sub["finetune"]["eval_command"]
+    checkout = tmp_path / "checkout"
+    launcher = Path("scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh")
+    (checkout / launcher).parent.mkdir(parents=True)
+    (checkout / launcher).write_bytes((REPO_ROOT / launcher).read_bytes())
     stub = tmp_path / "python"
     stub.write_text(
         f"""#!/bin/bash
@@ -1039,7 +1076,7 @@ printf '%s\\n' "$@"
     def planned_steps(**overrides: str) -> list[str]:
         proc = subprocess.run(
             ["bash", "-c", command],
-            cwd=REPO_ROOT,
+            cwd=checkout,
             env={**env, **overrides},
             capture_output=True,
             text=True,
