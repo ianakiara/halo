@@ -2277,7 +2277,11 @@ def _warm_packed_muse_glimmer_ops(groups, device, fp8_states=()):
     warm_rows = 256
     philox_specs: dict[torch.dtype, set[tuple[int, int, int]]] = {}
     warmed_fp8_quant_dtypes: set[torch.dtype] = set()
-    with torch.random.fork_rng(devices=[device]), torch.inference_mode(False), torch.enable_grad():
+    with (
+        torch.random.fork_rng(devices=[device] if device.type == "cuda" else []),
+        torch.inference_mode(False),
+        torch.enable_grad(),
+    ):
         for owner, names in groups:
             fp8_state = _resolve_fp8_packed(owner, names)
             if fp8_state is not None:
