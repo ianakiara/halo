@@ -1,0 +1,71 @@
+{
+ "about": "Dated selection and unseal record. Hashes of files and splits are sha256 (*_sha256 keys); git_head and eval_commit are Git commit IDs; event times are from the team's append-only internal log (UTC), not a third-party timestamp; the sealed receipts themselves carry no clock.",
+ "dev_split": {
+  "tasks_sha256": "63aa75b9c6bc3a9818bfadee4a8a5e0a69f2677b93adca44da6e275f4425b014",
+  "dev_receipts_agreeing": 9
+ },
+ "selection_receipts": [
+  {
+   "file": "selection_receipt.json",
+   "sha256": "3cbcd6a801af05785c2aa660ba128df77fbe8a1d8254e2d0d00d3e2f350d3d5c",
+   "time_utc": "2026-12-05T09:42:45Z",
+   "chosen": "opd_r1_mid/checkpoint-46",
+   "chosen_adapter_checkpoint_sha256": "66429e77ac0a620951f5b06f64e8d0a553a681a3eddd4e3b07c19348f5b05b21",
+   "sealed_pre_unseal_rehash_sha256": "149a062cca77be8aed984cab4e27562ba4b6438451ff4ea99a0d8b00ee625e9f",
+   "eval_commit": "1de8569b4ce9109aebce33276d97602876077a81"
+  }
+ ],
+ "sealed_arms": {
+  "bare": {
+   "receipt_sha256": "b31fa0a1b62c3ce9ecad1aa27d07936cae07d78a2fb1b886fd4c19fb85d12403",
+   "tasks_sha256": "149a062cca77be8aed984cab4e27562ba4b6438451ff4ea99a0d8b00ee625e9f",
+   "git_head": "1de8569b4ce9109aebce33276d97602876077a81",
+   "checkpoint_sha256": "bcf6df64572909baafddf2e09ccef3be096d46b64d4a42b6a4714c4076243a56"
+  },
+  "opd_r1_mid_step46": {
+   "receipt_sha256": "078428acedf9ca0fbe465a2374c537ff4372a8a3a61837bc44c724388c850cfa",
+   "tasks_sha256": "149a062cca77be8aed984cab4e27562ba4b6438451ff4ea99a0d8b00ee625e9f",
+   "git_head": "1de8569b4ce9109aebce33276d97602876077a81",
+   "checkpoint_sha256": "66429e77ac0a620951f5b06f64e8d0a553a681a3eddd4e3b07c19348f5b05b21"
+  },
+  "prompted_bare": {
+   "receipt_sha256": "9442814b2e47174a687fdc45e4ddc229a8252ee307c56d03fb97d0b18fe99597",
+   "tasks_sha256": "149a062cca77be8aed984cab4e27562ba4b6438451ff4ea99a0d8b00ee625e9f",
+   "git_head": "1de8569b4ce9109aebce33276d97602876077a81",
+   "checkpoint_sha256": "bcf6df64572909baafddf2e09ccef3be096d46b64d4a42b6a4714c4076243a56"
+  }
+ },
+ "checks": {
+  "sealed tasks_sha256 = pre-unseal rehash, every arm and every selection receipt": true,
+  "sealed trained arm checkpoint = final pick": true,
+  "sealed git_head = selection eval_commit, every arm": true,
+  "selection receipts dated in order, all before the unseal event": true
+ },
+ "unseal_event_utc": "2026-12-05T09:43:06.546Z",
+ "events": [
+  {
+   "utc": "2026-12-05T09:43:06.546Z",
+   "event": "pre-unseal lock posted, naming selection_receipt.json by sha256 (3cbcd6a8) and its pick; the same post announces the unseal of the sealed split 149a062c"
+  },
+  {
+   "utc": "2026-12-05T09:43:48.818Z",
+   "event": "independent reviewer recomputed the pick from the per-item general receipts"
+  },
+  {
+   "utc": "2026-12-05T12:42:10.847Z",
+   "event": "sealed-run progress post (sealed split 149a062c; bare arm finished)"
+  },
+  {
+   "utc": "2026-12-05T15:17:57.936Z",
+   "event": "all 3 sealed arms finished (10 seeds each)"
+  },
+  {
+   "utc": "2026-12-05T15:18:29.176Z",
+   "event": "sealed compare run once"
+  },
+  {
+   "utc": "2026-12-05T15:19:28.076Z",
+   "event": "independent reviewer: sealed trained arm = the pick; sealed tasks = the pre-unseal rehash"
+  }
+ ]
+}

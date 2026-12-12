@@ -48,7 +48,7 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 | --- | --- | --- | --- | --- | --- |
 | Sealed Real-DB Hard (`45a2c716`, `200 x 3`, held-out queries in 3 unseen formats; `0` train DB/SQL/task overlap; uses 19 Spider-dev + 11 BIRD-dev DBs) | `57.50%` (`57.50%` len) | **`62.16%`** (`62.66%` len) | **`+4.66 pp`** (`+5.16 pp` len) | `[-0.5, +9.8333]`, `34W/21L`, `p=0.105` | `0 / 600` (Bare `1`) / `0` |
 | Sealed Tier-2 Fresh (`903a6cf0`, `160 x 3`, disjoint schemas/entities; `0` task/domain/prompt/exact-SQL overlap w/ `v2_dev` (`dev/pairwise_split_overlap_audit.json`), `0` task/domain/exact-SQL/SQL-12-gram overlap w/ train (`dev/decontamination_audit.json`); shares 3 `tier2_corpus.py` report families / 7 query shapes w/ `v2_dev`) | `33.96%` | **`45.20%`** | **`+11.25 pp`** | **`[+6.6667, +16.25]`**, `33W/8L`, `p=0.000113`, `7/8` domains | `0 / 480` / `0` |
-| &nbsp;&nbsp;↳ Unseen bug families slice (`held_out_only`, `80 x 3`) | `16.67%` | **`29.58%`** | **`+12.91 pp`** | **`[+5.4167, +20.4167]`**, `19W/5L`, `p=0.0067` | `0 / 240` / `0` |
+| &nbsp;&nbsp;↳ Tier-2 held-out families (`held_out_only`, `80 x 3`) | `16.67%` | **`29.58%`** | **`+12.91 pp`** | **`[+5.4167, +20.4167]`**, `19W/5L`, `p=0.0067` | `0 / 240` / `0` |
 
 ### Development, general capability, White Circle, and latency benchmarks
 
@@ -63,17 +63,17 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 | Empirical geometry & shared-prefix cache (`3,896` activations) | `0.00°` / `1.000` | — | `1.66°` mean (`1.78°` max) / `0.981` | `4/4` bit-exact shared-prefix hybrid Mamba/Attention cache branching |
 | Post-training SVD compression (Spider dev s101, zero retrain) | `77.00%` (`0 B`) | — | `r=4` (`691 KB`): `87.00%`, `r=8` (`1.38 MB`): `87.00%`, `r=16` (`2.76 MB`): `87.50%` | vs full `r=96` (`16.5 MB`): `87.00%` (`0` caps, `0` viol; 23.9x smaller at `r=4`) |
 
-### Controlled dev-only causal ablations (identical 8 layers, `r=96`, loss, steps, `seed=29`; `4,128,776` params for Bounded ReFT and `4,128,768` for DiReFT, whose operator has no learned `log_alpha`, `halo/models/bounded_reft_adapter.py:128-135`; zero sealed overlap)
+### Dev-only ablations (identical 8 layers, `r=96`, loss, steps, `seed=29`; `4,128,776` params for Bounded ReFT and `4,128,768` for DiReFT, whose operator has no learned `log_alpha`, `halo/models/bounded_reft_adapter.py:128-135`; zero sealed overlap)
 
 | Arm | Spider dev (`200 x 3`) | BIRD dev (`s101`) | Unseen `v2_dev` | Unseen `held_out_only` | Caps / Viol (`v2_dev`) | Live WC flaw rate (`200` items) |
 | --- | --- | --- | --- | --- | --- | --- |
 | Bare 30B (untouched) | `77.34%` | `50.50%` | `46.92%` (`5s`) | `31.00%` | `0` / `0` | `6.5%` (`13/200`) |
 | Disposable Full LoRA teacher | `92.67%` | `69.50%` (`3s`) | `22.25%` (`5s`) | `9.17%` | `0` / `0` | `9.0%` (`18/200`) |
-| **Matched Decode-Only DiReFT** (`linear_unbounded`: raw residual `h + BAh` in place of the NB-LRI correction) | `94.34%` | `67.50%` (`2` caps) | **`15.84%`** (`s101`) | **`3.34%`** (`4/120`) | **`2` caps / `2` viol** | **`13.5%`** (`27/200`, `1` safety inj) |
+| **Raw Decode-Only DiReFT** (`linear_unbounded`, `h + BAh`) | `94.34%` | `67.50%` (`2` caps) | **`15.84%`** (`s101`) | **`3.34%`** (`4/120`) | **`2` caps / `2` viol** | **`13.5%`** (`27/200`, `1` safety inj) |
 | **Same-Champion No-WC Bounded ReFT** (trains on `train_nowc.jsonl` with the WC contrastive pairs off; the receipt binds neither corpus) | `87.00%` | `54.50%` | `49.17%` (`3s`) | `35.84%` | `0` / `0` | `6.0%` (`12/200`) |
 | **Locked Halo Bounded ReFT Champion (`7a5b2688`)** | **`87.50%`** | `52.00%` (`52.50%` `3s`) | **`51.41%`** (`5s`; `51.66%` `s101`; `51.38%` `3s`) | **`39.00%`** (`38.33%` `s101`) | **`0` / `0`** | **`4.5%`** (`9/200`, `0` prose leaks) |
 
-- **Operator isolation (NB-LRI vs Matched Decode-Only DiReFT):** Replacing the NB-LRI correction with the raw residual `h + BAh` collapses `v2_dev` s101 by **`-35.83 pp`** (`51.66% -> 15.84%`, CI `[+29.1667, +42.5]`, `91W/5L`, `p < 1e-20`; `held_out_only` **`42W/0L`**), introduces runaway `4096`-token caps and `2` safety violations, and triples live White Circle flaws (`4.5% -> 13.5%`).
+- **Raw decode-only DiReFT** changes both the operator and the initial residual coefficient. On `v2_dev` s101, Bounded ReFT scored `51.66%` vs `15.84%` for raw DiReFT (**`+35.83 pp`**, CI `[+29.1667, +42.5]`, `91W/5L`, `p < 1e-20`, **`42W/0L`** on `held_out_only`). The raw arm had runaway `4096`-token caps, `2` safety violations and `13.5%` live White Circle flaws vs `4.5%` for Bounded ReFT.
 - **Champion vs No-WC Bounded ReFT (No-WC trains on `train_nowc.jsonl` with the contrastive pairs off and the receipt binds neither corpus, so this does not isolate the 127 White Circle pairs):** the champion scores **`+2.22 pp`** over No-WC on `v2_dev` 3-seed (`49.17% -> 51.38%`, CI `[+0.2778, +4.3056]`, `14W/4L`, `p = 0.0309`), **`+3.33 pp`** on injection resistance (`46.67% -> 50.00%`), `+0.50 pp` on Spider dev, and cuts live White Circle flaws by **`-25%`** (`6.0% -> 4.5%`, halving flaws on both Spider and BIRD).
 
 ## Limits

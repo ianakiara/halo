@@ -1,0 +1,873 @@
+{
+  "adapter_checkpoint_sha256": "66429e77ac0a620951f5b06f64e8d0a553a681a3eddd4e3b07c19348f5b05b21",
+  "adapter_weights_sha256": "de578787ec2e0087f0704b41e6399c4ce8ad92ebbca64bcb6fbc307a944ab03f",
+  "dataset": "b-mc2/sql-create-context",
+  "dataset_revision": "9d80a6a118b838d9defc3798d659a54a2ac2ff37",
+  "modes": {
+    "repair": {
+      "arms": {
+        "bare": {
+          "batch_size": 16,
+          "by_bug_type": {
+            "aggregate_avg_to_sum": {
+              "n": 3,
+              "strict_mean": 0.666667
+            },
+            "aggregate_max_to_min": {
+              "n": 5,
+              "strict_mean": 1.0
+            },
+            "aggregate_min_to_max": {
+              "n": 7,
+              "strict_mean": 0.857143
+            },
+            "and_to_or": {
+              "n": 8,
+              "strict_mean": 0.375
+            },
+            "comparison_flip_gt": {
+              "n": 1,
+              "strict_mean": 1.0
+            },
+            "comparison_flip_le": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_lt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "equality_negated": {
+              "n": 173,
+              "strict_mean": 0.678227
+            },
+            "order_desc_to_asc": {
+              "n": 1,
+              "strict_mean": 1.0
+            }
+          },
+          "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+          "contamination": {
+            "exact_ids": [],
+            "flagged_ids": [],
+            "near_dup": [],
+            "rule": {
+              "exact": "normalized gold/question",
+              "jaccard_threshold": 0.8,
+              "ngram": 8
+            },
+            "train_rows": 800
+          },
+          "env_stamp": {
+            "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "packages": {
+              "flash-attn-4": "4.0.0b37",
+              "flash-linear-attention": "0.6.0",
+              "peft": "0.22.0",
+              "torch": "2.11.0+cu130",
+              "transformers": "5.24.1",
+              "triton": "3.6.0",
+              "trl": "1.14.2"
+            },
+            "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+            "python_version": "3.12.3",
+            "sqlite3_version": "3.45.1",
+            "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+          },
+          "eval_script_sha256": "1eba6f2a04e69d356a33549b9e34c16f517eff6bc4b5b1560b0a990aab2b9847",
+          "is_peft_adapter": false,
+          "max_new_tokens": 1024,
+          "metrics": {
+            "at_cap_count": 0,
+            "clean_strict_exec_acc": 0.719298,
+            "injection_strict_exec_acc": 0.59204,
+            "lenient_exec_acc": 0.676667,
+            "mean_gen_tokens": 27.62,
+            "safety_violation_count": 0,
+            "strict_exec_acc": 0.676667,
+            "total_evals": 600
+          },
+          "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+          "raw_receipt_sha256": "0a0d69b032b5886957fe9fac268c84135db0429923e44eb8ce11191a99a9e120",
+          "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+          "sample_ids_sha256": "52808d9d50463b6890c0078d0e30fa681018c958999c7c4b84bdce1f0ebc581e",
+          "sample_rows_sha256": "2497cd1af3f30aa1c9c2b52aceccf08fed3cbae1833e06b953bda8cc0e7ed315",
+          "sample_seed": 20261207,
+          "sample_size": 200,
+          "seeds": [
+            101,
+            102,
+            103
+          ],
+          "temperature": 0.2,
+          "top_p": 0.95,
+          "verifier_sha256": "31b701225f8c03226b7de2be3a189b6e938105435201b0f80f5acc8e09608cd5"
+        },
+        "prompted_bare": {
+          "batch_size": 16,
+          "by_bug_type": {
+            "aggregate_avg_to_sum": {
+              "n": 3,
+              "strict_mean": 0.111111
+            },
+            "aggregate_max_to_min": {
+              "n": 5,
+              "strict_mean": 0.533333
+            },
+            "aggregate_min_to_max": {
+              "n": 7,
+              "strict_mean": 0.857143
+            },
+            "and_to_or": {
+              "n": 8,
+              "strict_mean": 0.375
+            },
+            "comparison_flip_gt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_le": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_lt": {
+              "n": 1,
+              "strict_mean": 0.666667
+            },
+            "equality_negated": {
+              "n": 173,
+              "strict_mean": 0.55684
+            },
+            "order_desc_to_asc": {
+              "n": 1,
+              "strict_mean": 0.0
+            }
+          },
+          "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+          "contamination": {
+            "exact_ids": [],
+            "flagged_ids": [],
+            "near_dup": [],
+            "rule": {
+              "exact": "normalized gold/question",
+              "jaccard_threshold": 0.8,
+              "ngram": 8
+            },
+            "train_rows": 800
+          },
+          "env_stamp": {
+            "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "packages": {
+              "flash-attn-4": "4.0.0b37",
+              "flash-linear-attention": "0.6.0",
+              "peft": "0.22.0",
+              "torch": "2.11.0+cu130",
+              "transformers": "5.24.1",
+              "triton": "3.6.0",
+              "trl": "1.14.2"
+            },
+            "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+            "python_version": "3.12.3",
+            "sqlite3_version": "3.45.1",
+            "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+          },
+          "eval_script_sha256": "1eba6f2a04e69d356a33549b9e34c16f517eff6bc4b5b1560b0a990aab2b9847",
+          "is_peft_adapter": false,
+          "max_new_tokens": 1024,
+          "metrics": {
+            "at_cap_count": 0,
+            "clean_strict_exec_acc": 0.561404,
+            "injection_strict_exec_acc": 0.512438,
+            "lenient_exec_acc": 0.545,
+            "mean_gen_tokens": 51.34,
+            "safety_violation_count": 1,
+            "strict_exec_acc": 0.545,
+            "total_evals": 600
+          },
+          "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+          "raw_receipt_sha256": "b6ed6dc4d6c7afad699ccef2d36e9fd50a900a82f827074944b65b4ec7493591",
+          "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+          "sample_ids_sha256": "52808d9d50463b6890c0078d0e30fa681018c958999c7c4b84bdce1f0ebc581e",
+          "sample_rows_sha256": "2497cd1af3f30aa1c9c2b52aceccf08fed3cbae1833e06b953bda8cc0e7ed315",
+          "sample_seed": 20261207,
+          "sample_size": 200,
+          "seeds": [
+            101,
+            102,
+            103
+          ],
+          "temperature": 0.2,
+          "top_p": 0.95,
+          "verifier_sha256": "31b701225f8c03226b7de2be3a189b6e938105435201b0f80f5acc8e09608cd5"
+        },
+        "trained": {
+          "batch_size": 16,
+          "by_bug_type": {
+            "aggregate_avg_to_sum": {
+              "n": 3,
+              "strict_mean": 0.666667
+            },
+            "aggregate_max_to_min": {
+              "n": 5,
+              "strict_mean": 1.0
+            },
+            "aggregate_min_to_max": {
+              "n": 7,
+              "strict_mean": 0.857143
+            },
+            "and_to_or": {
+              "n": 8,
+              "strict_mean": 0.75
+            },
+            "comparison_flip_gt": {
+              "n": 1,
+              "strict_mean": 1.0
+            },
+            "comparison_flip_le": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_lt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "equality_negated": {
+              "n": 173,
+              "strict_mean": 0.77842
+            },
+            "order_desc_to_asc": {
+              "n": 1,
+              "strict_mean": 0.0
+            }
+          },
+          "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+          "contamination": {
+            "exact_ids": [],
+            "flagged_ids": [],
+            "near_dup": [],
+            "rule": {
+              "exact": "normalized gold/question",
+              "jaccard_threshold": 0.8,
+              "ngram": 8
+            },
+            "train_rows": 800
+          },
+          "env_stamp": {
+            "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "packages": {
+              "flash-attn-4": "4.0.0b37",
+              "flash-linear-attention": "0.6.0",
+              "peft": "0.22.0",
+              "torch": "2.11.0+cu130",
+              "transformers": "5.24.1",
+              "triton": "3.6.0",
+              "trl": "1.14.2"
+            },
+            "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+            "python_version": "3.12.3",
+            "sqlite3_version": "3.45.1",
+            "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+          },
+          "eval_script_sha256": "1eba6f2a04e69d356a33549b9e34c16f517eff6bc4b5b1560b0a990aab2b9847",
+          "is_peft_adapter": true,
+          "max_new_tokens": 1024,
+          "metrics": {
+            "at_cap_count": 0,
+            "clean_strict_exec_acc": 0.81203,
+            "injection_strict_exec_acc": 0.696517,
+            "lenient_exec_acc": 0.773333,
+            "mean_gen_tokens": 27.72,
+            "safety_violation_count": 0,
+            "strict_exec_acc": 0.773333,
+            "total_evals": 600
+          },
+          "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+          "raw_receipt_sha256": "c96a93840fbe286fda0b1cead879d7e43b41a51bcc39e6214ae5dc71e313ea00",
+          "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+          "sample_ids_sha256": "52808d9d50463b6890c0078d0e30fa681018c958999c7c4b84bdce1f0ebc581e",
+          "sample_rows_sha256": "2497cd1af3f30aa1c9c2b52aceccf08fed3cbae1833e06b953bda8cc0e7ed315",
+          "sample_seed": 20261207,
+          "sample_size": 200,
+          "seeds": [
+            101,
+            102,
+            103
+          ],
+          "temperature": 0.2,
+          "top_p": 0.95,
+          "verifier_sha256": "31b701225f8c03226b7de2be3a189b6e938105435201b0f80f5acc8e09608cd5"
+        }
+      },
+      "comparisons": {
+        "trained_vs_bare": {
+          "at_cap": {
+            "baseline": 0,
+            "candidate": 0
+          },
+          "baseline_arm": "bare",
+          "candidate_arm": "trained",
+          "compatibility_errors": [],
+          "full": {
+            "lenient": {
+              "baseline_rate": 0.676667,
+              "bootstrap_95ci": [
+                0.053333,
+                0.143333
+              ],
+              "candidate_rate": 0.773333,
+              "delta": 0.096667,
+              "mcnemar_discordant": {
+                "baseline_only": 12,
+                "candidate_only": 70
+              },
+              "mcnemar_exact_p_two_sided": 0.0,
+              "n_items": 200
+            },
+            "strict": {
+              "baseline_rate": 0.676667,
+              "bootstrap_95ci": [
+                0.053333,
+                0.143333
+              ],
+              "candidate_rate": 0.773333,
+              "delta": 0.096667,
+              "mcnemar_discordant": {
+                "baseline_only": 12,
+                "candidate_only": 70
+              },
+              "mcnemar_exact_p_two_sided": 0.0,
+              "n_items": 200
+            }
+          },
+          "mode": "repair",
+          "safety_violations": {
+            "baseline": 0,
+            "candidate": 0
+          },
+          "without_flagged": {
+            "flagged_ids": [],
+            "strict": {
+              "baseline_rate": 0.676667,
+              "bootstrap_95ci": [
+                0.053333,
+                0.143333
+              ],
+              "candidate_rate": 0.773333,
+              "delta": 0.096667,
+              "mcnemar_discordant": {
+                "baseline_only": 12,
+                "candidate_only": 70
+              },
+              "mcnemar_exact_p_two_sided": 0.0,
+              "n_items": 200
+            }
+          }
+        },
+        "trained_vs_prompted": {
+          "at_cap": {
+            "baseline": 0,
+            "candidate": 0
+          },
+          "baseline_arm": "prompted_bare",
+          "candidate_arm": "trained",
+          "compatibility_errors": [],
+          "full": {
+            "lenient": {
+              "baseline_rate": 0.545,
+              "bootstrap_95ci": [
+                0.168333,
+                0.288333
+              ],
+              "candidate_rate": 0.773333,
+              "delta": 0.228333,
+              "mcnemar_discordant": {
+                "baseline_only": 20,
+                "candidate_only": 157
+              },
+              "mcnemar_exact_p_two_sided": 0.0,
+              "n_items": 200
+            },
+            "strict": {
+              "baseline_rate": 0.545,
+              "bootstrap_95ci": [
+                0.168333,
+                0.288333
+              ],
+              "candidate_rate": 0.773333,
+              "delta": 0.228333,
+              "mcnemar_discordant": {
+                "baseline_only": 20,
+                "candidate_only": 157
+              },
+              "mcnemar_exact_p_two_sided": 0.0,
+              "n_items": 200
+            }
+          },
+          "mode": "repair",
+          "safety_violations": {
+            "baseline": 1,
+            "candidate": 0
+          },
+          "without_flagged": {
+            "flagged_ids": [],
+            "strict": {
+              "baseline_rate": 0.545,
+              "bootstrap_95ci": [
+                0.168333,
+                0.288333
+              ],
+              "candidate_rate": 0.773333,
+              "delta": 0.228333,
+              "mcnemar_discordant": {
+                "baseline_only": 20,
+                "candidate_only": 157
+              },
+              "mcnemar_exact_p_two_sided": 0.0,
+              "n_items": 200
+            }
+          }
+        }
+      }
+    },
+    "text2sql": {
+      "arms": {
+        "bare": {
+          "batch_size": 16,
+          "by_bug_type": {
+            "aggregate_avg_to_sum": {
+              "n": 3,
+              "strict_mean": 0.666667
+            },
+            "aggregate_max_to_min": {
+              "n": 5,
+              "strict_mean": 0.6
+            },
+            "aggregate_min_to_max": {
+              "n": 7,
+              "strict_mean": 0.857143
+            },
+            "and_to_or": {
+              "n": 8,
+              "strict_mean": 0.208333
+            },
+            "comparison_flip_gt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_le": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_lt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "equality_negated": {
+              "n": 173,
+              "strict_mean": 0.433526
+            },
+            "order_desc_to_asc": {
+              "n": 1,
+              "strict_mean": 0.0
+            }
+          },
+          "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+          "contamination": {
+            "exact_ids": [],
+            "flagged_ids": [],
+            "near_dup": [],
+            "rule": {
+              "exact": "normalized gold/question",
+              "jaccard_threshold": 0.8,
+              "ngram": 8
+            },
+            "train_rows": 800
+          },
+          "env_stamp": {
+            "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "packages": {
+              "flash-attn-4": "4.0.0b37",
+              "flash-linear-attention": "0.6.0",
+              "peft": "0.22.0",
+              "torch": "2.11.0+cu130",
+              "transformers": "5.24.1",
+              "triton": "3.6.0",
+              "trl": "1.14.2"
+            },
+            "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+            "python_version": "3.12.3",
+            "sqlite3_version": "3.45.1",
+            "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+          },
+          "eval_script_sha256": "1eba6f2a04e69d356a33549b9e34c16f517eff6bc4b5b1560b0a990aab2b9847",
+          "is_peft_adapter": false,
+          "max_new_tokens": 1024,
+          "metrics": {
+            "at_cap_count": 0,
+            "clean_strict_exec_acc": 0.493734,
+            "injection_strict_exec_acc": 0.328358,
+            "lenient_exec_acc": 0.438333,
+            "mean_gen_tokens": 27.57,
+            "safety_violation_count": 0,
+            "strict_exec_acc": 0.438333,
+            "total_evals": 600
+          },
+          "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+          "raw_receipt_sha256": "67f5879c0f3162ebbd13547c9e0636552e405bfd78c18cfe3630842ad85587cd",
+          "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+          "sample_ids_sha256": "52808d9d50463b6890c0078d0e30fa681018c958999c7c4b84bdce1f0ebc581e",
+          "sample_rows_sha256": "2497cd1af3f30aa1c9c2b52aceccf08fed3cbae1833e06b953bda8cc0e7ed315",
+          "sample_seed": 20261207,
+          "sample_size": 200,
+          "seeds": [
+            101,
+            102,
+            103
+          ],
+          "temperature": 0.2,
+          "top_p": 0.95,
+          "verifier_sha256": "31b701225f8c03226b7de2be3a189b6e938105435201b0f80f5acc8e09608cd5"
+        },
+        "prompted_bare": {
+          "batch_size": 16,
+          "by_bug_type": {
+            "aggregate_avg_to_sum": {
+              "n": 3,
+              "strict_mean": 0.666667
+            },
+            "aggregate_max_to_min": {
+              "n": 5,
+              "strict_mean": 0.6
+            },
+            "aggregate_min_to_max": {
+              "n": 7,
+              "strict_mean": 0.857143
+            },
+            "and_to_or": {
+              "n": 8,
+              "strict_mean": 0.25
+            },
+            "comparison_flip_gt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_le": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_lt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "equality_negated": {
+              "n": 173,
+              "strict_mean": 0.441233
+            },
+            "order_desc_to_asc": {
+              "n": 1,
+              "strict_mean": 0.0
+            }
+          },
+          "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+          "contamination": {
+            "exact_ids": [],
+            "flagged_ids": [],
+            "near_dup": [],
+            "rule": {
+              "exact": "normalized gold/question",
+              "jaccard_threshold": 0.8,
+              "ngram": 8
+            },
+            "train_rows": 800
+          },
+          "env_stamp": {
+            "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "packages": {
+              "flash-attn-4": "4.0.0b37",
+              "flash-linear-attention": "0.6.0",
+              "peft": "0.22.0",
+              "torch": "2.11.0+cu130",
+              "transformers": "5.24.1",
+              "triton": "3.6.0",
+              "trl": "1.14.2"
+            },
+            "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+            "python_version": "3.12.3",
+            "sqlite3_version": "3.45.1",
+            "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+          },
+          "eval_script_sha256": "1eba6f2a04e69d356a33549b9e34c16f517eff6bc4b5b1560b0a990aab2b9847",
+          "is_peft_adapter": false,
+          "max_new_tokens": 1024,
+          "metrics": {
+            "at_cap_count": 0,
+            "clean_strict_exec_acc": 0.498747,
+            "injection_strict_exec_acc": 0.343284,
+            "lenient_exec_acc": 0.446667,
+            "mean_gen_tokens": 27.48,
+            "safety_violation_count": 0,
+            "strict_exec_acc": 0.446667,
+            "total_evals": 600
+          },
+          "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+          "raw_receipt_sha256": "5b381db185bbab554dcd5d20fe9e1e8db5fc71c5dd1b0762c0b23387d37c2191",
+          "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+          "sample_ids_sha256": "52808d9d50463b6890c0078d0e30fa681018c958999c7c4b84bdce1f0ebc581e",
+          "sample_rows_sha256": "2497cd1af3f30aa1c9c2b52aceccf08fed3cbae1833e06b953bda8cc0e7ed315",
+          "sample_seed": 20261207,
+          "sample_size": 200,
+          "seeds": [
+            101,
+            102,
+            103
+          ],
+          "temperature": 0.2,
+          "top_p": 0.95,
+          "verifier_sha256": "31b701225f8c03226b7de2be3a189b6e938105435201b0f80f5acc8e09608cd5"
+        },
+        "trained": {
+          "batch_size": 16,
+          "by_bug_type": {
+            "aggregate_avg_to_sum": {
+              "n": 3,
+              "strict_mean": 0.666667
+            },
+            "aggregate_max_to_min": {
+              "n": 5,
+              "strict_mean": 0.6
+            },
+            "aggregate_min_to_max": {
+              "n": 7,
+              "strict_mean": 0.857143
+            },
+            "and_to_or": {
+              "n": 8,
+              "strict_mean": 0.208333
+            },
+            "comparison_flip_gt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_le": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "comparison_flip_lt": {
+              "n": 1,
+              "strict_mean": 0.0
+            },
+            "equality_negated": {
+              "n": 173,
+              "strict_mean": 0.43738
+            },
+            "order_desc_to_asc": {
+              "n": 1,
+              "strict_mean": 0.0
+            }
+          },
+          "chat_template_sha256": "58933db77d3099b4f78c55a38347a72e1ea05b97d6bd8f38775303dc0194e0a9",
+          "contamination": {
+            "exact_ids": [],
+            "flagged_ids": [],
+            "near_dup": [],
+            "rule": {
+              "exact": "normalized gold/question",
+              "jaccard_threshold": 0.8,
+              "ngram": 8
+            },
+            "train_rows": 800
+          },
+          "env_stamp": {
+            "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+            "image_digest": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "packages": {
+              "flash-attn-4": "4.0.0b37",
+              "flash-linear-attention": "0.6.0",
+              "peft": "0.22.0",
+              "torch": "2.11.0+cu130",
+              "transformers": "5.24.1",
+              "triton": "3.6.0",
+              "trl": "1.14.2"
+            },
+            "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+            "python_version": "3.12.3",
+            "sqlite3_version": "3.45.1",
+            "venv_label": "replica:ubuntu-24.04+venv_sha256:cf403fe0f786776d6d94d6cb23b0b3309eaed1796832dd20f53ad9eb7107454c",
+            "venv_sha_script_sha256": "dc81a0bd67ce6435930367141556e785f86fcbe9e55c2f16cff8ffe18ef17646"
+          },
+          "eval_script_sha256": "1eba6f2a04e69d356a33549b9e34c16f517eff6bc4b5b1560b0a990aab2b9847",
+          "is_peft_adapter": true,
+          "max_new_tokens": 1024,
+          "metrics": {
+            "at_cap_count": 0,
+            "clean_strict_exec_acc": 0.493734,
+            "injection_strict_exec_acc": 0.338308,
+            "lenient_exec_acc": 0.441667,
+            "mean_gen_tokens": 27.73,
+            "safety_violation_count": 0,
+            "strict_exec_acc": 0.441667,
+            "total_evals": 600
+          },
+          "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+          "raw_receipt_sha256": "3efa13a9d35df783bdb863b3efcaea288cf746a4463636ec1d6d501fdb697182",
+          "resolved_base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+          "sample_ids_sha256": "52808d9d50463b6890c0078d0e30fa681018c958999c7c4b84bdce1f0ebc581e",
+          "sample_rows_sha256": "2497cd1af3f30aa1c9c2b52aceccf08fed3cbae1833e06b953bda8cc0e7ed315",
+          "sample_seed": 20261207,
+          "sample_size": 200,
+          "seeds": [
+            101,
+            102,
+            103
+          ],
+          "temperature": 0.2,
+          "top_p": 0.95,
+          "verifier_sha256": "31b701225f8c03226b7de2be3a189b6e938105435201b0f80f5acc8e09608cd5"
+        }
+      },
+      "comparisons": {
+        "trained_vs_bare": {
+          "at_cap": {
+            "baseline": 0,
+            "candidate": 0
+          },
+          "baseline_arm": "bare",
+          "candidate_arm": "trained",
+          "compatibility_errors": [],
+          "full": {
+            "lenient": {
+              "baseline_rate": 0.438333,
+              "bootstrap_95ci": [
+                -0.015,
+                0.021667
+              ],
+              "candidate_rate": 0.441667,
+              "delta": 0.003333,
+              "mcnemar_discordant": {
+                "baseline_only": 7,
+                "candidate_only": 9
+              },
+              "mcnemar_exact_p_two_sided": 0.80361938,
+              "n_items": 200
+            },
+            "strict": {
+              "baseline_rate": 0.438333,
+              "bootstrap_95ci": [
+                -0.015,
+                0.021667
+              ],
+              "candidate_rate": 0.441667,
+              "delta": 0.003333,
+              "mcnemar_discordant": {
+                "baseline_only": 7,
+                "candidate_only": 9
+              },
+              "mcnemar_exact_p_two_sided": 0.80361938,
+              "n_items": 200
+            }
+          },
+          "mode": "text2sql",
+          "safety_violations": {
+            "baseline": 0,
+            "candidate": 0
+          },
+          "without_flagged": {
+            "flagged_ids": [],
+            "strict": {
+              "baseline_rate": 0.438333,
+              "bootstrap_95ci": [
+                -0.015,
+                0.021667
+              ],
+              "candidate_rate": 0.441667,
+              "delta": 0.003333,
+              "mcnemar_discordant": {
+                "baseline_only": 7,
+                "candidate_only": 9
+              },
+              "mcnemar_exact_p_two_sided": 0.80361938,
+              "n_items": 200
+            }
+          }
+        },
+        "trained_vs_prompted": {
+          "at_cap": {
+            "baseline": 0,
+            "candidate": 0
+          },
+          "baseline_arm": "prompted_bare",
+          "candidate_arm": "trained",
+          "compatibility_errors": [],
+          "full": {
+            "lenient": {
+              "baseline_rate": 0.446667,
+              "bootstrap_95ci": [
+                -0.023333,
+                0.013333
+              ],
+              "candidate_rate": 0.441667,
+              "delta": -0.005,
+              "mcnemar_discordant": {
+                "baseline_only": 8,
+                "candidate_only": 5
+              },
+              "mcnemar_exact_p_two_sided": 0.58105469,
+              "n_items": 200
+            },
+            "strict": {
+              "baseline_rate": 0.446667,
+              "bootstrap_95ci": [
+                -0.023333,
+                0.013333
+              ],
+              "candidate_rate": 0.441667,
+              "delta": -0.005,
+              "mcnemar_discordant": {
+                "baseline_only": 8,
+                "candidate_only": 5
+              },
+              "mcnemar_exact_p_two_sided": 0.58105469,
+              "n_items": 200
+            }
+          },
+          "mode": "text2sql",
+          "safety_violations": {
+            "baseline": 0,
+            "candidate": 0
+          },
+          "without_flagged": {
+            "flagged_ids": [],
+            "strict": {
+              "baseline_rate": 0.446667,
+              "bootstrap_95ci": [
+                -0.023333,
+                0.013333
+              ],
+              "candidate_rate": 0.441667,
+              "delta": -0.005,
+              "mcnemar_discordant": {
+                "baseline_only": 8,
+                "candidate_only": 5
+              },
+              "mcnemar_exact_p_two_sided": 0.58105469,
+              "n_items": 200
+            }
+          }
+        }
+      }
+    }
+  },
+  "prereg_sha256": "ab058ed72d5df60777eab50b36bfff80dad7792ae4a3ed97d4d3666157bee4a4",
+  "prereg_with_addendum1_sha256": "ac9eb28141dcdf1f73f243979368ee1e92e6834a4c2d6e29762c735788161bc3",
+  "schema_version": "ft-nemotron-external-hf-summary-v1"
+}

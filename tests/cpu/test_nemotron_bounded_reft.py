@@ -1060,6 +1060,7 @@ def test_bricks_linear_unbounded_direft_control_and_2d_moe_lora_hook() -> None:
         torch.testing.assert_close(b(x), expected, atol=1e-6, rtol=1e-6)
 
     b_scaled = brick_nemotron.Brick(16, 4, scale_mode="linear_scaled", scale_alpha=0.06)
+    assert b_scaled.effective_alpha() == 0.03
     with torch.no_grad():
         b_scaled.A.copy_(b.A)
         b_scaled.B.copy_(b.B)
