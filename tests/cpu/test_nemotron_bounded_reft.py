@@ -1284,5 +1284,39 @@ def test_judge_eval_brick_expected_sha256_fails_closed(tmp_path: Path) -> None:
         )
 
 
+def test_judge_public_model_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hub model pages and IDs resolve to the same pinned, anonymous downloads."""
+    import huggingface_hub  # noqa: PLC0415
+
+    seen = []
+
+    def download(*, repo_id: str, filename: str, revision: str, token: bool) -> str:
+        assert token is False
+        seen.append((repo_id, filename, revision))
+        return str(tmp_path / filename)
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    resolve = judge_eval_brick.resolve_model_target
+    assert resolve(f"https://huggingface.co/{judge_eval_brick.DEFAULT_MODEL}/") == ("bare", None)
+    for value in ("org/adapter", "https://huggingface.co/org/adapter/", "https://www.huggingface.co/org/adapter"):
+        seen.clear()
+        assert resolve(value, brick_revision="abc123") == ("trained", tmp_path / "brick.safetensors")
+        assert seen == [("org/adapter", name, "abc123") for name in ("brick.safetensors", "brick.safetensors.sha256")]
+    seen.clear()
+    for value in (
+        "https://huggingface.co/org/adapter/tree/other",
+        "https://example.com/org/adapter",
+        "http://huggingface.co/org/adapter",
+        "https://huggingface.co/org/..",
+        "https://huggingface.co/../adapter",
+    ):
+        with pytest.raises(ValueError, match="model URL"):
+            resolve(value)
+    for value in ("org/..", "org/.", "org/", "org/a?x=1", "org/adapter#main"):
+        with pytest.raises(ValueError, match="repo ID"):
+            resolve(value)
+    assert not seen
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))
