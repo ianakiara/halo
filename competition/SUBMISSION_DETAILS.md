@@ -87,7 +87,7 @@ Receipts: `competition/receipts/ft_nemotron_bricks/`.
 
 ## How to reproduce
 
-Score the base model or our 17 MB Bounded ReFT adapter on untouched `sealed_tier2_fresh` (deterministically generated and verified against SHA-256 `903a6cf0...` on first run; ~17 min per arm on 1x RTX PRO 6000; by default the eval verifies the adapter against its `.sha256` sidecar, and `--expected-brick-sha256 7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466` additionally pins the locked champion digest, `scripts/ft_nemotron_bounded_reft/judge_eval_bounded_reft.py:248-259`, `scripts/ft_nemotron_bounded_reft/eval_nemotron_bounded_reft.py:75`, `:258`, `halo/models/bounded_reft_adapter.py:567-581`):
+Score the base model or our 17 MB Bounded ReFT adapter on untouched `sealed_tier2_fresh` (deterministically generated and verified against SHA-256 `903a6cf0...` on first run; ~17 min per arm on 1x RTX PRO 6000; by default the eval verifies the adapter against its `.sha256` sidecar, and `--expected-brick-sha256 7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466` additionally pins the locked champion digest, `scripts/ft_nemotron_bounded_reft/judge_eval_bounded_reft.py:253-262`, `scripts/ft_nemotron_bounded_reft/eval_nemotron_bounded_reft.py:75`, `:258`, `halo/models/bounded_reft_adapter.py:567-581`):
 The judges set two variables in `eval_command`: `MODEL` defaults to the base model, and `SEEDS` is a comma-separated list that defaults to `101,102,103`.
 For a public adapter, pass its Hub ID or its model page URL to `MODEL`. We download the weights and checksum anonymously. Set the revision separately.
 

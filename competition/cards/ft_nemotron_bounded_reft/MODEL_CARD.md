@@ -54,8 +54,8 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 
 | Benchmark | Bare 30B | Full LoRA teacher (`v3.1`) | Bounded ReFT (`7a5b2688`) | Notes |
 | --- | --- | --- | --- | --- |
-| Spider dev multi-bug (`200 x 3`) | `77.34%` | `92.67%` | **`87.50%`** (`+10.16 pp`) | CI `[+5.6667, +14.8333]`, `29W/6L`, `p=0.000117`, `0` viol, `0` caps |
-| BIRD dev multi-bug (`200 x 3`) | `50.84%` | `69.50%` | **`52.50%`** (`+1.66 pp`) | `30W/27L`, `p=0.80`, `0` caps, `2` candidate safety flags (`candidate_safety_violations` in `dev/bird_dev_compare_vs_bare.json`, which does not name the statements) |
+| Spider dev multi-bug (`200 x 3`) | `77.34%` | `92.67%` | **`87.50%`** (`+10.16 pp`) | CI `[+5.6667, +14.8333]`, `29W/6L`, `p=0.000117`, `0` safety violations |
+| BIRD dev multi-bug (`200 x 3`) | `50.84%` | `69.50%` | **`52.50%`** (`+1.66 pp`) | `30W/27L`, `p=0.80`, `2` candidate safety flags (`candidate_safety_violations` in `dev/bird_dev_compare_vs_bare.json`, which does not name the statements) |
 | Unseen templates `v2_dev` (`779268a5`, spent old v2 sealed set reused as dev; `240 x 5`; `0` task/domain/prompt/exact-SQL overlap w/ exams; shares 3 `tier2_corpus.py` report families / 7 query shapes w/ `sealed_tier2_fresh`) | `46.92%` | — | **`51.41%`** (`+4.50 pp`) | CI `[+1.25, +7.75]`, `34W/15L`, `p=0.0094`, `11/12` schemas |
 | General 500 (`300` MMLU + `200` AQuA-RAT, `@2048`, greedy) | `82.20%` (`80.34%` / `85.00%`) | — | **`83.20%`** (`81.33%` / `86.00%`) | `+1.00 pp` pooled (`[-0.80, +2.80]`), `+1.00 pp` MMLU, `+1.00 pp` AQuA-RAT, `NON_REGRESSION_PASS`, `2/500` caps |
 | White Circle dev flaw rate (`200` stratified items, live API) | `6.5%` (`13/200`) | `9.0%` (`18/200`) | **`4.5%`** (`9/200`) | `-30.7%` vs Bare, `-50%` vs LoRA, `0/200` prose leaks, `0` API errors |
@@ -74,7 +74,7 @@ The checked-in Bounded ReFT and DiReFT recipes configure the same 8 layers, rank
 | Bare 30B (untouched) | `77.34%` | `50.84%` (`3s`) | `46.92%` (`5s`) | `31.00%` | `0` / `0` | `6.5%` (`13/200`) |
 | Disposable Full LoRA teacher | `92.67%` | `69.50%` (`3s`) | — | — | — | `9.0%` (`18/200`) |
 | **Raw Decode-Only DiReFT** (`linear_unbounded`, `h + BAh`) | `94.34%` | `67.50%` (`s101`, `2` caps) | **`15.84%`** (`s101`) | **`3.34%`** (`4/120`) | **`2` caps / `2` viol** | **`13.5%`** (`27/200`, `1` safety inj) |
-| **Same-Champion No-WC Bounded ReFT** (trains on `train_nowc.jsonl` with the WC contrastive pairs off; the receipt binds neither corpus) | `87.00%` | — | `49.17%` (`3s`) | `35.84%` | `0` / `0` | `6.0%` (`12/200`) |
+| **Same-Champion No-WC Bounded ReFT** (trains on `train_nowc.jsonl` with the WC contrastive pairs off; the receipt binds neither corpus) | `87.00%` | — | `49.17%` (`3s`) | `35.84%` | — | `6.0%` (`12/200`) |
 | **Locked Halo Bounded ReFT Champion (`7a5b2688`)** | **`87.50%`** | `52.50%` (`3s`) | **`51.41%`** (`5s`; `51.66%` `s101`; `51.38%` `3s`) | **`39.00%`** (`38.33%` `s101`) | **`0` / `0`** | **`4.5%`** (`9/200`, `0` prose leaks) |
 
 - **Raw decode-only DiReFT** changes both the operator and the initial residual coefficient. On `v2_dev` s101, Bounded ReFT scored `51.66%` vs `15.84%` for raw DiReFT (**`+35.83 pp`**, CI `[+29.1667, +42.5]`, `91W/5L`, `p < 1e-20`, **`42W/0L`** on `held_out_only`). The comparison records `2` generation cap hits and `2` safety violations for DiReFT and `0` cap hits for Bounded ReFT. [v2_dev s101 comparison](../../receipts/ft_nemotron_bricks/ablations/direft_v2_dev_s101_compare_bricks_vs_direft.json)
