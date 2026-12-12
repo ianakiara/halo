@@ -29,7 +29,7 @@ plus the rounding rule and the source of each random value.
   (`halo/data/pipeline/fast_text_prep.py:978,1223,1277,1291`). It is a random cache id kept with the prepared table's
   metadata, outside the batch digests the kit compares (`judging.py:346`); those matched the base on every measured
   repeat of each run here (10 per side in the 10-repeat runs, 3 in the tree check).
-- Temporary names: the compiler's build directory (`halo/data/pipeline/native_bpe/engine.py:101`), a streamed split's
+- Temporary names: the compiler's build directory (`halo/data/pipeline/native_bpe/engine.py:102`), a streamed split's
   staging directory (`halo/data/pipeline/fast_text_prep.py:1076`) and, when they are needed, a backup directory
   (`fast_text_prep.py:1324`) and a reshard directory (`fast_text_prep.py:1420`) get random names from
   `tempfile.mkdtemp`. The staging directory holds the Arrow token shards and is renamed into place as the split's
@@ -43,16 +43,17 @@ repeats (`batch_digests ok`, below), and the test fixtures give the same packed 
 native module present and removed (`tests/cpu/data/test_native_bpe_and_fast_text_prep.py:337-363`). The changed files:
 
 - `halo/data/pipeline/native_bpe/` (`engine.py`, `unicode_lut.py`, 13 modular C99 translation units listed in
-  `engine.py:340-354`, and headers under `csrc/`): compiles a self-contained C99 + pthreads shared library in parallel
+  `engine.py:341-355`, and headers under `csrc/`): compiles a self-contained C99 + pthreads shared library in parallel
   across 13 translation units per launch into a PID-owned temporary directory (`_OwnedTempDir`, removed on normal
-  exit, best effort, by the creating PID only, `engine.py:97-106`, `engine.py:424-425`; fork handlers reset the lock
-  and prewarm-thread state and keep a finished library load, `engine.py:117-145`; the `.so` is built there, not in
-  interpreter directories). Includes a C99 `tokenizer.json` parser that reads the whole file (`hbpe_json_build.c:345`)
+  exit, best effort, by the creating PID only, `engine.py:98-107`, `engine.py:429-430`; fork handlers reset the lock
+  and prewarm-thread state and keep a finished library load, `engine.py:118-146`; if `dlopen` fails on a `noexec`
+  mount, `_relocate_and_load_from_noexec` relocates the built `.so` at most once to an exec-capable alternate parent
+  excluding interpreter directories and the Halo checkout, `engine.py:433-444`, `1440-1474`). Includes a C99 `tokenizer.json` parser that reads the whole file (`hbpe_json_build.c:345`)
   and can resolve merges in parallel (`hbpe_json_build.c:429-470`), direct vocabulary lookup (`hbpe_bpe_core.c`),
   SWAR/ASCII fast-path pre-tokenization fused into hot-TU encoding (`hbpe_ascii_inl.h`, `hbpe_pretok.c`,
   `hbpe_bpe_merge.c`), an embedded compressed Unicode 16.0 two-level lookup table
   (`halo/data/pipeline/native_bpe/unicode_lut.py:3`; 4352 + 36864 bytes once expanded,
-  `halo/data/pipeline/native_bpe/engine.py:331`) for UTF-8 pre-tokenization (`hbpe_pretok_utf8.c`) and the NFC safety
+  `halo/data/pipeline/native_bpe/engine.py:332`) for UTF-8 pre-tokenization (`hbpe_pretok_utf8.c`) and the NFC safety
   check (`hbpe_pretok.c:214`), ByteLevel encoding (`hbpe_bpe_core.c:7`) and `<0xNN>` byte fallback
   (`hbpe_bpe_gemma.c:166`), high-bit short-piece cache-slot mixing (`hbpe_common.h`, `hbpe_bpe_core.c`), stack-local
   per-worker output headers (`hbpe_parquet.c`, `hbpe_bpe_batch.c`), fused multithreaded Snappy + scatter-free Parquet
@@ -62,8 +63,8 @@ native module present and removed (`tests/cpu/data/test_native_bpe_and_fast_text
   (`test_pack_bfd_arrow_matches_trl_exact_across_multi_batch_and_overflow`), and zero-flat-ids streaming Arrow IPC
   shard emission with error-path partial shard unlink (`pq_unlink_shard_range` in `hbpe_parquet.c`). Parquet metadata
   declines for an unsupported schema, codec or encoding warn once per key via `_warn_fallback_once`, while the
-  row-group, missing-column and dictionary-offset checks decline silently (`engine.py:976-1021`); the in-memory
-  readers warn once on page-layout status `10` (`engine.py:1095,1186`).
+  row-group, missing-column and dictionary-offset checks decline silently (`engine.py:993-1038`); the in-memory
+  readers warn once on page-layout status `10` (`engine.py:1112,1203`).
 - `halo/data/pipeline/fast_text_prep.py`: orchestrates the in-process fast text path (`FastTextTokenizer`, lazy local
   Parquet read with column projection, fused C99 tokenization + BFD packing, fork-safe ref-counted Rayon thread-pool
   env scoping that preserves idle-fork env vars and clamps active-scope child forks to single-threaded mode,
@@ -93,15 +94,16 @@ Halo's standard dispatch, which gates each text split again (`tokenization.py:23
 standard path (`tokenization.py:230-245`, `preparation.py:133-152`); chat and VLM preparation are outside this text
 fast path. Which declines warn once per key and which are silent is listed above; a streaming `ValueError` or
 `OSError` propagates after cleanup (`fast_text_prep.py:1192-1199`). On a run that passes the gate, a host without a C
-compiler logs one warning (`native_bpe/engine.py:415-422`) and stays in process: it encodes with the Hugging Face
+compiler logs one warning (`native_bpe/engine.py:420-427`) and stays in process: it encodes with the Hugging Face
 `tokenizers` Rust library via `_untruncated_backend` (`fast_text_prep.py:71-87`) and, when packing is on, packs with
 TRL's packer (`fast_text_prep.py:930-953`; for BFD, `pack_bfd_arrow` hands off to TRL when the C library is missing,
-`native_bpe/engine.py:1298-1299`), not with stock Halo. A `tokenizer.json` the C99 loader rejects at load time logs a
-warning (`native_bpe/engine.py:590-606`; an exception while loading is dropped without one,
+`native_bpe/engine.py:1315-1316`), not with stock Halo. A `tokenizer.json` the C99 loader rejects at load time logs a
+warning (`native_bpe/engine.py:607-623`; an exception while loading is dropped without one,
 `fast_text_prep.py:265-269`); the tool then uses the Rust `tokenizers` tokenizer, or `AutoTokenizer` when that one
 fails to load or is declined for its token metadata (`fast_text_prep.py:241-323`, `prepare_dataset_tool.py:90-98`).
 Test suites under `tests/cpu/data/` (`test_native_bpe_and_fast_text_prep.py`, `test_native_bpe_pretok_and_snappy.py`,
-`test_parquet_scatter_free_and_kshard_io.py`, `test_native_bpe_wave2_compile_and_fusion.py`) verify exact token-ID
+`test_parquet_scatter_free_and_kshard_io.py`, `test_native_bpe_wave2_compile_and_fusion.py`,
+`test_native_bpe_compile_fallback.py`) verify exact token-ID
 parity on synthetic tokenizers of four families (`test_native_bpe_and_fast_text_prep.py:214`) and, on a separate
 fixture, BFD packing parity against TRL, direct-vocab boundaries, Snappy/SWAR/UTF-8 edge cases, strict C99 `-Werror`
 compilation, zero-flat-ids streaming K-shard Arrow parity, fork safety, Rayon env preservation and restoration,
@@ -165,7 +167,7 @@ structured `result:` YAML block in `competition/submission.yaml` is the print of
 - Measured on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15,
   4 SMT pairs) with local temporary disk scratch/output; other core counts, unpinned runs, and network filesystems
   were not benchmarked on this receipt.
-- The C99 path needs a host C compiler (`$CC`, else `gcc` or `clang`; `native_bpe/engine.py:163-173`) for per-launch
+- The C99 path needs a host C compiler (`$CC`, else `gcc` or `clang`; `native_bpe/engine.py:164-174`) for per-launch
   temporary compilation. Without one, a run that passes the fast-path gate logs a warning, encodes in process with the
   Hugging Face `tokenizers` Rust library and, when packing is on, packs with TRL's packer, as described above.
 - Test-probe disclosure: `tests/cpu/data/test_preprocess_terminator_resolution.py:52-64`

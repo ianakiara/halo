@@ -13,6 +13,7 @@ import logging
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import warnings
@@ -25,7 +26,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from halo.env import env_int
+from halo.env import env_int, env_str
 
 from .unicode_lut import _UNICODE16_LUT_ZLIB_B64
 
@@ -394,7 +395,11 @@ def _compile_native_lib(compiler: str, tmp_path: Path, *, werror: bool = False) 
     so_path = tmp_path / "libnative_bpe.so"
     link_cmd = [compiler, "-pthread", "-shared", *obj_paths, "-o", str(so_path)]
     subprocess.run(link_cmd, check=True, capture_output=True, text=True)
-    lib = _bind_lib(ctypes.CDLL(str(so_path)))
+    try:
+        cdll = ctypes.CDLL(str(so_path))
+    except OSError as exc:
+        raise _NativeLoadError(so_path, exc) from exc
+    lib = _bind_lib(cdll)
     if not _load_unicode16_lut_into(lib):
         raise RuntimeError("hbpe_init_unicode_lut failed")
     return lib
@@ -425,6 +430,18 @@ def _get_native_lib() -> ctypes.CDLL | None:
         atexit.register(tmpdir.cleanup)
         try:
             lib = _compile_native_lib(compiler, Path(tmpdir.name))
+        except _NativeLoadError as exc:
+            relocated = _relocate_and_load_from_noexec(exc.so_path, Path(tmpdir.name))
+            if relocated is not None:
+                tmpdir.cleanup()
+                tmpdir, lib = relocated
+            else:
+                _warn_fallback(
+                    f"native_bpe: C99 compilation/load failed ({exc.cause}); falling back to stock HF/TRL. "
+                )
+                tmpdir.cleanup()
+                _LIB_INIT_DONE = True
+                return None
         except (OSError, RuntimeError, subprocess.CalledProcessError) as exc:
             stderr = getattr(exc, "stderr", "") or ""
             _warn_fallback(
@@ -1348,3 +1365,113 @@ def pack_bfd_arrow(
         raise RuntimeError(f"hbpe_pack_bfd failed with code {pres.err}")
 
     return _pack_result_to_arrow(pa, lib, pres_ptr, val_type, elem_bytes)
+
+
+class _NativeLoadError(OSError):
+    """Raised only when ``ctypes.CDLL`` fails after compiling and linking ``libnative_bpe.so``."""
+
+    def __init__(self, so_path: Path, cause: OSError) -> None:
+        super().__init__(str(cause))
+        self.so_path = so_path
+        self.cause = cause
+
+
+def _is_protected_dir(path: Path) -> bool:
+    """Return True if ``path`` sits inside Python's interpreter directories or the Halo checkout tree."""
+    try:
+        resolved = path.resolve()
+    except OSError:
+        return True
+    roots = [Path(__file__).resolve().parents[4]]
+    for raw in (sys.prefix, sys.base_prefix, sys.exec_prefix):
+        if raw:
+            roots.append(Path(raw))
+    for root in roots:
+        try:
+            rroot = root.resolve()
+            if resolved == rroot or resolved.is_relative_to(rroot):
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def _is_noexec_dir(path: Path) -> bool:
+    """Return True when ``path`` resides on a filesystem mounted ``noexec`` (e.g. Docker ``--tmpfs /tmp``)."""
+    noexec_flag = getattr(os, "ST_NOEXEC", 0)
+    if not noexec_flag or not hasattr(os, "statvfs"):
+        return False
+    try:
+        return bool(os.statvfs(path).f_flag & noexec_flag)
+    except OSError:
+        return False
+
+
+def _iter_exec_fallback_parents(rejected: set[Path]) -> list[Path]:
+    """Ordered writable, exec-capable alternate directories excluding ``rejected`` and protected roots."""
+    raw_candidates: list[str] = []
+    for val in (env_str("HALO_DATA_ROOT"), os.environ.get("HOME")):
+        if val and val.strip():
+            raw_candidates.append(val.strip())
+    with contextlib.suppress(RuntimeError, OSError):
+        raw_candidates.append(str(Path.home()))
+    with contextlib.suppress(OSError):
+        raw_candidates.append(tempfile.gettempdir())
+
+    exec_dirs: list[Path] = []
+    seen = set(rejected)
+    for raw in raw_candidates:
+        cand = Path(raw)
+        try:
+            resolved = cand.resolve()
+        except OSError:
+            continue
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        if not cand.is_dir() or not os.access(cand, os.W_OK | os.X_OK):
+            continue
+        if _is_protected_dir(cand) or _is_noexec_dir(cand):
+            continue
+        exec_dirs.append(cand)
+    return exec_dirs
+
+
+def _relocate_and_load_from_noexec(so_path: Path, failed_dir: Path) -> tuple[_OwnedTempDir, ctypes.CDLL] | None:
+    """After a ``dlopen`` failure on a ``noexec`` mount, relocate ``so_path`` at most once to an exec-capable dir."""
+    if not _is_noexec_dir(failed_dir) or not so_path.is_file():
+        return None
+
+    rejected: set[Path] = set()
+    for p in (failed_dir, failed_dir.parent):
+        with contextlib.suppress(OSError):
+            rejected.add(p.resolve())
+
+    for alt_parent in _iter_exec_fallback_parents(rejected):
+        alt_tmpdir: _OwnedTempDir | None = None
+        try:
+            alt_dir = tempfile.mkdtemp(prefix="halo_native_bpe_", dir=alt_parent)
+            alt_tmpdir = _OwnedTempDir.__new__(_OwnedTempDir)
+            alt_tmpdir.name = alt_dir
+            alt_tmpdir._owner_pid = os.getpid()
+            dst_so = Path(alt_dir) / so_path.name
+            shutil.copy2(so_path, dst_so)
+        except OSError:
+            with contextlib.suppress(OSError):
+                rejected.add(alt_parent.resolve())
+            if alt_tmpdir is not None:
+                alt_tmpdir.cleanup()
+            continue
+
+        try:
+            lib = _bind_lib(ctypes.CDLL(str(dst_so)))
+            if not _load_unicode16_lut_into(lib):
+                raise RuntimeError("hbpe_init_unicode_lut failed")
+        except (OSError, RuntimeError):
+            alt_tmpdir.cleanup()
+            return None
+
+        atexit.register(alt_tmpdir.cleanup)
+        return alt_tmpdir, lib
+
+    return None
