@@ -109,7 +109,9 @@ artifacts:
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_1024_vllm_arm_aggregates.json"
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_1024_vllm_blind_hits.json"
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_repeats/r2/rb2_1024_vllm_arm_aggregates.json"
+  - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_repeats/r2/rb2_1024_vllm_blind_hits.json"
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_repeats/r3/rb2_1024_vllm_arm_aggregates.json"
+  - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_repeats/r3/rb2_1024_vllm_blind_hits.json"
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/writeup_derived_values.json"
 agents:
   - name: "Antigravity"
