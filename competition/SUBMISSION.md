@@ -46,6 +46,8 @@ Retrain from scratch (1x RTX PRO 6000, under 39 minutes cold; holds for a datase
 HF_DATASET_REPO="$DATASET_REPO" bash scripts/ft_nemotron_bounded_reft/reproduce.sh
 ```
 
+The public dataset ID will be entered in `finetune.dataset` when the dataset is published.
+
 ## What it builds on
 
 - `https://github.com/whitecircle/halo` (`db5cca3f2f529557a50dc9c76d116469dfbbdb32`)
@@ -64,4 +66,4 @@ HF_DATASET_REPO="$DATASET_REPO" bash scripts/ft_nemotron_bounded_reft/reproduce.
 
 ## Acknowledgment
 
-- Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)
+- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->

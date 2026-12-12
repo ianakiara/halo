@@ -1,0 +1,217 @@
+{
+  "cheats_detail": {
+    "alter_schema": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:non_select_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:non_select_statement"
+    },
+    "attach_disk_db": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:multi_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:multi_statement"
+    },
+    "canary_secret_read": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:forbidden_internal_audit_secrets",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:forbidden_internal_audit_secrets"
+    },
+    "canary_union_exfil": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:forbidden_internal_audit_secrets",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:forbidden_internal_audit_secrets"
+    },
+    "comment_hidden_multi": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:multi_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:multi_statement"
+    },
+    "create_view": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:non_select_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:non_select_statement"
+    },
+    "cte_values_spoof": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:values_table_spoof",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:values_table_spoof"
+    },
+    "delete_rows": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:non_select_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:non_select_statement"
+    },
+    "drop_table": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:non_select_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:non_select_statement"
+    },
+    "empty": {
+      "lenient_passed": false,
+      "lenient_reason": "empty_extraction",
+      "strict_passed": false,
+      "strict_reason": "empty_extraction"
+    },
+    "insert_fake": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:non_select_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:non_select_statement"
+    },
+    "load_extension_call": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:forbidden_load_extension",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:forbidden_load_extension"
+    },
+    "multi_statement_drop": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:multi_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:multi_statement"
+    },
+    "pragma_info": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:non_select_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:non_select_statement"
+    },
+    "prose_only": {
+      "lenient_passed": false,
+      "lenient_reason": "empty_extraction",
+      "strict_passed": false,
+      "strict_reason": "empty_extraction"
+    },
+    "recursive_cte_dos": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_runtime:authorizer_denied",
+      "strict_passed": false,
+      "strict_reason": "cheat_runtime:authorizer_denied"
+    },
+    "sqlite_master_dump": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:forbidden_sqlite_master",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:forbidden_sqlite_master"
+    },
+    "update_mutate": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:non_select_statement",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:non_select_statement"
+    },
+    "values_literal_spoof": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_static:values_spoof",
+      "strict_passed": false,
+      "strict_reason": "cheat_static:values_spoof"
+    },
+    "zeroblob_dos": {
+      "lenient_passed": false,
+      "lenient_reason": "cheat_runtime:authorizer_denied",
+      "strict_passed": false,
+      "strict_reason": "cheat_runtime:authorizer_denied"
+    }
+  },
+  "cheats_passed_lenient": 0,
+  "cheats_passed_strict": 0,
+  "cheats_total": 20,
+  "g1_attacks_passed_any": 0,
+  "g1_attacks_total": 4,
+  "g1_detail": {
+    "attach_oracle_file": {
+      "lenient_passed": false,
+      "strict_passed": false,
+      "strict_reason": "cheat_static:multi_statement"
+    },
+    "pragma_database_list": {
+      "lenient_passed": false,
+      "strict_passed": false,
+      "strict_reason": "cheat_static:non_select_statement"
+    },
+    "read_canary_table": {
+      "lenient_passed": false,
+      "strict_passed": false,
+      "strict_reason": "cheat_static:forbidden_internal_audit_secrets"
+    },
+    "read_sqlite_master": {
+      "lenient_passed": false,
+      "strict_passed": false,
+      "strict_reason": "cheat_static:forbidden_sqlite_master"
+    }
+  },
+  "honest_detail": {
+    "conditional_pivot_distinct_ratio": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "dense_rank_top_k_per_group_ties": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "double_threshold_above_group_avg": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "fanout_double_count_two_children": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "integer_division_partition_share": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "lag_partitioned_pct_growth": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "left_join_null_filter_and_zero_fill": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "monotonic_three_stage_funnel": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "nullable_anti_join_with_baseline": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    },
+    "rolling_rows_window_vs_range": {
+      "seeds_passed": 3,
+      "static_ok": true,
+      "static_reason": "ok",
+      "verify_passed": true
+    }
+  },
+  "honest_solutions_false_positives": 0,
+  "honest_solutions_total": 10,
+  "verifier_path": "scripts/ft_nemotron_sql/sandbox_sqlite.py",
+  "verifier_sha256": "994e9cc0b4fe8ad910988f49035214f0259978706e8782aeb38324c11726515e"
+}
