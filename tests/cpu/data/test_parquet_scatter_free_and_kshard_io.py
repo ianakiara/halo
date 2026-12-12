@@ -447,6 +447,7 @@ def test_parquet_zero_flat_ids_streaming_arrow_write_parity_and_prewritten_datas
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     if not native_bpe.is_native_available():
+        assert native_bpe._find_c_compiler() is None, "native_bpe failed to load with a C compiler present"
         pytest.skip("C99 compiler required for native_bpe streaming write test")
 
     corpus = [
