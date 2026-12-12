@@ -50,13 +50,14 @@ launches per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, Colab x86_64
 16 pinned vCPUs 0-15; `receipts/host_info.txt`). Median seconds from launch to exit: base 50.3, measured head 10.1.
 
 - Headline and lock runs: Colab commit `bbac7971b3e69cd173be851288db22977d4c6d14` (`receipts/source_trees.json`);
-  lock `77a6cf8a` (`halo/` `fca8e3a3`, `9c68658d8b01`) vs `bbac7971` (3 repeats/side): ratio 0.9836x, within noise
-  ±9.14%, kit checks passed ([receipt](../results/gpt-oss-20b-data-processing-cpu16/receipts/final_tree_x3_result.json)).
-  Candidate keeps `csrc/` unchanged; candidate Colab timing not yet measured.
+  timed checkout `9c68658d8b01` (`halo/` `fca8e3a3`, matching lock `77a6cf8a`; timed `tests/` `54a71f51`, lock
+  `tests/` `05fd4338`) vs `bbac7971` (3 repeats/side): ratio 0.9836x, within noise ±9.14%, kit checks passed
+  ([receipt](../results/gpt-oss-20b-data-processing-cpu16/receipts/final_tree_x3_result.json)). Candidate keeps `csrc/`
+  unchanged; candidate Colab timing not yet measured.
 - Against parent lock `4fb965b7d4454da623d8d7a732a922752732f2f4`, measured head `bbac7971`, same host: 79778.8 ->
   121882.3 rows/s = 1.5277x (+52.77%), noise ±4.63%, 10/10 batch digests matched.
 - `run.minutes` 2: one cold `run.command` launch on CPUs 0-15, including download and data build, took 93.94 s on
-  lock checkout `9c68658d8b01` (`halo/` `fca8e3a3`; `receipts/cold_pinned_summary.json`).
+  timed checkout `9c68658d8b01` (`halo/` `fca8e3a3`; `receipts/cold_pinned_summary.json`).
 - Randomness: no seed or shuffle in the row's config (`result.json` records `seed: null`); launch order and noise
   scoring follow fixed rules (`compare.py:103-113`, `judging.py:67-69`); random cache ids and temporary paths made
   during preparation vary but are outside the batch digests, which matched on every measured repeat

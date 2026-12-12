@@ -121,12 +121,14 @@ Both receipts were recorded on measured commit `bbac7971b3e69cd173be851288db2297
 branch's history (code trees per `receipts/source_trees.json`: `halo/` `f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57`,
 `halo/data/pipeline/native_bpe` `66c12d394f3de578bce178c380b6f8c7d25f9a82`, `native_bpe/csrc`
 `f579cfb86832198c3675fe24c964a6acc3764ae6`, `tests/` `2535c227680e11d2cd45c34299f6ea9bf08a3ac6`). Relative to that
-measured tree, lock `77a6cf8a` (checkout `9c68658d8b019ee746df84ff2dd0c548a6fc8204`) added Python-only hardening
-(warn-once logging on more Parquet metadata and page-status declines, idle-fork Rayon env preservation and child
-single-thread clamp, staged split-dir swap with a best-effort restore and `BaseException` cleanup, lowercase mutable
-module state names, plus unit tests), giving lock trees `halo/` `fca8e3a3d1acae8aba885e690c586542bf262f66`, `native_bpe`
-`7ecd5293a5856aa54053939ac5d17dd23c26a11c`, `native_bpe/csrc` `f579cfb86832198c3675fe24c964a6acc3764ae6` (the same git
-tree as measured, so byte-identical C sources), and `tests/` `54a71f5100f94c339319a5652ec01d5b56f32cb6`. This candidate
+measured tree, timed checkout `9c68658d8b019ee746df84ff2dd0c548a6fc8204` and lock `77a6cf8a` added Python-only
+hardening (warn-once logging on more Parquet metadata and page-status declines, idle-fork Rayon env preservation and
+child single-thread clamp, staged split-dir swap with a best-effort restore and `BaseException` cleanup, lowercase
+mutable module state names, plus unit tests), sharing `halo/` `fca8e3a3d1acae8aba885e690c586542bf262f66`, `native_bpe`
+`7ecd5293a5856aa54053939ac5d17dd23c26a11c`, and `native_bpe/csrc` `f579cfb86832198c3675fe24c964a6acc3764ae6` (the same
+git tree as measured, so byte-identical C sources), with timed checkout `tests/`
+`54a71f5100f94c339319a5652ec01d5b56f32cb6` and lock `77a6cf8a` `tests/` `05fd43386d555bf07511ae30115452cd4d4d29da`. This
+candidate
 adds Python-only load-triggered `noexec` relocation in `native_bpe/engine.py` (keeping `native_bpe/csrc`
 `f579cfb86832198c3675fe24c964a6acc3764ae6` byte-identical; candidate Colab timing not yet measured; all timings below
 belong to their recorded checkouts `bbac7971` and `9c68658d8b01`). Prose rounds against the entry (this branch's rates
@@ -161,8 +163,8 @@ structured `result:` YAML block in `competition/submission.yaml` is the print of
   `transformers 5.24.1`, `pyarrow 24.0.0` (`result.json` `versions`; kernel in `receipts/lscpu_full.txt`, compiler in
   `receipts/host_info.txt`), CPU-only, scratch and output under `/tmp` (`logs/vs_db5cca3f/compare.log`). Each
   comparison was paired within runtime `33d4e98388da` without mixing numbers across hosts.
-- Lock `77a6cf8a`'s `halo/` tree (`fca8e3a3d1acae8aba885e690c586542bf262f66`, checkout `9c68658d8b019ee746df84ff2dd0c548a6fc8204`,
-  `receipts/final_tree_x3_result.json`) against measured `bbac7971b3e69cd173be851288db22977d4c6d14`, 3 interleaved
+- Timed checkout `9c68658d8b019ee746df84ff2dd0c548a6fc8204` (`halo/` `fca8e3a3d1acae8aba885e690c586542bf262f66`, shared
+  with lock `77a6cf8a`; `receipts/final_tree_x3_result.json`) against measured `bbac7971b3e69cd173be851288db22977d4c6d14`, 3 interleaved
   repeats per side, same host: median-rate ratio `0.9836x`, within the ±9.14% noise, all kit checks passed.
 
 ## Limits
