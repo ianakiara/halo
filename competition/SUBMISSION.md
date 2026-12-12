@@ -9,10 +9,11 @@
 - Best-use tracks: none (no partner API used; `partner_tracks: []`)
 - Team lead: <!-- @github-handle -->
 - Branch of the public fork that holds the final code: `submit/opt-hf`
-- Shared-code disclosure: the engine code on this branch (its `halo/` git tree,
-  `results/qwen3-4b-data-processing-cpu16/receipts/source_trees.json`) is identical to `submit/opt-nemotron`,
-  `submit/opt-gemma`, `submit/opt-gpt-oss`, `submit/opt-inkling` and `submit/opt-mistral`. This entry reports the
-  `qwen3-4b-data-processing-cpu16` reference row.
+- Shared-code disclosure: lock `3cfa2fc4` (`halo/` `fca8e3a3`,
+  `results/qwen3-4b-data-processing-cpu16/receipts/source_trees.json`) matched `submit/opt-nemotron`,
+  `submit/opt-gemma`, `submit/opt-gpt-oss`, `submit/opt-inkling` and `submit/opt-mistral`; this candidate adds verified
+  direct-vocab C99 (`hbpe_direct_verify.c`, 14 TUs) and Python `noexec` relocation, so its `halo/` and `csrc/` trees
+  differ. This entry reports `qwen3-4b-data-processing-cpu16`.
 
 ## What changed and why
 
@@ -37,7 +38,7 @@ compiler, a gated run warns (`native_bpe/engine.py:421-428`), encodes with the R
 (`fast_text_prep.py:71-87`) and, when packing, uses TRL's packer (`fast_text_prep.py:930-953`,
 `native_bpe/engine.py:1316-1317`). If `dlopen` fails on a `noexec` temporary mount, the loader relocates the built
 `.so` at most once to an exec-capable directory outside interpreter/checkout trees (`native_bpe/engine.py:434-445`,
-`1441-1475`) before warning and falling back. Which declines warn and which are silent:
+`1443-1480`) and warns and falls back only if relocation fails. Which declines warn and which are silent:
 [details](SUBMISSION_DETAILS.md#general-workload-guarantee); CPU tests check parity, fork safety and these fallbacks.
 
 ## Result
@@ -48,14 +49,15 @@ every repeat). Conditions: row `qwen3-4b-data-processing-cpu16`, one discarded w
 launches per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, Colab x86_64 host `33d4e98388da` (AMD EPYC 7B13,
 16 pinned vCPUs 0-15; `receipts/host_info.txt`). Median seconds from launch to exit: base 61.15, measured head 10.4.
 
-- Headline and lock runs: Colab commit `d455e0e6fa3660bdd09ae3d15189869cccfb6191`, outside this branch's history; this
-  branch has the same C source tree plus Python hardening (`receipts/source_trees.json`). Checkout `5ba61108e90b` with
-  this branch's `halo/` tree vs that commit, 3 repeats per side: median-rate ratio 1.0227x, within noise ±8.28%, kit
-  checks passed ([receipt](../results/qwen3-4b-data-processing-cpu16/receipts/final_tree_x3_result.json)).
-- Against the parent lock `45adc052b0ca7a0f66f2f27971f8b2222e3990f5`, measured head, same host: 52659.9 -> 63152.0
-  rows/s = 1.1992x (+19.92%), noise ±7.06%, 10/10 batch digests matched.
-- `run.minutes` 2: one cold `run.command` launch on CPUs 0-15, including download and data build, took 91.7 s on this
-  branch's halo tree (head `5ba61108e90b`; `receipts/cold_pinned_summary.json`).
+- Headline and lock runs: the 33.1502x receipt belongs to Colab commit `d455e0e6fa3660bdd09ae3d15189869cccfb6191`
+  (`receipts/source_trees.json`); lock `3cfa2fc4` (`halo/` `fca8e3a3`, `5ba61108e90b`) vs `d455e0e6` (3 repeats/side):
+  ratio 1.0227x, within noise ±8.28%, kit checks passed
+  ([receipt](../results/qwen3-4b-data-processing-cpu16/receipts/final_tree_x3_result.json)). Candidate timing not yet
+  measured.
+- Against parent lock `45adc052b0ca7a0f66f2f27971f8b2222e3990f5`, measured head `d455e0e6`, same host: 52659.9 ->
+  63152.0 rows/s = 1.1992x (+19.92%), noise ±7.06%, 10/10 batch digests matched.
+- `run.minutes` 2: one cold `run.command` launch on CPUs 0-15, including download and data build, took 91.7 s on lock
+  checkout `5ba61108e90b` (`halo/` `fca8e3a3`; `receipts/cold_pinned_summary.json`).
 - Randomness: no seed or shuffle in the row's config (`result.json` records `seed: null`); launch order and noise
   scoring follow fixed rules (`compare.py:103-113`, `judging.py:67-69`); random cache ids and temporary paths made
   during preparation vary but are outside the batch digests, which matched on every measured repeat
