@@ -9,8 +9,8 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: `google/gemma-4-E2B` (rev `433813a669639fd7eaa83155828e9000ed357d53`, Apache 2.0)
 - Category (optimization tracks): not applicable
 - Reference row (optimization tracks): not applicable
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
+- Best-use tracks: none
+- Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `ft/gemma-fall-stream` (from `whitecircle/halo` base
   `f46dfdbb0bd1217101ed308fd449485d0602d01e`)
 
