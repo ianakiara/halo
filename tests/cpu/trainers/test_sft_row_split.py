@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from contextlib import contextmanager, nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -10,8 +11,16 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from halo.entrypoints.muse_glimmer_sft import _muse_row_split_skip_reason, _warn_once_row_split_skip
+from halo.entrypoints import muse_glimmer_sft
+from halo.entrypoints.muse_glimmer_sft import (
+    MuseGlimmerSFTTrainer,
+    _muse_row_split_skip_reason,
+    _warn_once_row_split_skip,
+)
 from halo.env import env_pinned, sft_row_split
+from halo.models.families import muse_glimmer
+from halo.models.families.muse_glimmer import MuseGlimmerLoss
+from halo.trainers.sft import DistributedSFTTrainer
 
 
 def test_sft_row_split_env_flag() -> None:
@@ -76,7 +85,7 @@ def test_sft_row_split_skip_reason_reports_uneligible_batches() -> None:
         label_smoother=None,
         compute_loss_func=None,
         is_in_train=True,
-        accelerator=SimpleNamespace(num_processes=1, scaler=None),
+        accelerator=SimpleNamespace(num_processes=1, scaler=None, gradient_accumulation_steps=1),
         is_deepspeed_enabled=False,
         aux_loss_enabled=False,
         current_gradient_accumulation_steps=1,
@@ -122,6 +131,103 @@ def test_sft_row_split_warns_once_when_row_has_no_valid_labels(caplog) -> None:
     matches = [r.message for r in caplog.records if "Skipping Muse Glimmer single-row split" in r.message]
     assert len(matches) == 1
     assert "zero valid labels" in matches[0]
+
+
+def _split_unit_loss(monkeypatch, position_ids, row_valid, chunk_bsz):
+    """``_split_rows_loss`` on a batch whose every label token costs 1, through the real sideband memos and restart
+    check: the fused head (stood in) takes a slice unless that check refuses it, and the stock loss then averages the
+    slice's own labels. Returns the loss, its gradient and, per slice, whether the fused head took it."""
+    bsz, seq = len(row_valid), position_ids.shape[-1]
+    labels = torch.full((bsz, seq), -100)
+    for row, valid in enumerate(row_valid):
+        labels[row, 1 : 1 + valid] = 1
+    inputs = {"input_ids": torch.zeros((bsz, seq), dtype=torch.long), "labels": labels, "position_ids": position_ids}
+    muse_glimmer_sft._stamp_gpu_sideband(inputs, muse_glimmer_sft._collect_cpu_sideband(inputs))
+    weight = torch.ones((), requires_grad=True)
+    fused, normalizer = [], {}
+
+    @contextmanager
+    def loss_gate(model, chunk, num_items_in_batch, *, fixed_num_items_in_batch=None, **kwargs):
+        takes = muse_glimmer._no_position_restarts(chunk["position_ids"], chunk["input_ids"].size(0))
+        fused.append(takes)
+        normalizer["total"] = fixed_num_items_in_batch if takes else None
+        yield
+
+    def unit_loss(self, model, chunk, return_outputs=False, num_items_in_batch=None):
+        tokens = (chunk["labels"][:, 1:] != -100).sum()
+        if normalizer["total"] is None:
+            loss = weight * tokens / tokens
+            return loss, {"loss": loss}
+        loss = weight * tokens / normalizer["total"]
+        return loss, MuseGlimmerLoss(loss, tokens, torch.zeros(()))
+
+    monkeypatch.setattr(muse_glimmer_sft, "muse_glimmer_loss_forward", loss_gate)
+    monkeypatch.setattr(muse_glimmer_sft, "_record_fused_loss_metrics", lambda *args: None)
+    monkeypatch.setattr(DistributedSFTTrainer, "compute_loss", unit_loss)
+    trainer = object.__new__(MuseGlimmerSFTTrainer)
+    trainer.state = SimpleNamespace(global_step=0)
+    trainer.model_accepts_loss_kwargs = True
+    trainer.accelerator = SimpleNamespace(backward=lambda loss: loss.backward())
+    recompute = SimpleNamespace(for_batch=lambda chunk, step: nullcontext())
+    loss = trainer._split_rows_loss(
+        None, inputs, recompute, sum(row_valid), tuple(row_valid), False, chunk_bsz=chunk_bsz
+    )
+    loss.backward()
+    return loss.item(), weight.grad.item(), fused
+
+
+def test_a_slice_the_fused_head_declines_keeps_the_whole_batch_normalizer(monkeypatch) -> None:
+    # Row 1 restarts its positions, so its one-row slice runs the stock loss; unit token losses average to 1.
+    position_ids = torch.tensor([[0, 1, 2, 3, 4, 5], [0, 1, 2, 0, 1, 2]])
+    loss, grad, fused = _split_unit_loss(monkeypatch, position_ids, (3, 2), chunk_bsz=1)
+    assert fused == [True, False]
+    assert loss == pytest.approx(1.0) and grad == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("positions, singleton_fused", [([5, 6, 7, 8], True), ([0, 1, 0, 1], False)])
+def test_one_position_row_broadcast_over_the_batch_flags_every_row(monkeypatch, positions, singleton_fused) -> None:
+    position_ids = torch.tensor([positions])
+    meta = muse_glimmer_sft._collect_cpu_sideband(
+        {"input_ids": torch.zeros((3, 4), dtype=torch.long), "position_ids": position_ids}
+    )
+    assert meta["row_no_restart"] == (singleton_fused,) * 3
+    # A two-row slice, then the third row alone.
+    loss, grad, fused = _split_unit_loss(monkeypatch, position_ids, (1, 2, 3), chunk_bsz=2)
+    assert fused == [True, singleton_fused]
+    assert loss == pytest.approx(1.0) and grad == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("accelerator_steps, unit_grad_out", [(1, True), (2, False)])
+def test_accelerator_gradient_accumulation_keeps_the_fused_loss_off_the_unit_gradient(
+    monkeypatch, accelerator_steps, unit_grad_out
+) -> None:
+    # The Accelerator divides the loss by its own accumulation steps in backward, so the gradient is not 1.
+    seen = {}
+
+    @contextmanager
+    def loss_gate(model, inputs, num_items_in_batch, *, unit_grad_out, **kwargs):
+        seen["unit_grad_out"] = unit_grad_out
+        yield
+
+    monkeypatch.setattr(muse_glimmer_sft, "muse_glimmer_loss_forward", loss_gate)
+    monkeypatch.setattr(
+        DistributedSFTTrainer, "compute_loss", lambda self, model, inputs, **kwargs: (torch.zeros(()), {})
+    )
+    trainer = object.__new__(MuseGlimmerSFTTrainer)
+    trainer.__dict__.update(
+        _use_muse_glimmer_loss=True,
+        label_smoother=None,
+        compute_loss_func=None,
+        is_in_train=True,
+        accelerator=SimpleNamespace(num_processes=1, scaler=None, gradient_accumulation_steps=accelerator_steps),
+        is_deepspeed_enabled=False,
+        current_gradient_accumulation_steps=1,
+        model_accepts_loss_kwargs=True,
+        state=SimpleNamespace(global_step=0),
+    )
+    ids = torch.zeros((1, 4), dtype=torch.long)
+    trainer.compute_loss(SimpleNamespace(training=True), {"input_ids": ids, "labels": ids.clone()})
+    assert seen["unit_grad_out"] is unit_grad_out
 
 
 if __name__ == "__main__":

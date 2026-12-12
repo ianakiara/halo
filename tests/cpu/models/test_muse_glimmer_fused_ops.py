@@ -324,6 +324,52 @@ def test_the_long_reserve_keeps_every_scored_plan_and_lowers_only_the_long_cap(l
     assert after == (before if tokens < 16 * 1024 else None)
 
 
+@pytest.mark.parametrize(
+    "capability, segments, replays",
+    [((12, 0), (4096,), True), ((12, 0), (1001, 3095), False), ((10, 0), (1001, 3095), True)],
+    ids=["sm120-one-segment", "sm120-two-segments", "sm100-two-segments"],
+)
+def test_the_planner_offers_the_fa4_replay_only_where_the_varlen_kernel_runs(
+    lora_decoder, monkeypatch, capability, segments, replays
+):
+    layer = lora_decoder
+    qkv = muse_glimmer._pack_lora_projections(layer.self_attn, ("q_proj", "k_proj", "v_proj"))
+    gate_up = muse_glimmer._pack_lora_projections(layer.mlp, ("gate_proj", "up_proj"))
+    tiers = muse_glimmer._projection_tiers(layer, qkv, gate_up)
+    margin, peak = muse_glimmer._PROJECTION_MEMORY_MARGIN, 60 * 1024**3
+    marks = {"peak": peak}
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda device=None: capability)
+    monkeypatch.setattr(torch.cuda, "max_memory_allocated", lambda _device: marks["peak"])
+    monkeypatch.setattr(torch.cuda, "max_memory_reserved", lambda _device: marks["peak"])
+    monkeypatch.setattr(torch.cuda, "memory_allocated", lambda _device: peak - margin)
+    monkeypatch.setattr(torch.cuda, "memory_reserved", lambda _device: peak)
+    monkeypatch.setattr(torch.cuda, "mem_get_info", lambda _device: (80 * 1024**3, 80 * 1024**3))
+    planner = muse_glimmer._MuseGlimmerSelectiveRecompute((layer,), (tiers,), torch.device("cuda:0"))
+    controller_type, offered = type(planner._controller), []
+    plan = controller_type.layer_policies_for_budget
+
+    def recording_plan(self, *args, **kwargs):
+        offered.append(kwargs["allow_saved_ops"])
+        return plan(self, *args, **kwargs)
+
+    monkeypatch.setattr(controller_type, "layer_policies_for_budget", recording_plan)
+    cu = torch.tensor((0, *segments)).cumsum(0).to(torch.int32)
+    longest = max(segments)
+    inputs = {
+        "input_ids": torch.zeros((1, sum(segments)), dtype=torch.long),
+        "use_cache": False,
+        **{"cu_seq_lens_q": cu, "cu_seq_lens_k": cu, "max_length_q": longest, "max_length_k": longest},
+    }
+    for step in (0, 1):
+        with planner.for_batch(inputs, step):
+            pass
+        planner.on_step_end(None, None, None)
+    marks["peak"] = peak - margin
+    with planner.for_batch(inputs, 2):
+        pass
+    assert offered == [replays]
+
+
 @pytest.mark.parametrize("layer_idx, bytes_per_token", [(0, 280444), (3, 279855)])
 def test_full_layer_cost_accounts_for_release_shapes_and_packed_lora_weights(
     install_patches, layer_idx, bytes_per_token
@@ -503,6 +549,98 @@ def test_direct_fa4_metadata_defers_masks_and_nonzero_position_restarts():
     assert route(shape, None, {"position_ids": torch.tensor([[1, 2, 3, 1, 2, 3]])}) is None
     assert route(shape, None, {"position_ids": torch.arange(1, 7).unsqueeze(0)}) == (None, None, 6, 6)
     assert route(shape, None, metadata) == (cu, cu, 3, 3)
+
+
+def _fake_fa4(calls):
+    """FA4 on CPU for the direct path: fp32 softmax attention per segment (GQA, bottom-right causal, left window),
+    each call recorded as ``(kind, shape or bounds)``."""
+
+    def attend(q, k, v, softmax_scale, causal, window_size):
+        group = q.size(1) // k.size(1)
+        k, v = (t.float().repeat_interleave(group, 1) for t in (k, v))
+        scores = torch.einsum("qhd,khd->hqk", q.float(), k) * softmax_scale
+        rows = torch.arange(q.size(0)).unsqueeze(1) + (k.size(0) - q.size(0))
+        cols = torch.arange(k.size(0)).unsqueeze(0)
+        allowed = (cols <= rows) if causal else torch.ones_like(scores[0], dtype=torch.bool)
+        if window_size is not None:
+            allowed = allowed & (cols >= rows - window_size[0])
+        weights = scores.masked_fill(~allowed, float("-inf")).softmax(-1)
+        return torch.einsum("hqk,khd->qhd", weights, v).to(q.dtype)
+
+    def flash_attn_func(q, k, v, softmax_scale, causal, deterministic=False, window_size=None):
+        calls.append(("dense", tuple(q.shape)))
+        return torch.stack(
+            [attend(*row, softmax_scale, causal, window_size) for row in zip(q, k, v, strict=True)]
+        ), None
+
+    def flash_attn_varlen_func(
+        q, k, v, cu_seqlens_q, cu_seqlens_k, max_seqlen_q, max_seqlen_k, softmax_scale, causal, **kwargs
+    ):
+        calls.append(("varlen", tuple(cu_seqlens_q.tolist())))
+        bq, bk = cu_seqlens_q.tolist(), cu_seqlens_k.tolist()
+        window = kwargs.get("window_size")
+        segments = zip(bq[:-1], bq[1:], bk[:-1], bk[1:], strict=True)
+        return torch.cat(
+            [attend(q[a:b], k[c:d], v[c:d], softmax_scale, causal, window) for a, b, c, d in segments]
+        ), None
+
+    return SimpleNamespace(flash_attn_func=flash_attn_func, flash_attn_varlen_func=flash_attn_varlen_func)
+
+
+def _direct_fa4(monkeypatch, capability, layer_idx, shape, segments=None):
+    """The direct FA4 path of a tiny attention layer on CPU, the device reporting ``capability``: a one-row varlen
+    batch of ``segments`` or, with none, a dense ``shape`` batch. Returns the output, the q/k/v projection gradients
+    and the FA4 calls."""
+    calls = []
+    monkeypatch.setattr(muse_glimmer, "_load_fa4", lambda: _fake_fa4(calls))
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda device=None: capability)
+    config = MuseGlimmerTextConfig(**TINY_MUSE_GLIMMER_TEXT_CONFIG)
+    config._attn_implementation = "flash_attention_4"
+    attention = hf.MuseGlimmerTextAttention(config, layer_idx=layer_idx)
+    generator = torch.Generator().manual_seed(7)
+    widths = (config.num_attention_heads, config.num_key_value_heads, config.num_key_value_heads)
+    projections = [
+        torch.randn(*shape, n * config.head_dim, generator=generator).bfloat16().requires_grad_() for n in widths
+    ]
+    kwargs = {}
+    if segments is not None:
+        cu = torch.tensor((0, *segments)).cumsum(0).to(torch.int32)
+        kwargs = {
+            "cu_seq_lens_q": cu,
+            "cu_seq_lens_k": cu,
+            "max_length_q": max(segments),
+            "max_length_k": max(segments),
+        }
+    hidden = SimpleNamespace(shape=torch.Size((*shape, config.hidden_size)), is_cuda=True)
+    output, _ = muse_glimmer._run_fa4_direct(attention, *projections, hidden, None, None, kwargs)
+    output.backward(torch.randn(output.shape, generator=generator).bfloat16())
+    return output, tuple(p.grad for p in projections), calls
+
+
+@pytest.mark.parametrize("layer_idx", [0, 3], ids=["sliding", "full"])
+@pytest.mark.parametrize(
+    "segments",
+    [(64,), (30, 34), (1, 63), (16, 16, 32), (13, 0, 51), (9, 23, 5, 27)],
+    ids=lambda segments: "+".join(map(str, segments)),
+)
+def test_sm120_runs_each_segment_of_a_varlen_batch_as_its_own_dense_fa4_call(monkeypatch, layer_idx, segments):
+    shape = (1, sum(segments))
+    output, grads, calls = _direct_fa4(monkeypatch, (12, 0), layer_idx, shape, segments)
+    stock_output, stock_grads, stock_calls = _direct_fa4(monkeypatch, (10, 0), layer_idx, shape, segments)
+    bounds = tuple(torch.tensor((0, *segments)).cumsum(0).tolist())
+    assert stock_calls == [("varlen", bounds)]
+    heads, dim = TINY_MUSE_GLIMMER_TEXT_CONFIG["num_attention_heads"], TINY_MUSE_GLIMMER_TEXT_CONFIG["head_dim"]
+    expected = stock_calls if len(segments) == 1 else [("dense", (1, n, heads, dim)) for n in segments if n]
+    assert calls == expected
+    torch.testing.assert_close(output, stock_output, atol=0, rtol=0)
+    for grad, stock_grad in zip(grads, stock_grads, strict=True):
+        torch.testing.assert_close(grad, stock_grad, atol=0, rtol=0)
+
+
+def test_sm120_keeps_a_dense_batch_on_one_fa4_call(monkeypatch):
+    _, _, calls = _direct_fa4(monkeypatch, (12, 0), 0, (2, 32))
+    config = TINY_MUSE_GLIMMER_TEXT_CONFIG
+    assert calls == [("dense", (2, 32, config["num_attention_heads"], config["head_dim"]))]
 
 
 def test_rope_cache_requires_zero_based_positions_and_no_kv_cache(install_patches, monkeypatch):
@@ -857,6 +995,8 @@ def test_muse_glimmer_row_split_guards_and_position_restarts():
 
     # Accelerator gradient_accumulation_steps > 1 must skip row split to avoid 1/ga scaling into unit_grad_out CE.
     trainer = SimpleNamespace(
+        label_smoother=None,
+        compute_loss_func=None,
         is_in_train=True,
         accelerator=SimpleNamespace(num_processes=1, scaler=None, gradient_accumulation_steps=2),
         is_deepspeed_enabled=False,

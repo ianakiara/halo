@@ -117,8 +117,11 @@ def _collect_cpu_sideband(inputs: dict) -> dict | None:
             if is_arange or cpu_pos.size(-1) <= 1
             else tuple(bool(x) for x in (~(cpu_pos[:, 1:] <= cpu_pos[:, :-1]).any(dim=1)).tolist())
         )
-        meta["row_no_restart"] = row_no_restart
+        if len(row_no_restart) == 1:
+            row_no_restart *= bsz  # one position row broadcast over the batch
         meta["no_restart"] = True if bsz != 1 else row_no_restart[0]
+        if len(row_no_restart) == bsz:
+            meta["row_no_restart"] = row_no_restart
     cpu_labels = inputs.get("labels")
     if (
         torch.is_tensor(cpu_labels)
@@ -270,6 +273,7 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
                 self.is_in_train
                 and self.accelerator.num_processes == 1
                 and self.accelerator.scaler is None
+                and self.accelerator.gradient_accumulation_steps == 1
                 and not self.is_deepspeed_enabled
                 and (
                     self.current_gradient_accumulation_steps == 1
@@ -318,7 +322,7 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
                     )
                     if total_valid > 0 and all(v > 0 for v in row_valid):
                         return self._split_rows_loss(
-                            model, prepared, recompute, total_valid, unit_grad_out, chunk_bsz=chunk_bsz
+                            model, prepared, recompute, total_valid, row_valid, unit_grad_out, chunk_bsz=chunk_bsz
                         )
                     skip_reason = "a row has zero valid labels"
                     _warn_once_row_split_skip(self, skip_reason)
@@ -337,7 +341,15 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
         return (loss, outputs) if return_outputs else loss
 
     def _split_rows_loss(
-        self, model, prepared, recompute, total_valid: int, unit_grad_out: bool, *, chunk_bsz: int = 1
+        self,
+        model,
+        prepared,
+        recompute,
+        total_valid: int,
+        row_valid: tuple[int, ...],
+        unit_grad_out: bool,
+        *,
+        chunk_bsz: int = 1,
     ):
         """Run a multi-row micro-batch in ``chunk_bsz``-row slices, each slice's loss divided by the whole batch's
         valid tokens: every slice but the last is back-propagated here so its graph is freed, and the last slice's
@@ -391,6 +403,9 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
                 chunk_loss, chunk_outputs = super().compute_loss(
                     model, chunk, return_outputs=True, num_items_in_batch=None
                 )
+            if not isinstance(chunk_outputs, MuseGlimmerLoss):
+                # The fused head declined the slice (a row restarts its positions): stock CE averaged its own labels.
+                chunk_loss = chunk_loss * (sum(row_valid[start:end]) / total_valid)
             _record_fused_loss_metrics(self, chunk_outputs, chunk["labels"])
             if idx < len(ranges) - 1:
                 self.accelerator.backward(chunk_loss)

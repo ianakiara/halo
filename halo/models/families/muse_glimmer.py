@@ -431,6 +431,25 @@ def _fa4_sequence_metadata(hidden_shape, attention_mask, kwargs):
     return None
 
 
+def _splits_fa4_varlen_segments(cu_seqlens, device) -> bool:
+    """Whether a varlen batch runs each segment as its own dense FA4 call: on SM120, FA4's varlen backward over several
+    segments returns dk and dv tens of times off an fp32 reference when a boundary is not a multiple of 128 tokens,
+    while one segment and dense batches match it."""
+    return cu_seqlens is not None and cu_seqlens.numel() > 2 and torch.cuda.get_device_capability(device) == (12, 0)
+
+
+def _run_fa4_per_segment(fa4, q, k, v, cu_q, cu_k, flash_kwargs):
+    """Each segment of a ``[tokens, heads, head_dim]`` varlen batch through ``flash_attn_func`` as a one-row batch
+    with the batch's scale, causal flag, determinism and window; the outputs concatenated in token order."""
+    bounds_q, bounds_k = cu_q.tolist(), cu_k.tolist()
+    outputs = []
+    for q0, q1, k0, k1 in zip(bounds_q[:-1], bounds_q[1:], bounds_k[:-1], bounds_k[1:], strict=True):
+        if q1 > q0:
+            output = fa4.flash_attn_func(q[None, q0:q1], k[None, k0:k1], v[None, k0:k1], **flash_kwargs)
+            outputs.append((output[0] if isinstance(output, tuple) else output)[0])
+    return torch.cat(outputs)
+
+
 def _supports_fa4_direct(attn) -> bool:
     norm = attn.qk_norm
     return (
@@ -498,6 +517,8 @@ def _run_fa4_direct(self, q_proj, k_proj, v_proj, hidden_states, position_embedd
         flash_kwargs["window_size"] = (window_left, window_left)
     if is_varlen:
         q, k, v = (t.view(-1, t.size(-2), self.head_dim) for t in (q, k, v))
+        if _splits_fa4_varlen_segments(cu_q, q.device):
+            return _run_fa4_per_segment(fa4, q, k, v, cu_q, cu_k, flash_kwargs).view(*bs, -1), None
         flash_fn = fa4.flash_attn_varlen_func
         flash_kwargs.update(cu_seqlens_q=cu_q, cu_seqlens_k=cu_k, max_seqlen_q=mq, max_seqlen_k=mk)
     else:
@@ -1046,7 +1067,9 @@ class _MuseGlimmerSelectiveRecompute(TrainerCallback):
                 (can_replay or can_bypass)
                 and cache_free
                 and _is_all_ones_mask(inputs.get("attention_mask"), ids.shape)
-                and _fa4_sequence_metadata(ids.shape, None, inputs) is not None
+                and (metadata := _fa4_sequence_metadata(ids.shape, None, inputs)) is not None
+                # A batch split into dense FA4 calls neither replays the varlen forward nor keeps its memory profile.
+                and not _splits_fa4_varlen_segments(metadata[0], ids.device)
             )
             t_batch, sac_off_spec, bypass_off_spec, off_staging = self._plan_tensor_offload(
                 tokens, budget, can_bypass and direct_fa4

@@ -1,0 +1,30 @@
+DOMAIN fa4_varlen fails on 13/22 (variant, layout): v0:1seg_aligned_1024, v0:1seg_odd_1000, v0:1seg_odd_1031, v0:2seg_len1_first, v0:2seg_odd, v0:3seg_ragged_1024, v0:8seg_odd, v1:1seg_odd_1031, v1:2seg_aligned_2048, v1:2seg_len1_first, v1:2seg_odd, v1:3seg_ragged_1024, v1:8seg_odd
+ROUTE dense_per_segment: fails on v0:1seg_aligned_1024, v0:1seg_odd_1000, v0:1seg_odd_1031, v0:2seg_len1_first, v1:1seg_odd_1031, v1:2seg_aligned_2048, v1:2seg_len1_first
+ROUTE sdpa_per_segment: fails on v0:1seg_aligned_1024, v0:1seg_odd_1000, v0:1seg_odd_1031, v0:2seg_len1_first, v1:1seg_odd_1031, v1:2seg_aligned_2048, v1:2seg_len1_first
+SEEDS v1 2048x1 varlen: kernel over bound 0/5 (worst 0.937); path level over 0/5
+SEEDS v1 4096x1 varlen: kernel over bound 0/5 (worst 0.722); path level over 0/5
+SEEDS v1 2048x5 dense: kernel over bound 0/5 (worst 0.820); path level over 0/5
+SEEDS v1 2048x5 dense_row: kernel over bound 0/5 (worst 0.937); path level over 0/5
+SEEDS v0 4096x2 dense_row: kernel over bound 0/5 (worst 0.722); path level over 0/5
+v0 1seg_aligned_1024 segs=[1024] path=flash_attn_varlen_func fa4_varlen:FAIL[dq](1.09) dense_per_segment:FAIL[dq](1.09) sdpa_per_segment:FAIL[dq](1.09)
+v0 1seg_odd_1000 segs=[1000] path=flash_attn_varlen_func fa4_varlen:FAIL[dq](1.15) dense_per_segment:FAIL[dq](1.15) sdpa_per_segment:FAIL[dq](1.15)
+v0 1seg_odd_1031 segs=[1031] path=flash_attn_varlen_func fa4_varlen:FAIL[dq](1.23) dense_per_segment:FAIL[dq](1.23) sdpa_per_segment:FAIL[dq](1.23)
+v0 1seg_odd_4097 segs=[4097] path=flash_attn_varlen_func fa4_varlen:ok[](0.79) dense_per_segment:ok[](0.79) sdpa_per_segment:ok[](0.81)
+v0 2seg_aligned_512 segs=[512, 512] path=flash_attn_varlen_func fa4_varlen:ok[](0.69) dense_per_segment:ok[](0.69) sdpa_per_segment:ok[](0.69)
+v0 2seg_aligned_2048 segs=[2048, 2048] path=flash_attn_varlen_func fa4_varlen:ok[](0.71) dense_per_segment:ok[](0.71) sdpa_per_segment:ok[](0.71)
+v0 2seg_odd segs=[549, 475] path=flash_attn_varlen_func fa4_varlen:FAIL[dk,dv](68.89) dense_per_segment:ok[](0.78) sdpa_per_segment:ok[](0.77)
+v0 3seg_ragged_1024 segs=[549, 245, 230] path=flash_attn_varlen_func fa4_varlen:FAIL[dk,dv](73.92) dense_per_segment:ok[](0.67) sdpa_per_segment:ok[](0.94)
+v0 8seg_aligned segs=[128, 128, 128, 128, 128, 128, 128, 128] path=flash_attn_varlen_func fa4_varlen:ok[](0.70) dense_per_segment:ok[](0.70) sdpa_per_segment:ok[](0.70)
+v0 8seg_odd segs=[97, 131, 160, 65, 200, 111, 150, 110] path=flash_attn_varlen_func fa4_varlen:FAIL[dk,dv](70.78) dense_per_segment:ok[](0.78) sdpa_per_segment:ok[](0.78)
+v0 2seg_len1_first segs=[1, 1023] path=flash_attn_varlen_func fa4_varlen:FAIL[dq,dk,dv](73.12) dense_per_segment:FAIL[dq](1.25) sdpa_per_segment:FAIL[dq](1.25)
+v1 1seg_aligned_1024 segs=[1024] path=flash_attn_varlen_func fa4_varlen:ok[](0.93) dense_per_segment:ok[](0.93) sdpa_per_segment:ok[](0.93)
+v1 1seg_odd_1000 segs=[1000] path=flash_attn_varlen_func fa4_varlen:ok[](0.77) dense_per_segment:ok[](0.77) sdpa_per_segment:ok[](0.77)
+v1 1seg_odd_1031 segs=[1031] path=flash_attn_varlen_func fa4_varlen:FAIL[dq](1.18) dense_per_segment:FAIL[dq](1.18) sdpa_per_segment:FAIL[dq](1.18)
+v1 1seg_odd_4097 segs=[4097] path=flash_attn_varlen_func fa4_varlen:ok[](0.72) dense_per_segment:ok[](0.72) sdpa_per_segment:ok[](0.72)
+v1 2seg_aligned_512 segs=[512, 512] path=flash_attn_varlen_func fa4_varlen:ok[](0.59) dense_per_segment:ok[](0.59) sdpa_per_segment:ok[](0.59)
+v1 2seg_aligned_2048 segs=[2048, 2048] path=flash_attn_varlen_func fa4_varlen:FAIL[dq](1.26) dense_per_segment:FAIL[dq](1.26) sdpa_per_segment:FAIL[dq](1.26)
+v1 2seg_odd segs=[549, 475] path=flash_attn_varlen_func fa4_varlen:FAIL[dk,dv](61.32) dense_per_segment:ok[](0.58) sdpa_per_segment:ok[](0.58)
+v1 3seg_ragged_1024 segs=[549, 245, 230] path=flash_attn_varlen_func fa4_varlen:FAIL[dk,dv](70.26) dense_per_segment:ok[](0.53) sdpa_per_segment:ok[](0.53)
+v1 8seg_aligned segs=[128, 128, 128, 128, 128, 128, 128, 128] path=flash_attn_varlen_func fa4_varlen:ok[](0.64) dense_per_segment:ok[](0.64) sdpa_per_segment:ok[](0.64)
+v1 8seg_odd segs=[97, 131, 160, 65, 200, 111, 150, 110] path=flash_attn_varlen_func fa4_varlen:FAIL[dk,dv](55.50) dense_per_segment:ok[](0.62) sdpa_per_segment:ok[](0.62)
+v1 2seg_len1_first segs=[1, 1023] path=flash_attn_varlen_func fa4_varlen:FAIL[dq,dk,dv](91.68) dense_per_segment:FAIL[dq](1.15) sdpa_per_segment:FAIL[dq](1.15)
