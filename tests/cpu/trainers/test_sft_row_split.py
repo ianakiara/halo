@@ -268,8 +268,18 @@ def test_accelerator_gradient_accumulation_keeps_the_fused_loss_off_the_unit_gra
 def test_a_packed_single_gpu_sm120_run_warms_fa4_at_load(
     monkeypatch, packing, padding_free, capability, world_size, bf16, fp16, warmed
 ) -> None:
-    warmups = []
-    monkeypatch.setattr(muse_glimmer_sft, "warm_fa4_kernels", lambda model, *, dtype: warmups.append((model, dtype)))
+    warmups, forks = [], []
+
+    @contextmanager
+    def fork_rng(devices):
+        forks.append(("enter", devices))
+        yield
+        forks.append(("exit", devices))
+
+    monkeypatch.setattr(torch.random, "fork_rng", fork_rng)
+    monkeypatch.setattr(
+        muse_glimmer_sft, "warm_fa4_kernels", lambda model, *, dtype: warmups.append((model, dtype, list(forks)))
+    )
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
     monkeypatch.setattr(torch.cuda, "current_device", lambda: 0)
     monkeypatch.setattr(torch.cuda, "get_device_capability", lambda device=None: capability)
@@ -280,7 +290,9 @@ def test_a_packed_single_gpu_sm120_run_warms_fa4_at_load(
         args=SimpleNamespace(n_gpu=world_size, packing=packing, padding_free=padding_free, bf16=bf16, fp16=fp16),
     )
     muse_glimmer_sft._warm_fa4_segment_kernels(trainer)
-    assert warmups == ([] if warmed is None else [(model, warmed)])
+    # The warm-up's random inputs run inside a fork of the seeded CUDA generator.
+    assert warmups == ([] if warmed is None else [(model, warmed, [("enter", [0])])])
+    assert forks == ([] if warmed is None else [("enter", [0]), ("exit", [0])])
 
 
 if __name__ == "__main__":

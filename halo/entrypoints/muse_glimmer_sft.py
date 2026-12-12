@@ -169,7 +169,9 @@ def _warm_fa4_segment_kernels(trainer) -> None:
         and torch.cuda.is_available()
         and runs_fa4_varlen_per_segment(torch.cuda.current_device())
     ):
-        warm_fa4_kernels(trainer.model, dtype=dtype)
+        # The trainer has seeded the CUDA generator, which LoRA dropout draws from: the random inputs leave it as is.
+        with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
+            warm_fa4_kernels(trainer.model, dtype=dtype)
 
 
 class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
