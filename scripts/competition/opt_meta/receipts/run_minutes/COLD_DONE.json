@@ -1,0 +1,63 @@
+{
+ "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+ "budget_2b_2h_minutes": 15.37,
+ "budget_2b_2h_s": 922,
+ "entry": "optmeta",
+ "lock": "f611485855aea06cbef2027ace9cdd254d8bde1b",
+ "notes": {
+  "env": "per side: new empty HF_HOME and TMPDIR on the pod's local disk; HF_/HUGGINGFACE_/TRANSFORMERS_ unset; token none (path only)",
+  "gpu": "nvidia-smi memory.used, whole device, 1 s samples inside [t_start, t_end]",
+  "host": "sum of RSS over the command's process tree (ps), 1 s samples inside [t_start, t_end]"
+ },
+ "sides": {
+  "base": {
+   "checkout_dirty_files_after": 0,
+   "hf_home_bytes_final": 59584772616,
+   "minutes_ceil": 4,
+   "peak_memory": {
+    "gpu": {
+     "0": {
+      "peak_at": 1797031756,
+      "peak_used_gib": 66.61,
+      "peak_used_mib": 68209,
+      "samples": 222,
+      "total_mib": 97887
+     }
+    },
+    "host_rss_peak_at": 1797031739,
+    "host_rss_peak_gib": 56.74,
+    "host_rss_peak_kib": 59500772,
+    "host_rss_samples": 226
+   },
+   "rc": 0,
+   "t_end": 1797031791,
+   "t_start": 1797031563,
+   "wall_s": 228
+  },
+  "head": {
+   "checkout_dirty_files_after": 0,
+   "hf_home_bytes_final": 59598044394,
+   "minutes_ceil": 4,
+   "peak_memory": {
+    "gpu": {
+     "0": {
+      "peak_at": 1797031548,
+      "peak_used_gib": 77.7,
+      "peak_used_mib": 79569,
+      "samples": 228,
+      "total_mib": 97887
+     }
+    },
+    "host_rss_peak_at": 1797031508,
+    "host_rss_peak_gib": 57.71,
+    "host_rss_peak_kib": 60508540,
+    "host_rss_samples": 232
+   },
+   "rc": 0,
+   "t_end": 1797031563,
+   "t_start": 1797031330,
+   "wall_s": 233
+  }
+ },
+ "tree": "943226077f3ea66c1db21fde87ee995871497ff0"
+}
