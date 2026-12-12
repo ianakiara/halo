@@ -642,6 +642,21 @@ def test_sm120_runs_each_segment_of_a_varlen_batch_as_its_own_dense_fa4_call(mon
         torch.testing.assert_close(grad, stock_grad, atol=0, rtol=0)
 
 
+@pytest.mark.parametrize(
+    "segments", [(30, 34), (1, 63), (9, 23, 5, 27)], ids=lambda segments: "+".join(map(str, segments))
+)
+def test_sm120_runs_unaligned_gqa_segments_per_segment_ahead_of_the_per_doc_sdpa(monkeypatch, segments):
+    """A CUDA tensor on SM120 also passes ``_is_sm120_plus``: unaligned multi-doc GQA still runs per segment there,
+    while the other SM120+ devices keep the per-doc SDPA route (no FA4 call)."""
+    monkeypatch.setattr(muse_glimmer, "_is_sm120_plus", lambda _device: True)
+    config = TINY_MUSE_GLIMMER_TEXT_CONFIG
+    assert config["num_key_value_heads"] < config["num_attention_heads"]
+    _, _, calls, _ = _direct_fa4(monkeypatch, (12, 0), 0, (1, sum(segments)), segments)
+    assert calls == [("dense", (1, n, config["num_attention_heads"], config["head_dim"])) for n in segments if n]
+    _, _, other_calls, _ = _direct_fa4(monkeypatch, (12, 1), 0, (1, sum(segments)), segments)
+    assert other_calls == []
+
+
 def test_sm120_keeps_a_dense_batch_on_one_fa4_call(monkeypatch):
     _, _, calls, _ = _direct_fa4(monkeypatch, (12, 0), 0, (2, 32))
     config = TINY_MUSE_GLIMMER_TEXT_CONFIG

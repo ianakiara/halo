@@ -910,7 +910,16 @@ def _run_fa4_direct(self, q_proj, k_proj, v_proj, hidden_states, position_embedd
                 q4, k4, *position_embeddings, self.qk_norm.eps, self.qk_scale_factor, unsqueeze_dim=2
             )
     window = self.sliding_window
-    if is_varlen and q.size(-2) != k.size(-2) and _is_sm120_plus(q.device) and _has_unaligned_multidoc_cu(cu_q, cu_k):
+    # One route per batch: on SM120 a varlen batch of several segments runs one dense FA4 call per segment, ahead of
+    # the per-doc SDPA that covers unaligned multi-doc GQA on the other SM120+ devices.
+    per_segment = is_varlen and _uses_fa4_per_segment(cu_q, q.device)
+    if (
+        is_varlen
+        and not per_segment
+        and q.size(-2) != k.size(-2)
+        and _is_sm120_plus(q.device)
+        and _has_unaligned_multidoc_cu(cu_q, cu_k)
+    ):
         _warn_sm120_gqa_once(
             "sm120_varlen_gqa_unaligned",
             (tuple(bs), int(cu_q.numel() - 1), q.size(-2), k.size(-2)),
@@ -934,7 +943,7 @@ def _run_fa4_direct(self, q_proj, k_proj, v_proj, hidden_states, position_embedd
         flash_kwargs["window_size"] = (window_left, window_left)
     if is_varlen:
         q, k, v = (t.view(-1, t.size(-2), self.head_dim) for t in (q, k, v))
-        if _uses_fa4_per_segment(cu_q, q.device):
+        if per_segment:
             return _run_fa4_per_segment(fa4, q, k, v, cu_q, cu_k, flash_kwargs).view(*bs, -1), None
         flash_fn = fa4.flash_attn_varlen_func
         flash_kwargs.update(cu_seqlens_q=cu_q, cu_seqlens_k=cu_k, max_seqlen_q=mq, max_seqlen_k=mk)
