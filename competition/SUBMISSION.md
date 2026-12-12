@@ -55,4 +55,4 @@ bash scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)

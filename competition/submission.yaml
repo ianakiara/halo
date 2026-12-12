@@ -67,7 +67,7 @@ finetune:
   generated_with:
     - "openrouter: deepseek/deepseek-v4.1-flash-1017"
     - "openrouter: openai/gpt-6-luna"
-  eval_command: "PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval --arm ${ARM:-auto} --suite ${SUITE:-rb2} --seeds ${SEEDS:-17 29 43} --vllm-server-url ${VLLM_SERVER_URL:?set VLLM_SERVER_URL to the server serve_vllm starts}"
+  eval_command: "PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval --arm ${ARM:-auto} --suite ${SUITE:-rb2} --seeds ${SEEDS:-17 29 43} --work-dir \"${WORK_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss}\" --out-dir \"${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss/eval_out}\" ${VLLM_SERVER_URL:+--vllm-server-url \"$VLLM_SERVER_URL\"}"
   eval_data: "allenai/reward-bench-2 (1,763 non-Ties best-of-4 items, primary unseen, read once on HF, 3 passes on vLLM, same frozen adapter) and allenai/reward-bench (2,824 non-teacher-select items, method-informed secondary)"
   post: ""
 
@@ -105,6 +105,12 @@ artifacts:
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb1_8gram_exclusion_sensitivity_vllm.json"
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_37item_critique_exclusion_sensitivity_vllm.json"
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/loop_rate_vllm_receipt.json"
+  - "scripts/competition/ft_gpt_oss_datadoctor/receipts/cold_run_timing.json"
+  - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_1024_vllm_arm_aggregates.json"
+  - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_1024_vllm_blind_hits.json"
+  - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_repeats/r2/rb2_1024_vllm_arm_aggregates.json"
+  - "scripts/competition/ft_gpt_oss_datadoctor/receipts/rb2_repeats/r3/rb2_1024_vllm_arm_aggregates.json"
+  - "scripts/competition/ft_gpt_oss_datadoctor/receipts/writeup_derived_values.json"
 agents:
   - name: "Antigravity"
     model: "Gemini"
