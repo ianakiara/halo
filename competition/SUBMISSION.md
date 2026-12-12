@@ -5,7 +5,7 @@
 - Track: `ft-gpt-oss`
 - Model: `unsloth/gpt-oss-20b-BF16` (rev `cc89b3e7fd423253264883a80a4fa5abc619649f`)
 - Best-use tracks: `openrouter`
-- Team lead: <!-- @github-handle -->
+- Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `ft/gpt-oss-datadoctor` (base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, zero edits to `halo/`)
 
 ## What changed and why
@@ -60,4 +60,4 @@ Set `DATASET_REPO` to the published corpus repo ID for training. The team will f
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)

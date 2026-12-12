@@ -62,6 +62,28 @@ def test_training_command_stages_config_beside_output(tmp_path: Path, section: s
     assert cfg["output_dir"] == str(out_dir)
     assert not out_dir.exists() or not any(out_dir.iterdir())
 
+    # Pin the clock so two launches in the same second must still get separate checkpoints.
+    env.pop("OUT_DIR")
+    env["HALO_DATA_ROOT"] = str(tmp_path)
+    fixed_clock = "date() { echo 20261212T000000Z; }; export -f date"
+    outputs = []
+    for _ in range(2):
+        result = subprocess.run(
+            ["bash", "-c", f"{stubs}\n{fixed_clock}\n{command}"],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=60,
+        )
+        chosen = Path(result.stdout.strip().removeprefix("trained adapter: "))
+        assert chosen.parent == tmp_path / "datadoctor_gptoss" / "runs"
+        assert chosen.name.startswith("g1_sft_r16_ep2-20261212T000000Z-")
+        assert Path(f"{chosen}.run_config.yaml").is_file()
+        outputs.append(chosen)
+    assert outputs[0] != outputs[1]
+
 
 # run.command is the fine-tuning run and runs from the submission branch only: without the script (the base commit,
 # or not the checkout root) it exits 1 and says so.

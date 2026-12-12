@@ -8,6 +8,9 @@ set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 scratch_root="${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss"
 
+# Keep parallel launches separate even when they share a one-second timestamp.
+run_id="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+
 manifest_input() {
     python -c '
 import re
@@ -58,7 +61,7 @@ if [[ "${1:-}" == eval ]]; then
         : "${checkpoint:?set MODEL to the local adapter path or published HF adapter repo ID, or populate finetune.checkpoint}"
     fi
     work_dir="$(resolve_output_path WORK_DIR "${WORK_DIR:-$scratch_root}")"
-    out_dir="$(resolve_output_path OUT_DIR "${OUT_DIR:-$scratch_root/eval_out}")"
+    out_dir="$(resolve_output_path OUT_DIR "${OUT_DIR:-$scratch_root/eval_out/$run_id}")"
     read -r -a seeds <<< "${SEEDS:-17 29 43}"
     args+=(--seeds "${seeds[@]}" --work-dir "$work_dir" --out-dir "$out_dir")
     PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. exec python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval "${args[@]}"
@@ -67,7 +70,7 @@ fi
 dataset_repo="${DATASET_REPO:-$(manifest_input dataset)}"
 : "${dataset_repo:?set DATASET_REPO or populate finetune.dataset in competition/submission.yaml}"
 data_dir="$(resolve_output_path DATA_DIR "${DATA_DIR:-$scratch_root/corpus}")"
-out_dir="$(resolve_output_path OUT_DIR "${OUT_DIR:-$scratch_root/runs/g1_sft_r16_ep2-$(date -u +%Y%m%dT%H%M%SZ)}")"
+out_dir="$(resolve_output_path OUT_DIR "${OUT_DIR:-$scratch_root/runs/g1_sft_r16_ep2-$run_id}")"
 run_cfg="${out_dir}.run_config.yaml"
 mkdir -p "$data_dir" "$(dirname "$out_dir")"
 

@@ -309,7 +309,13 @@ def test_eval_command_generates_on_the_vllm_server(tmp_path: Path) -> None:
     assert _flag(args, "--vllm-server-url") == url
     assert _flag(args, "--suite") == "rb2"
     assert Path(_flag(args, "--work-dir")) == tmp_path / "datadoctor_gptoss"
-    assert Path(_flag(args, "--out-dir")) == tmp_path / "datadoctor_gptoss" / "eval_out"
+    first = Path(_flag(args, "--out-dir"))
+    assert first.parent == tmp_path / "datadoctor_gptoss" / "eval_out"
+    again = _eval_command_argv(tmp_path, {"VLLM_SERVER_URL": url, "MODEL": DEFAULT_BASE_MODEL})
+    assert first != Path(_flag(again, "--out-dir"))
+    chosen = tmp_path / "requested output"
+    custom = _eval_command_argv(tmp_path, {"OUT_DIR": str(chosen), "ENGINE": "hf", "MODEL": DEFAULT_BASE_MODEL})
+    assert Path(_flag(custom, "--out-dir")) == chosen
     with pytest.raises(subprocess.CalledProcessError) as exc:
         _eval_command_argv(tmp_path, {"MODEL": DEFAULT_BASE_MODEL})
     assert "Set VLLM_SERVER_URL" in exc.value.stderr
