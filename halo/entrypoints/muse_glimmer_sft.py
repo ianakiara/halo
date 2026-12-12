@@ -67,6 +67,8 @@ def _muse_row_split_skip_reason(
         return "DeepSpeed is enabled"
     if trainer.aux_loss_enabled:
         return "router aux_loss is enabled"
+    if trainer.accelerator.gradient_accumulation_steps != 1:
+        return f"accelerator gradient accumulation ({trainer.accelerator.gradient_accumulation_steps} steps)"
     if trainer.current_gradient_accumulation_steps != 1 and num_items_in_batch is None:
         return "gradient accumulation without num_items_in_batch"
     ids = inputs.get("input_ids")
@@ -110,11 +112,13 @@ def _collect_cpu_sideband(inputs: dict) -> dict | None:
         arange = torch.arange(cpu_pos.size(-1), dtype=cpu_pos.dtype)
         is_arange = bool(torch.equal(cpu_pos, arange.unsqueeze(0).expand_as(cpu_pos)))
         meta["is_arange_pos"] = is_arange
-        meta["no_restart"] = (
-            True
-            if bsz != 1 or is_arange or cpu_pos.size(-1) <= 1
-            else not bool((cpu_pos[:, 1:] <= cpu_pos[:, :-1]).any().item())
+        row_no_restart = (
+            (True,) * bsz
+            if is_arange or cpu_pos.size(-1) <= 1
+            else tuple(bool(x) for x in (~(cpu_pos[:, 1:] <= cpu_pos[:, :-1]).any(dim=1)).tolist())
         )
+        meta["row_no_restart"] = row_no_restart
+        meta["no_restart"] = True if bsz != 1 else row_no_restart[0]
     cpu_labels = inputs.get("labels")
     if (
         torch.is_tensor(cpu_labels)
@@ -140,6 +144,8 @@ def _stamp_gpu_sideband(prepared: dict, meta: dict | None) -> None:
     if "is_arange_pos" in meta and torch.is_tensor(pos):
         pos._halo_is_arange = (pos._version, meta["is_arange_pos"])
         pos._halo_no_restart = (pos._version, meta["no_restart"])
+        if "row_no_restart" in meta:
+            pos._halo_row_no_restart = (pos._version, meta["row_no_restart"])
     labels = prepared.get("labels")
     if "row_valid" in meta and torch.is_tensor(labels):
         labels._halo_row_valid = (labels._version, meta["row_valid"])
@@ -348,8 +354,10 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
         pos_is_arange = (
             pos_arange_memo[1] if (pos_arange_memo is not None and pos_arange_memo[0] == pos._version) else None
         )
-        pos_nr_memo = getattr(pos, "_halo_no_restart", None) if torch.is_tensor(pos) else None
-        pos_no_restart = pos_nr_memo[1] if (pos_nr_memo is not None and pos_nr_memo[0] == pos._version) else None
+        pos_row_nr_memo = getattr(pos, "_halo_row_no_restart", None) if torch.is_tensor(pos) else None
+        pos_row_no_restart = (
+            pos_row_nr_memo[1] if (pos_row_nr_memo is not None and pos_row_nr_memo[0] == pos._version) else None
+        )
 
         ranges = [(start, min(start + chunk_bsz, bsz)) for start in range(0, bsz, chunk_bsz)]
         detached_sum = None
@@ -366,8 +374,10 @@ class MuseGlimmerSFTTrainer(DistributedSFTTrainer):
             if pos_is_arange is not None and torch.is_tensor(chunk.get("position_ids")):
                 cp = chunk["position_ids"]
                 cp._halo_is_arange = (cp._version, pos_is_arange)
-                if pos_no_restart is not None:
-                    cp._halo_no_restart = (cp._version, pos_no_restart)
+                if pos_is_arange or (end - start) != 1:
+                    cp._halo_no_restart = (cp._version, True)
+                elif pos_row_no_restart is not None:
+                    cp._halo_no_restart = (cp._version, pos_row_no_restart[start])
 
             chunk_muse_loss = muse_glimmer_loss_forward(
                 model,

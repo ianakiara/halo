@@ -468,6 +468,9 @@ def _run_fa4_direct(self, q_proj, k_proj, v_proj, hidden_states, position_embedd
     cu_q, cu_k, mq, mk = metadata
     is_varlen = cu_q is not None
     if is_varlen:
+        # Upstream flash-attn-4 4.0.0b37 produces large dk/dv backward errors on SM120 ragged varlen inputs.
+        if torch.cuda.get_device_capability(q_proj.device)[0] >= 12:
+            return None
         if cu_q.device != q_proj.device or cu_k.device != q_proj.device:
             return None
         mq, mk = int(mq), int(mk)
