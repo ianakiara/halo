@@ -1284,10 +1284,6 @@ def test_judge_eval_brick_expected_sha256_fails_closed(tmp_path: Path) -> None:
         )
 
 
-if __name__ == "__main__":
-    raise SystemExit(pytest.main([__file__, "-v"]))
-
-
 def test_judge_public_model_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Hub model pages and IDs resolve to the same pinned, anonymous downloads."""
     import huggingface_hub  # noqa: PLC0415
@@ -1311,3 +1307,7 @@ def test_judge_public_model_url(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         with pytest.raises(ValueError, match="model URL"):
             resolve(value)
     assert not seen
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
