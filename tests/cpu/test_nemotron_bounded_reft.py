@@ -1059,6 +1059,13 @@ def test_bricks_linear_unbounded_direft_control_and_2d_moe_lora_hook() -> None:
         expected = x + (x @ b.A.T) @ b.B.T
         torch.testing.assert_close(b(x), expected, atol=1e-6, rtol=1e-6)
 
+    b_scaled = brick_nemotron.Brick(16, 4, scale_mode="linear_scaled", scale_alpha=0.06)
+    with torch.no_grad():
+        b_scaled.A.copy_(b.A)
+        b_scaled.B.copy_(b.B)
+        expected_scaled = x + 0.03 * ((x @ b_scaled.A.T) @ b_scaled.B.T)
+        torch.testing.assert_close(b_scaled(x), expected_scaled, atol=1e-6, rtol=1e-6)
+
     # Verify 2D MoE `(B*S, D)` tensors are untouched by `mask_lora_b_output` (no feature corruption).
     model = _FakePeftCausalModel(vocab_size=32, hidden_size=16)
     brick_nemotron.attach(model, layers=(0, 1), rank=4)

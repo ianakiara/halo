@@ -25,7 +25,7 @@ DEFAULT_LAYERS: tuple[int, ...] = (26, 31, 36, 42, 47)
 DEFAULT_RANK = 96
 DEFAULT_SCALE_MODE = "unit"
 DEFAULT_SCALE_ALPHA = 0.15
-SCALE_MODES: tuple[str, ...] = ("unit", "rms_bounded", "l2_bounded", "l2_learned", "linear_unbounded")
+SCALE_MODES: tuple[str, ...] = ("unit", "rms_bounded", "l2_bounded", "l2_learned", "linear_unbounded", "linear_scaled")
 MAX_SCALE_ALPHA = 2.0
 
 
@@ -147,6 +147,9 @@ class Brick(nn.Module):
             if self.scale_mode == "linear_unbounded":
                 # Matched Decode-Only DiReFT control (`h' = h + BAh`, no norm/angular bound).
                 return (x + delta).to(hidden.dtype)
+            if self.scale_mode == "linear_scaled":
+                # Unbounded linear DiReFT scaled to match l2_learned's initial 0.5 * scale_alpha step size.
+                return (x + (0.5 * self.scale_alpha) * delta).to(hidden.dtype)
             unit_corr = jn(x + delta) - jn(x)
             if self.scale_mode == "unit":
                 correction = unit_corr
