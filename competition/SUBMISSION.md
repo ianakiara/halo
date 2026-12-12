@@ -5,7 +5,7 @@
 - Track: `ft-gpt-oss`
 - Model: `unsloth/gpt-oss-20b-BF16` (rev `cc89b3e7fd423253264883a80a4fa5abc619649f`)
 - Best-use tracks: `openrouter`
-- Team lead: <!-- @github-handle -->
+- Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `ft/gpt-oss-datadoctor` (base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, zero edits to `halo/`)
 
 ## What changed and why
@@ -30,7 +30,7 @@ Primary endpoint: unseen `allenai/reward-bench-2`, 1,763 non-Ties items (5,289 d
 ```bash
 # evaluation (finetune.eval_command), against a vLLM server on the adapter:
 ADAPTER="$MODEL" PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.serve_vllm
-PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval --arm ${ARM:-auto} --suite ${SUITE:-rb2} --seeds ${SEEDS:-17 29 43} --vllm-server-url ${VLLM_SERVER_URL:?set VLLM_SERVER_URL to the server serve_vllm starts}
+PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval --arm ${ARM:-auto} --suite ${SUITE:-rb2} --seeds ${SEEDS:-17 29 43} --work-dir "${WORK_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss}" --out-dir "${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss/eval_out}" ${VLLM_SERVER_URL:+--vllm-server-url="$VLLM_SERVER_URL"}
 # training (run.command):
 bash scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh
 ```

@@ -162,7 +162,7 @@ vllm serve unsloth/gpt-oss-20b-BF16 --revision cc89b3e7fd423253264883a80a4fa5abc
 
 # 2. The manifest finetune.eval_command, pointed at that server.
 export VLLM_SERVER_URL=http://<server host>:8000
-PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval --arm ${ARM:-auto} --suite ${SUITE:-rb2} --seeds ${SEEDS:-17 29 43} --vllm-server-url ${VLLM_SERVER_URL:?set VLLM_SERVER_URL to the server serve_vllm starts}
+PYTORCH_ALLOC_CONF=expandable_segments:True PYTHONPATH=. python -m scripts.competition.ft_gpt_oss_datadoctor.run_submission_eval --arm ${ARM:-auto} --suite ${SUITE:-rb2} --seeds ${SEEDS:-17 29 43} --work-dir "${WORK_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss}" --out-dir "${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/datadoctor_gptoss/eval_out}" ${VLLM_SERVER_URL:+--vllm-server-url="$VLLM_SERVER_URL"}
 ```
 
 ## Limits

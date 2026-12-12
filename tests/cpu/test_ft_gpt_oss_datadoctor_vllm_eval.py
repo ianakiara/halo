@@ -305,9 +305,15 @@ def test_plan_without_a_server_keeps_the_sharded_in_process_eval(tmp_path: Path)
 def test_eval_command_generates_on_the_vllm_server() -> None:
     sub = yaml.safe_load((Path(__file__).resolve().parents[2] / "competition" / "submission.yaml").read_text())
     cmd = sub["finetune"]["eval_command"]
-    assert "--vllm-server-url ${VLLM_SERVER_URL:?" in cmd
+    assert '${VLLM_SERVER_URL:+--vllm-server-url="$VLLM_SERVER_URL"}' in cmd
     flag_args = cmd.split("run_submission_eval", 1)[1]
     assert "--suite ${SUITE:-rb2}" in flag_args
+    assert "--work-dir" in flag_args and "--out-dir" in flag_args
+    # Standalone invocation without VLLM_SERVER_URL omits the flag; with it set, forwards the server URL.
+    no_url = _eval_command_argv({"PATH": os.environ["PATH"]})
+    assert all(not tok.startswith("--vllm-server-url") for tok in no_url)
+    with_url = _eval_command_argv({"PATH": os.environ["PATH"], "VLLM_SERVER_URL": "http://127.0.0.1:8000"})
+    assert "--vllm-server-url=http://127.0.0.1:8000" in with_url
 
 
 def _eval_command_argv(env: dict[str, str]) -> list[str]:
