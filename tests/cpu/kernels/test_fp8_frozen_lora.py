@@ -18,7 +18,7 @@ from peft import LoraConfig
 from peft.tuners.lora.layer import Linear as LoraLinear
 from torch import nn
 from torch.utils._python_dispatch import TorchDispatchMode
-from torch.utils.checkpoint import checkpoint
+from torch.utils.checkpoint import CheckpointPolicy, checkpoint
 
 from halo.env import env_pinned, sft_row_split_target_tokens_override
 from halo.kernels import fp8_frozen_lora as fp8_mod
@@ -68,7 +68,6 @@ from halo.models.families.muse_glimmer_graph import (
     _CapturedDecoderGraph,
 )
 from halo.models.selective_recompute import (
-    CheckpointPolicy,
     _item_bytes_per_token,
     build_frozen_mm_policy,
 )

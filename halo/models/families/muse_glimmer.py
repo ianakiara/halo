@@ -381,11 +381,11 @@ def _quantize_packed_group_fp8(owner, names, *, use_fast_accum: bool) -> _FP8Pac
     weights = (*(a.weight for a in adapters), *((tail_weight,) if tail_weight is not None else ()))
     base_mods = (*(a.module.base_layer for a in adapters), *((tail_mod,) if tail_mod is not None else ()))
     offset = 0
-    for weight, view, base_mod, width in zip(
+    for weight, view, linear, width in zip(
         weights, fp8_w.w_fwd.split(all_widths, dim=0), base_mods, all_widths, strict=True
     ):
         weight.data = view
-        base_mod.forward = partial(_fp8_base_slice_forward, fp8_w, offset, offset + width)
+        linear.forward = partial(_fp8_base_slice_forward, fp8_w, offset, offset + width)
         offset += width
     state = _FP8PackedGroupState(
         owner=owner,
@@ -430,8 +430,10 @@ def _quantize_single_proj_fp8(owner, field: str, *, use_fast_accum: bool) -> _FP
         projs = {}
         owner._fp8_single_projs = projs
     projs[field] = state
-    adapter.module.base_layer.forward = partial(_fp8_base_slice_forward, fp8_w, 0, w.size(0))
-    adapter.module.forward = partial(_fp8_single_forward, state)
+    linear = adapter.module.base_layer
+    linear.forward = partial(_fp8_base_slice_forward, fp8_w, 0, w.size(0))
+    module = adapter.module
+    module.forward = partial(_fp8_single_forward, state)
     return state
 
 
