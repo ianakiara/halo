@@ -8,7 +8,7 @@ Supports:
 
 Runs `--seeds` (default `101,102,103`) on `--tasks` (`realdb` or `v2` mode), verifies BRICKS
 SHA-256, `off_bit_identical`, and exact `0.0` prefill drift before generation, writes atomic
-non-clobbering receipts under `out/ft_nemotron_brick_judge/`, and prints a JSON summary.
+non-clobbering receipts under `<scratch>/ft_nemotron_brick_judge/out` by default, and prints a JSON summary.
 """
 
 from __future__ import annotations

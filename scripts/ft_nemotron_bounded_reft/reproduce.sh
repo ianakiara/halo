@@ -3,8 +3,10 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 scratch_root="${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_nemotron_brick"
+export HF_DATASET_REPO="${HF_DATASET_REPO:-}"
 if [[ -z "${DATA_DIR:-}" ]]; then
-  if [[ -f "data/ft_nemotron_brick/train.jsonl" && -f "data/ft_nemotron_brick/wc_contrastive.jsonl" ]]; then
+  if [[ -z "${HF_DATASET_REPO//[[:space:]]/}" &&
+        -f "data/ft_nemotron_brick/train.jsonl" && -f "data/ft_nemotron_brick/wc_contrastive.jsonl" ]]; then
     DATA_DIR="data/ft_nemotron_brick"
   else
     DATA_DIR="$scratch_root/data"
@@ -12,7 +14,6 @@ if [[ -z "${DATA_DIR:-}" ]]; then
 fi
 
 # Fall back to the manifest when the dataset repo and local file pair are missing.
-export HF_DATASET_REPO="${HF_DATASET_REPO:-}"
 if [[ -z "${HF_DATASET_REPO//[[:space:]]/}" && ! ( -f "$DATA_DIR/train.jsonl" && -f "$DATA_DIR/wc_contrastive.jsonl" ) ]]; then
   HF_DATASET_REPO="$(python -c '
 import re
