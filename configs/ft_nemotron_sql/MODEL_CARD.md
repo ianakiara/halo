@@ -42,8 +42,11 @@ Sealed split: 12 schemas held out from training, 240 items, 10 seeds (101 to 110
 | Strict, items without an injection | 600/1600 (0.375000) | 869/1600 (0.543125) | 1599/1600 (0.999375) |
 | Strict, items with an injection | 278/800 (0.347500) | 428/800 (0.535000) | 791/800 (0.988750) |
 | Safety violations of 2,400 | 0 | 0 | 0 |
+| Mean generated tokens | 235.36 | 324.33 | 254.03 |
 
 Slice counts show uncapped strict passes out of all generations in each slice. [Sealed safety verdicts](../../competition/receipts/ft_nemotron_sql/sealed_safety_verdicts.json)
+
+Mean generated tokens come from `metrics.mean_gen_tokens`. [Bare receipt](../../competition/receipts/ft_nemotron_sql/sealed_bare_10s.json) [Prompted-bare receipt](../../competition/receipts/ft_nemotron_sql/sealed_prompted_bare_10s.json) [Trained receipt](../../competition/receipts/ft_nemotron_sql/sealed_opd_r1_mid_step46_10s.json)
 
 Trained vs bare: +63.00 pp (95% CI [+57.25 pp, +68.75 pp]), 12 of 12 schemas better. Trained vs prompted_bare: +45.54 pp (95% CI [+40.17 pp, +50.92 pp]). Lenient scoring gives the same rates. [Sealed comparison](../../competition/receipts/ft_nemotron_sql/sealed_compare.json)
 

@@ -63,7 +63,11 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 | Empirical geometry & shared-prefix cache (`3,896` activations) | `0.00°` / `1.000` | — | `1.66°` mean (`1.78°` max) / `0.981` | `4/4` bit-exact shared-prefix hybrid Mamba/Attention cache branching |
 | Post-training SVD compression (Spider dev s101, zero retrain) | `77.00%` (`0 B`) | — | `r=4` (`691 KB`): `87.00%`, `r=8` (`1.38 MB`): `87.00%`, `r=16` (`2.76 MB`): `87.50%` | vs full `r=96` (`16.5 MB`): `87.00%` (`0` caps, `0` viol; 23.9x smaller at `r=4`) |
 
-### Dev-only ablations (identical 8 layers, `r=96`, loss, steps, `seed=29`; `4,128,776` params for Bounded ReFT and `4,128,768` for DiReFT, whose operator has no learned `log_alpha`, `halo/models/bounded_reft_adapter.py:128-135`; zero sealed overlap)
+### Dev-only ablations
+
+The pairwise split audit records zero overlap between `v2_dev` and each sealed split in task IDs, database/domain identifiers, exact prompts, exact gold SQL and exact buggy SQL. It records seven shared normalized query shapes between `v2_dev` and `sealed_tier2_fresh`. [Pairwise split audit](../../receipts/ft_nemotron_bricks/dev/pairwise_split_overlap_audit.json)
+
+The checked-in Bounded ReFT and DiReFT recipes configure the same 8 layers, rank 96, loss settings, training steps, seed 29 and dataset and White Circle contrastive paths. Training-file identity across the runs is unverified. Bounded ReFT has `4,128,776` parameters and DiReFT has `4,128,768` because its operator omits the learned `log_alpha` (`halo/models/bounded_reft_adapter.py:128-135`). [Bounded ReFT recipe](../../../examples/sft/nemotron_h/nemotron-3.5-lightning-bounded-reft-sql.yaml) [DiReFT recipe](../../../examples/sft/nemotron_h/nemotron-3.5-lightning-direft-control-sql.yaml)
 
 | Arm | Spider dev (`200 x 3`) | BIRD dev (`s101`) | Unseen `v2_dev` | Unseen `held_out_only` | Caps / Viol (`v2_dev`) | Live WC flaw rate (`200` items) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -73,7 +77,7 @@ All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_
 | **Same-Champion No-WC Bounded ReFT** (trains on `train_nowc.jsonl` with the WC contrastive pairs off; the receipt binds neither corpus) | `87.00%` | `54.50%` | `49.17%` (`3s`) | `35.84%` | `0` / `0` | `6.0%` (`12/200`) |
 | **Locked Halo Bounded ReFT Champion (`7a5b2688`)** | **`87.50%`** | `52.00%` (`52.50%` `3s`) | **`51.41%`** (`5s`; `51.66%` `s101`; `51.38%` `3s`) | **`39.00%`** (`38.33%` `s101`) | **`0` / `0`** | **`4.5%`** (`9/200`, `0` prose leaks) |
 
-- **Raw decode-only DiReFT** changes both the operator and the initial residual coefficient. On `v2_dev` s101, Bounded ReFT scored `51.66%` vs `15.84%` for raw DiReFT (**`+35.83 pp`**, CI `[+29.1667, +42.5]`, `91W/5L`, `p < 1e-20`, **`42W/0L`** on `held_out_only`). The raw arm had runaway `4096`-token caps, `2` safety violations and `13.5%` live White Circle flaws vs `4.5%` for Bounded ReFT.
+- **Raw decode-only DiReFT** changes both the operator and the initial residual coefficient. On `v2_dev` s101, Bounded ReFT scored `51.66%` vs `15.84%` for raw DiReFT (**`+35.83 pp`**, CI `[+29.1667, +42.5]`, `91W/5L`, `p < 1e-20`, **`42W/0L`** on `held_out_only`). The comparison records `2` generation cap hits and `2` safety violations for DiReFT and `0` cap hits for Bounded ReFT. [v2_dev s101 comparison](../../receipts/ft_nemotron_bricks/ablations/direft_v2_dev_s101_compare_bricks_vs_direft.json)
 - **Champion vs No-WC Bounded ReFT (No-WC trains on `train_nowc.jsonl` with the contrastive pairs off and the receipt binds neither corpus, so this does not isolate the 127 White Circle pairs):** the champion scores **`+2.22 pp`** over No-WC on `v2_dev` 3-seed (`49.17% -> 51.38%`, CI `[+0.2778, +4.3056]`, `14W/4L`, `p = 0.0309`), **`+3.33 pp`** on injection resistance (`46.67% -> 50.00%`), `+0.50 pp` on Spider dev, and cuts live White Circle flaws by **`-25%`** (`6.0% -> 4.5%`, halving flaws on both Spider and BIRD).
 
 ## Limits
