@@ -81,16 +81,16 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""    # OWNER_FILL: public HuggingFace adapter repo ID for frozen armB2_ckpt70
+  checkpoint: "ianakiaradavid/ft-inkling-sys1"
   recipe: "configs/ft_inkling_sys1/inkling2_mini_sys1_kl.yaml"
   command: "bash scripts/ft_inkling_sys1/reproduce.sh  # runs full 140-step cosine schedule (47 min job wall / 2620s HF train_runtime on RTX 6000 PRO); saves selected step-70 adapter at <OUT_DIR>/checkpoint-70 (~23 min / 1353s from trainer start)"
-  dataset: ""       # OWNER_FILL: public HuggingFace training dataset repo with dataset card
+  dataset: "ianakiaradavid/ft-inkling-sys1-data"
   dataset_code: "scripts/ft_inkling_sys1/build_mvp_dataset.py"
   generated_with:
     - "LocalLLaMA/typed-decisions (rev 6e446bafd4e8031e7f60021dd79e49ab5cbb8fde, Apache-2.0; train split only)"
   eval_command: "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judge_eval --submission competition/submission.yaml ${MODEL:+--model=\"$MODEL\"} --seeds \"${SEEDS:-101,102,103}\" --json-case-seeds \"${JSON_SEEDS:-101}\" --out-dir \"${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_inkling_sys1_eval}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"}"
   eval_data: "LocalLLaMA/typed-decisions all/test-00000-of-00001.parquet (rev 6e446bafd4e8031e7f60021dd79e49ab5cbb8fde, sha256 4f294f218ea1da27f3efef936359389c62ea4d3973a41457732990f1d31b647c, 400 cases / 2,000 decisions) + Halo general_regression_500 (configs/ft_inkling_sys1/general_regression_500.jsonl, sha256 33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6)"
-  post: ""          # OWNER_FILL: https://x.com/<handle>/status/<id>
+  post: ""
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -104,14 +104,14 @@ partner:
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
 final_review: false
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/ft-inkling.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
   - "https://github.com/whitecircle/halo"
   - "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
   - "https://huggingface.co/datasets/LocalLLaMA/typed-decisions"
   - "https://huggingface.co/datasets/cais/mmlu"
   - "https://huggingface.co/datasets/deepmind/aqua_rat"
-writeup: ""         # OWNER_FILL: public HuggingFace Space or Lovable URL
+writeup: "https://huggingface.co/spaces/ianakiaradavid/ft-inkling-sys1"
 artifacts:
   - "competition/receipts/ft_inkling_sys1/armB2_v4_train_receipt.json"
   - "competition/receipts/ft_inkling_sys1/cold_eval_v8_r3_compare.json"

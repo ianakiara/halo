@@ -62,4 +62,4 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judg
 
 ## Acknowledgment
 
-- Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)
+- Rules read and accepted by: @ianakiara, 2026-12-12; @anispiderman, 2026-12-12
