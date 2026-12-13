@@ -96,18 +96,18 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""    # OWNER_FILL: public HuggingFace adapter repo ID for frozen arm_d_ckpt110
+  checkpoint: "Anivashisht/halo-muse-glimmer-30b-ts-forecast-lora"
   recipe: "configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml"
   command: "bash scripts/ft_meta_ts_forecast/reproduce.sh  # runs 222-step cosine schedule (44.45 min train_runtime on 1x H200); selected checkpoint saves at step 110 (~22.2 min)"
-  dataset: ""       # OWNER_FILL: public HuggingFace training dataset repo with dataset card
+  dataset: "Anivashisht/halo-chronos-ts-forecast-abstain-train"
   dataset_code: "scripts/ft_meta_ts_forecast/data_builder.py + scripts/ft_meta_ts_forecast/build_anchor_replay.py"
   generated_with:
     - "autogluon/chronos_datasets (rev eeecad0b82a8c237e212ce6f8d1abecb513e2cec; 16 disjoint domains)"
     - "classical_teacher: deterministic NumPy DampedETS (0.60) + SeasonalRidgeAR (0.40) + split-conformal intervals"
     - "meta-models/Muse-Glimmer-30B (rev 1297fd7dfeac4598948a5d15886968435c81c2b7; on-policy general self-replay over HuggingFaceH4/ultrachat_200k + openai/gsm8k)"
   eval_command: "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_meta_ts_forecast.judge_eval --submission competition/submission.yaml ${MODEL:+--model=\"$MODEL\"} --split sealed --seeds \"${SEEDS:-101,102,103}\" --out-dir \"${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_meta_ts_eval}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"}"
-  eval_data: ""     # OWNER_FILL: public HuggingFace eval dataset repo (deterministic from autogluon/chronos_datasets via data_builder.py)
-  post: ""          # OWNER_FILL: X post URL with writeup link
+  eval_data: "Anivashisht/halo-chronos-ts-forecast-abstain-eval"
+  post: ""          # OWNER_FILL: X post URL with Lovable writeup link
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -121,7 +121,8 @@ partner:
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
 final_review: false
-trajectories: []
+trajectories:
+  - "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/a696025d3a5ae9c2f559ecf47682f5639c6efeb0/antigravity_trajectory_ft_meta_and_gemma_v2.tar.gz"
 builds_on:
   - "https://github.com/whitecircle/halo"
   - "https://huggingface.co/meta-models/Muse-Glimmer-30B"
@@ -151,7 +152,9 @@ extra:
   model: "meta-models/Muse-Glimmer-30B"
   base_revision: "1297fd7dfeac4598948a5d15886968435c81c2b7"
   chronos_revision: "eeecad0b82a8c237e212ce6f8d1abecb513e2cec"
-  adapter_revision: ""
+  adapter_revision: "22c1fc78eb6a53a8cbea74d5079dc528e2b5327a"
+  train_dataset_revision: "5e8fc185aa5001506c6a44eb24b6156873ca330b"
+  eval_dataset_revision: "d7820612bf2bf66a0e8fffee4b50db0b80c061cb"
   selected_step: "110"
   adapter_config_sha256: "79cfeefbe165ca7da46f727ead60487d99b756ee9048638567258d87771f2683"
   adapter_weights_sha256: "e1f1330e82d00e15f4954d9c2ed06e701782e981a9e32fbc765f325bda93e392"
