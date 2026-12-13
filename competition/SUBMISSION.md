@@ -14,9 +14,11 @@ Closeby v2 keeps the v1 streaming scorer and prompt format (`p0`, vision budget 
 
 ## Result
 
-SEALED UP-Fall includes 262 clips and 9,590 looks from subjects 2, 4, 15, and 16. The three paired repeats on one H200 used the same seed-42 adapter and scoring seed 0. Reported DEV selection on subjects 11 and 17 chose margin thresholds of `+4.375` for the adapter and `+0.875` for bare Gemma. Both rules use `0.25 s` and `1-of-1`. The lock chronology is not independently verifiable. A catch is an alert in `[fall_start, fall_end + 2.0 s]`.
+SEALED UP-Fall includes 262 camera clips and 9,590 looks from subjects 2, 4, 15, and 16. Camera 1 and Camera 2 views of the same trial are paired and dependent. The three paired repeats on one H200 used the same seed-42 adapter and scoring seed 0. Reported DEV selection on subjects 11 and 17 chose margin thresholds of `+4.375` for the adapter and `+0.875` for bare Gemma. Both rules use `0.25 s` and `1-of-1`. The lock chronology is not independently verifiable. A catch is an alert in `[fall_start, fall_end + 2.0 s]`.
 
-| SEALED metric (262 clips, 9,590 looks, 3x repeats) | Bare Gemma 4 E2B | Trained (`arm_g1_s42` ckpt-246) |
+All 95% CIs below use a clip-level bootstrap. Paired views can make these intervals narrower than trial-level intervals.
+
+| SEALED metric (262 camera clips, 9,590 looks, 3x repeats) | Bare Gemma 4 E2B | Trained (`arm_g1_s42` ckpt-246) |
 | --- | ---: | ---: |
 | Clip F1 `[95% CI]` | 0.6064 `[0.5525, 0.6633]` | **0.95** `[0.9182, 0.9764]` |
 | Look AUROC `[95% CI]` | 0.2669 `[0.2381, 0.2979]` | **0.9661** `[0.9567, 0.9746]` |

@@ -26,9 +26,9 @@ It is intended for video fall detection benchmarks and does not provide medical 
 - **Training recipe:** Stock Halo SFT (`scripts/training/sft.py`, `scripts/fall_stream_v2/configs/e2b_sft_v2.yaml.tmpl`) with LoRA `r=16`, `alpha=32`, dropout `0.05` across language-model attention + MLP projections (`q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj`), `lr=1.5e-4` cosine, effective batch size `16`, `2` epochs (`246` steps) on `1,965` balanced UP-Fall windows (`945` fall / `1,020` non-fall across 11 training subjects).
 - **Streaming interface.** Every `0.25 s`, the model scores a `2 s` look (`4` JPEG frames, vision budget `70`) plus sparse RT-DETR and ViTPose-base pose text. It computes the fp32 logit margin between `" true"` and `" false"` answer tokens. Reported DEV selection chose margin thresholds of `+4.375` for the adapter and `+0.875` for bare Gemma. Both use `0.25 s` and `1-of-1`. The lock chronology is not independently verifiable.
 
-## Sealed Evaluation (262 Unseen Clips, Subjects 2, 4, 15, 16)
+## Sealed Evaluation (262 Camera Clips, Subjects 2, 4, 15, 16)
 
-The subject-disjoint evaluation used `9,590` dense looks. The three paired repeats used the same seed-42 adapter. The 95% confidence intervals use `1,000` clip bootstrap draws.
+Camera 1 and Camera 2 views of the same trial are paired and dependent. The subject-disjoint evaluation used `9,590` dense looks. The three paired repeats used the same seed-42 adapter. All 95% CIs below use `1,000` clip-level bootstrap draws. Paired views can make these intervals narrower than trial-level intervals.
 
 | Metric | Bare `google/gemma-4-E2B` | Trained LoRA (`arm_g1_s42` ckpt-246) |
 | --- | ---: | ---: |

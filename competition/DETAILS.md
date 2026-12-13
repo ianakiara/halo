@@ -27,7 +27,9 @@ The reported DEV selection used 132 clips and 4,836 looks from subjects 11 and 1
 
 ## SEALED repeats and retrains
 
-The SEALED set contains 262 clips and 9,590 looks from subjects 2, 4, 15, and 16. The three paired repeats reuse the same seed-42 adapter. Their metrics agree across repeats, with a different margins hash on repeat 3. The seed-43 and seed-44 retrains each have one scoring pass. Results are from `competition/receipts_v2/sealed_r3_aggregate.json` and its paired reports.
+The SEALED set contains 262 camera clips and 9,590 looks from subjects 2, 4, 15, and 16. Camera 1 and Camera 2 views of the same trial are paired and dependent. The three paired repeats reuse the same seed-42 adapter. Their metrics agree across repeats, with a different margins hash on repeat 3. The seed-43 and seed-44 retrains each have one scoring pass. Results are from `competition/receipts_v2/sealed_r3_aggregate.json` and its paired reports.
+
+The reported 95% CIs use a clip-level bootstrap. Paired views can make these intervals narrower than trial-level intervals.
 
 | Run | Adapter Digest (`score_stream`) | Clip F1 | Look AUROC | Caught / 114 | FA Clips / 148 | FA / hr | Median TTA (s) | Native `thr=0.0` F1 (`FA`) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
