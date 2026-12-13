@@ -103,6 +103,16 @@ int hbpe_encode_bytelevel_piece_slow(
     id_vec_t *out
 );
 int hbpe_heap_bpe_emit(const hbpe_tokenizer_t *tok, hbpe_worker_scratch_t *sc, size_t n, id_vec_t *out);
+int hbpe_encode_cl100k_segment_hot(
+    const hbpe_tokenizer_t *tok,
+    hbpe_worker_scratch_t *sc,
+    const uint8_t *s,
+    size_t len,
+    int is_utf8,
+    int64_t cap,
+    size_t row_start,
+    id_vec_t *out
+);
 int hbpe_encode_gemma_segment(
     const hbpe_tokenizer_t *tok,
     hbpe_worker_scratch_t *sc,

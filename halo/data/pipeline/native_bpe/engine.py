@@ -340,6 +340,7 @@ _CSRC_DIR = Path(__file__).resolve().parent / "csrc"
 
 _TU_SPECS = (
     ("hbpe_bpe_core.c", "-O2"),
+    ("hbpe_cl100k.c", "-O2"),
     ("hbpe_bpe_merge.c", "-O2"),
     ("hbpe_pretok.c", "-O2"),
     ("hbpe_snappy.c", "-O2"),

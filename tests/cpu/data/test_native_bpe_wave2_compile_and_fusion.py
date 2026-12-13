@@ -335,6 +335,7 @@ int main(int argc, char **argv) {
     src_path.write_text(c_src, encoding="utf-8")
     c_files = [
         _CSRC_DIR / "hbpe_bpe_core.c",
+        _CSRC_DIR / "hbpe_cl100k.c",
         _CSRC_DIR / "hbpe_bpe_merge.c",
         _CSRC_DIR / "hbpe_bpe_gemma.c",
         _CSRC_DIR / "hbpe_pretok.c",
