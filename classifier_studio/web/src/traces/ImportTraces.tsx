@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from "react"
-import {ArrowLeft,ArrowRight,Download,FileText,LockKeyhole,RefreshCw,Upload} from "lucide-react"
+import {ArrowRight,Download,FileText,LockKeyhole,RefreshCw,Upload} from "lucide-react"
+import {hasStudy} from "../examples"
 import {download,readFile,type Project} from "../inbox/data"
 import {labels} from "../inbox/fit"
 import {parseTraces,type Mapping,type TraceFile} from "./parse"
@@ -95,7 +96,10 @@ export default function ImportTraces({onReady,exampleRows,exampleTitle}:Props){
           <path d="m19 2.9 17 7.5L36 10.4 19 18Z" fill="#ff752b"/>
         </svg><strong>Classifier Studio</strong><span>Built on Halo</span>
       </a>
-      <a className="quiet" href="?study=case"><ArrowLeft/>Study results</a>
+      <div className="mast-controls">
+        {hasStudy&&<a className="quiet" href="?study=inbox">Tagger</a>}
+        <a className="quiet" href="?study=case">Results</a>
+      </div>
     </div></header>
     <main>
       <div className="tr-intro">

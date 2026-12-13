@@ -116,7 +116,9 @@ function Masthead() {
     </a>
     <nav className="cs-menu" aria-label="On this page">
       <a href="#setup">How it works</a><a href="#import">Import study</a><a href="#results">Results</a><a href="#roadmap">Roadmap</a>
-      <a className="quiet" href={standalone?"#reproduce":inCollection ? "../index.html#writeups" : app()}>{standalone?<><Download/>Recipe</>:<><ArrowLeft/>{inCollection?"All tracks":"All tasks"}</>}</a>
+      {standalone?<a className="quiet" href="#reproduce"><Download/>Recipe</a>:
+        inCollection?<a className="quiet" href="../index.html#writeups"><ArrowLeft/>All tracks</a>:
+        <><a className="quiet" href={app("?study=inbox")}>Tagger</a><a className="quiet" href={app()}>Import</a></>}
     </nav>
   </div></header>
 }

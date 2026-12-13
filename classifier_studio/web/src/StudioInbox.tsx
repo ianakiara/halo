@@ -81,14 +81,18 @@ function Qwen({project,apply,current}:Props){
     expand(true);change(tab);reset()
     type(current.trim()||(support?"Customer: My package still has no tracking updates after eight days. Where is it?":""))
     void run("Checking local models…",async()=>{
-      const info=await service<State>("")
+      const [info,fp]=await Promise.all([service<State>(""),hash(rows)])
       update(info)
+      try{
+        const {models:saved}=await service<{models:Model[]}>("/runs",{fingerprint:fp})
+        list(saved.filter(m=>m.fingerprint===fp))
+      }catch{/* Restored runs remain optional. */}
       let previous=""
       try{previous=localStorage.getItem("studio.recent.qwen")||""}catch{}
       if(!job&&/^(word-)?[0-9a-f]{32}$/.test(previous)){
         try{
           const prev=await service<Job>("/training/"+previous)
-          if(prev.fingerprint===await hash(rows)||prev.status==="training")setJob(prev)
+          if(prev.fingerprint===fp||prev.status==="training")setJob(prev)
         }catch{/* The local runtime may be new. */}
       }
     })
@@ -102,9 +106,14 @@ function Qwen({project,apply,current}:Props){
       if(lastProject.current&&lastProject.current!==s){select(null);show(null);choose("");note("")}
       lastProject.current=s
       identify(s)
+      if(open){
+        void service<{models:Model[]}>("/runs",{fingerprint:s})
+          .then(({models:saved})=>{if(!stale)list(saved.filter(m=>m.fingerprint===s))})
+          .catch(()=>{})
+      }
     })
     return ()=>{stale=true}
-  },[rows])
+  },[rows,open])
   useEffect(()=>{
     if(!job||job.status!=="training")return
     let stale=false,timer=0
@@ -130,12 +139,17 @@ function Qwen({project,apply,current}:Props){
         openPanel.current(h==="#qwen"?"try":"train")
         requestAnimationFrame(()=>root.current?.scrollIntoView({block:"start"}))
       }
-      if(h==="#write")requestAnimationFrame(()=>document.querySelector("#write")?.scrollIntoView())
+      if(h==="#local-drafts"||h==="#write"){
+        const box=document.getElementById("local-drafts")
+        if(box instanceof HTMLDetailsElement)box.open=true
+        requestAnimationFrame(()=>document.querySelector(h)?.scrollIntoView({block:"start"}))
+      }
     }
     window.addEventListener("hashchange",onLink)
     window.addEventListener("studio-open-qwen",onLink)
+    window.addEventListener("studio-open-practice",onLink)
     if(!open)onLink()
-    return ()=>{window.removeEventListener("hashchange",onLink);window.removeEventListener("studio-open-qwen",onLink)}
+    return ()=>{window.removeEventListener("hashchange",onLink);window.removeEventListener("studio-open-qwen",onLink);window.removeEventListener("studio-open-practice",onLink)}
   },[])
   function ask(){
     if(!adapter)return
@@ -175,6 +189,7 @@ function Qwen({project,apply,current}:Props){
     })
   }
   return <section id="qwen" className="q-work" ref={root} aria-labelledby="q-title">
+    <span id="train-project" aria-hidden="true"/>
     <div className="q-header">
       <ChipArt working={!!busy||trainingNow}/>
       <div><div className="ib-by">White Circle Halo · ft-hf</div>
@@ -203,7 +218,7 @@ function Qwen({project,apply,current}:Props){
           <label>Saved adapter
             <select value={adapter?.id??""} disabled={!!busy||!fingerprint} onChange={e=>{select(e.target.value);reset()}}>
               {!adapter&&<option value="" disabled>Choose a saved adapter</option>}
-              {models.map(m=><option key={m.id} value={m.id}>{recipeName(recipeFor(m))} · {m.title}</option>)}
+              {models.map(m=><option key={m.id} value={m.id}>{m.title.toLowerCase().includes("tag words")?m.title:recipeName(recipeFor(m))+" · "+m.title}</option>)}
             </select>
           </label>
           {!adapter&&!!fingerprint&&<small role="status">
@@ -287,7 +302,7 @@ function Variations({project,apply}:Pick<Props,"project"|"apply">){
       put(r.text)
     }catch(e){say(fail(e))}finally{wait(false)}
   }
-  return <section className="q-rewrite" id="local-drafts">
+  return <section className="q-rewrite">
     {example&&<><h2>Practice with three more chats</h2>
       <p>Replay the saved drafts, then choose which ones to keep. This won’t spend any credits.</p></>}
     {example&&<button className="key" onClick={()=>add(pendingRows())}>Replay 3 OpenRouter drafts <ArrowRight/></button>}
@@ -321,8 +336,13 @@ function fromBatch(){
 export default function StudioInbox({initial}:{initial?:Project}){
   return <Tagger initial={initial??fromBatch()} extension={(project,apply,current)=><>
     {project.report&&<TraceComparison project={project} report={project.report}/>}
-    {project.start.length>0&&<Variations project={project} apply={apply}/>}
-    <div id="write"><TopicWriter project={project} apply={apply}/></div>
     <Qwen project={project} apply={apply} current={current}/>
+    <details className="q-optional" id="local-drafts" open={batchExample.length>0&&!!(project.report?.synthetic&&project.report.binding==="578274d6"&&project.start.length===44&&project.extras.length===0)}>
+      <summary>Add more practice examples (optional) <ChevronDown/></summary>
+      <div className="q-optional-body">
+        {project.start.length>0&&<Variations project={project} apply={apply}/>}
+        <div id="write"><TopicWriter project={project} apply={apply}/></div>
+      </div>
+    </details>
   </>}/>
 }

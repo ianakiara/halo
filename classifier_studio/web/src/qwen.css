@@ -44,4 +44,11 @@
 .q-restore p,.q-restore small,.q-restore button{display:block;margin-top:10px}
 .q-restore code{display:block;font-size:13px;user-select:all}
 .q-rewrite details:only-child{border:0;padding:0}
-#local-drafts{scroll-margin-top:90px}
+#local-drafts,#train-project{scroll-margin-top:90px}
+.q-optional{margin:24px 0 8px;border:1px solid var(--edge);border-radius:16px;background:#fffdf8;padding:4px 22px}
+.q-optional>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;font-size:15px;font-weight:600;color:#4f544c;cursor:pointer;list-style:none}
+.q-optional>summary::-webkit-details-marker{display:none}
+.q-optional>summary:hover{color:var(--accent)}
+.q-optional[open]>summary svg{transform:rotate(180deg)}
+.q-optional-body{padding-bottom:16px}
+.q-optional-body .q-rewrite{margin:10px 0 14px}

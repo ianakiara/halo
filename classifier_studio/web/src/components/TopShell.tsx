@@ -33,7 +33,7 @@ export function TopShell({
     <header>
       <div className="masthead">
         <div className="between">
-          <div className="brand" aria-label="Classifier Studio, built on Halo">
+          <a className="brand" href="./" aria-label="Classifier Studio, built on Halo">
             <svg className="studio-logo" aria-hidden="true" viewBox="0 0 38 38" fill="none">
               <path d="M2 22.4 19 30l17-7.6v5.2L19 35 2 27.6Z" fill="#bc370d"/>
               <path d="m2 14 17 7.5L36 14v5.4L19 27 2 19.4Z" fill="#fa6223"/>
@@ -41,7 +41,7 @@ export function TopShell({
               <path d="m19 2.9 17 7.5L19 18Z" fill="#ff752b"/>
             </svg>
             <strong>Classifier Studio</strong> <span>Built on Halo</span>
-          </div>
+          </a>
           {typed?<div className="mast-controls"><a href="./" className="quiet typed-back"><FolderOpen/> All tasks</a><span className="quiet connect"><i className="mode-dot"/> Customer service</span></div>:<div className="mast-controls">
             {tasks.length > 0 && (
               <button type="button" className="quiet tasks" disabled={busy || waveRunning} onClick={() => setPanel("tasks")}

@@ -156,7 +156,7 @@ class Studio:
                 torch.set_num_threads(3)
                 self.model=self.writer_model=None
                 if use_words:
-                    from words_model import WordModel
+                    from words.words_model import WordModel
                     self.model=WordModel(path,device="cpu",source=self.snapshot,labels=labels)
                 else:
                     self.model=Classifier(self.stock,path,device="cpu",source=self.snapshot,labels=labels)

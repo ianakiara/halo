@@ -68,14 +68,16 @@ button, summary { transition: color .15s, box-shadow .15s, transform .15s, backg
 .masthead { border-bottom:1px solid #25251c20; background:#fffefa }
 .masthead > div { max-width: 1376px; margin: auto; min-height: clamp(65px, 10vh - 7px, 77px); padding: 0 clamp(24px, 5vw, 80px) }
 .brand, .mast-controls { display: flex; align-items: center }
-.brand { white-space: nowrap }
-.brand strong { margin: 0 14px 0 9px; font-size: 24px; font-weight: 680; letter-spacing: -.05em }
+.brand { white-space: nowrap; text-decoration: none; color: inherit }
+.brand:hover strong { color: var(--accent) }
+.brand strong { margin: 0 14px 0 9px; font-size: 24px; font-weight: 680; letter-spacing: -.05em; transition: color .15s }
 .brand span { padding-left: 14px; border-left: 1px solid #cecdc7; color: #5e5e57; font-size: 14px; letter-spacing: -.015em; font-weight: 510 }
 .mast-controls { gap:22px; min-width:0 }
 .mast-controls .connect { white-space:nowrap; flex:none }
 .mast-controls .tasks { min-width:0 }
 .studio-logo { width: 32px; flex:none }
-.mast-controls .quiet { font-size: 13px; color: var(--ink) }
+.mast-controls .quiet { font-size: 13px; color: var(--ink); text-decoration: none }
+.mast-controls a.quiet:hover, a.quiet:hover { color: var(--accent) }
 .mast-controls .lucide-chevron-down { width: 14px; height: 14px }
 .tasks span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; max-width: 25vw }
 .tasks::after, .template-actions > button:first-child::after { content: ""; height: 18px; width: 1px; margin-left: 12px; background: var(--line) }

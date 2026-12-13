@@ -112,7 +112,7 @@ export default function Tagger({initial,extension}:Props){
         </svg>
         <strong>Classifier Studio</strong><span>Built on Halo</span>
       </a>
-      <div className="mast-controls"><a className="quiet" href="./"><ArrowLeft/>All tasks</a><a className="quiet" href="?study=case">Results</a>
+      <div className="mast-controls"><a className="quiet" href="./"><ArrowLeft/>Import</a><a className="quiet" href="?study=case">Results</a>
         <button className="quiet" onClick={()=>{setSaveError("");open("save")}}><Download/>Save project</button></div>
     </div></header>
     <main>
@@ -125,7 +125,7 @@ export default function Tagger({initial,extension}:Props){
         <button className="key" onClick={()=>open("import")}><Upload/>{isSample?"Use my data":"Open a project"}</button>
       </div>
       {extension&&<nav className="ib-project-nav" aria-label="Project tools">
-        <a href="#local-drafts">Add practice</a>
+        <a href="#local-drafts" onClick={()=>{if(location.hash==="#local-drafts")window.dispatchEvent(new Event("studio-open-practice"))}}>Add practice</a>
         {pending>0?<button onClick={()=>open("review")}>Review {pending} pending</button>:<a href="#training-rows">Training examples</a>}
         <a href="#qwen" onClick={()=>{if(location.hash==="#qwen")window.dispatchEvent(new Event("studio-open-qwen"))}}>Test Qwen</a>
         <a href="#train-project" onClick={()=>{if(location.hash==="#train-project")window.dispatchEvent(new Event("studio-open-qwen"))}}>Train with Halo <ArrowRight/></a>
