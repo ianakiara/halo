@@ -3,97 +3,43 @@
 ## Track
 
 - Track: `opt-nemotron`
-- Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` (`rev a9904d24bcc1d289a1950fa9d2b978c47cf903b9`)
+- Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
 - Category (optimization tracks): `data-processing`
 - Reference row (optimization tracks): `nemotron-3.5-lightning-data-processing-cpu16`
-- Best-use tracks: none (no partner API used; `partner_tracks: []`)
-- Team lead: <!-- @github-handle -->
+- Best-use tracks: none
+- Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `submit/opt-nemotron`
-- Shared-code disclosure: the engine code on this branch (its `halo/` git tree,
-  `results/nemotron-3.5-lightning-data-processing-cpu16/receipts/source_trees.json`) is identical to
-  `submit/opt-gemma`, `submit/opt-gpt-oss`, `submit/opt-hf`, `submit/opt-inkling` and `submit/opt-mistral`. This entry
-  reports the `nemotron-3.5-lightning-data-processing-cpu16` reference row.
 
 ## What changed and why
 
-The change speeds up text tokenization, Parquet reading, best-fit-decreasing packing and Arrow dataset writing in
-Halo's 16-CPU dataset preparation. `halo/data/pipeline/native_bpe/` compiles a C99 + pthreads engine per launch into a
-process-owned temporary directory, which tokenizes, decodes Parquet and packs; `halo/data/pipeline/fast_text_prep.py`
-runs it in process and streams the packed rows to Arrow shards;
-`halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}` wire it into the tool's
-single-process `mode="text"` runs. Tests give the same packed `input_ids` and `seq_lengths` with and without the
-native module (`tests/cpu/data/test_native_bpe_and_fast_text_prep.py:337-363`;
-[detail](SUBMISSION_DETAILS.md#what-changed-and-why)).
-
-## General-workload guarantee
-
-Only single-rank `mode="text"` runs of the dataset preparation tool that pass the fast-path gate
-(`fast_text_prep.py:528-560`) take the in-process path: the C99 engine or, if it declines, the Rust `tokenizers`
-library tokenizes the text, and lazy local Parquet can go through native Parquet readers first
-(`fast_text_prep.py:1258-1292`, `fast_text_prep.py:903-913`). If the combined gate fails, splits are dispatched one by
-one through Halo's standard path, which gates each text split again (`preparation.py:133-152`,
-`tokenization.py:230-245`). A multi-process launch is refused (`prepare_dataset_tool.py:319-325`). Without a C
-compiler, a gated run warns (`native_bpe/engine.py:415-422`), encodes with the Rust library
-(`fast_text_prep.py:71-87`) and, when packing, uses TRL's packer (`fast_text_prep.py:930-953`,
-`native_bpe/engine.py:1298-1299`). Which declines warn and which are silent:
-[details](SUBMISSION_DETAILS.md#general-workload-guarantee); CPU tests check parity, fork safety and these fallbacks.
+Halo’s [text preparation pipeline](../halo/data/pipeline/fast_text_prep.py) now reads local Parquet, tokenizes text with parallel C99 workers and packs tokens into Arrow batches in one process. This avoids handoffs between stages. Tests compare token IDs and sequence lengths. Our Gemma, GPT-OSS, HF, Inkling and Mistral entries use the [same engine](../results/nemotron-3.5-lightning-data-processing-cpu16/receipts/source_trees.json).
 
 ## Result
 
-Headline: rows/s over the whole pinned text sample on 16 pinned CPUs: base **2937.3**, measured head **130467.6** =
-**44.4176x (+4341.76%)**, noise ±5.60%, 1 of 1 points outside noise, all four kit checks passed (batch digests on
-every repeat). Conditions: row `nemotron-3.5-lightning-data-processing-cpu16`, one discarded warm-up and 10
-interleaved cold launches per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, Colab x86_64 host `33d4e98388da`
-(AMD EPYC 7B13, 16 pinned vCPUs 0-15; `receipts/host_info.txt`). Median seconds from launch to exit: base 42.95,
-measured head 9.6.
+**2,937.3 → 130,467.6 rows/s (44.4176×)** on the pinned FineWeb-Edu sample. Median time from launch to exit fell from **42.95 to 9.60 seconds**, a difference of **33.35 seconds**.
 
-- Headline and lock runs: Colab commit `4e06b6ec111c76bf292a851a1bb4546ce9761764`, outside this branch's history; this
-  branch has the same C source tree plus Python hardening (`receipts/source_trees.json`). Checkout `b07d1d3dd4af` with
-  this branch's `halo/` tree vs that commit, 3 repeats per side: median-rate ratio 0.9889x, within noise ±8.52%, kit
-  checks passed
-  ([receipt](../results/nemotron-3.5-lightning-data-processing-cpu16/receipts/final_tree_x3_result.json)).
-- Against the parent lock `ca883d8e3be7360711eaec4daad42c4e2001dc1f`, measured head, same host: 81942.3 -> 128640.8
-  rows/s = 1.5698x (+56.98%), noise ±11.49%, 10/10 batch digests matched.
-- `run.minutes` 2: one cold `run.command` launch on CPUs 0-15, including download and data build, took 93.397 s on
-  this branch's halo tree (head `b07d1d3dd4af`; `receipts/cold_pinned_summary.json`).
-- Randomness: no seed or shuffle in the row's config (`result.json` records `seed: null`); launch order and noise
-  scoring follow fixed rules (`compare.py:103-113`, `judging.py:67-69`); random cache ids and temporary paths made
-  during preparation vary but are outside the batch digests, which matched on every measured repeat
-  ([sources](SUBMISSION_DETAILS.md#randomness-sources)).
-- All results are measured outputs, receipts at `results/nemotron-3.5-lightning-data-processing-cpu16/`; gains are
-  arithmetic on the measured rates, rounded against the entry ([rounding](SUBMISSION_DETAILS.md#rounding)).
+Both versions ran on 16 pinned AMD EPYC 7B13 vCPUs in Colab. We discarded one warm-up per side and interleaved ten cold runs per side, without shuffle or a random seed. All four benchmark checks passed, including batch digests on every repeat. The speedup exceeded the 5.60% noise margin. [Benchmark](../results/nemotron-3.5-lightning-data-processing-cpu16/result.json)
+
+The measured commit `4e06b6ec` is outside this branch’s history. The final version shares its C code and adds Python changes. In three repeats per side the final version delivered 0.9889× the measured rate, within ±8.52% noise. [Comparison](../results/nemotron-3.5-lightning-data-processing-cpu16/receipts/final_tree_x3_result.json)
+
+Against the earlier engine `ca883d8e`, throughput rose from 81,942.3 to 128,640.8 rows/s. All ten batch digests matched. [Timing details](SUBMISSION_DETAILS.md#result)
 
 ## How to reproduce
+
+Run the command below on `db5cca3f` and the submission branch, from each checkout root with separate scratch directories. Use CPUs 0–15 and no GPU. Allow two minutes for one cold run including data download and preparation (93.397 seconds measured).
 
 ```bash
 python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-data-processing-cpu16
 ```
 
-Paired comparison of the current checkout against the stock base:
-
-```bash
-python scripts/benchmarks/reference/compare.py run nemotron-3.5-lightning-data-processing-cpu16 \
-  --base db5cca3f2f529557a50dc9c76d116469dfbbdb32 --repeats 10
-```
-
 ## What it builds on
 
-- White Circle Halo (`https://github.com/whitecircle/halo`) at `db5cca3f2f529557a50dc9c76d116469dfbbdb32`
-- `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
-  (`https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`): reads tokenizer and config files at
-  the pinned revision.
-- Unicode 16.0 character data (Unicode License V3), compressed into
-  `halo/data/pipeline/native_bpe/unicode_lut.py:1-7`.
+[Halo](https://github.com/whitecircle/halo) · [Nemotron](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16) · [Unicode character data](../halo/data/pipeline/native_bpe/unicode_lut.py)
 
 ## Limits
 
-- CPU text data processing only.
-- The reported paired benchmarks used CPUs 0-15 on the host above.
-- The C99 path needs a host C compiler (`$CC`, else `gcc` or `clang`; `native_bpe/engine.py:163-173`); without one, it
-  falls back as above.
-- One existing test helper also stubs both fast text entry points
-  ([`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md#limits)).
+Only single-rank CPU text workloads qualify. Other splits use Halo’s standard path. Unsupported pages can use PyArrow. Without a C compiler, Halo warns and uses Rust tokenizers and TRL packing. One test helper stubs both fast text entry points. [Fallbacks](SUBMISSION_DETAILS.md#general-workload-guarantee) · [Test limits](SUBMISSION_DETAILS.md#limits)
 
 ## Acknowledgment
 
-Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @ianakiara, 2026-12-12; @anispiderman, 2026-12-12

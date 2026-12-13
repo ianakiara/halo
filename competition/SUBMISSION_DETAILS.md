@@ -1,8 +1,6 @@
 # Submission details: opt-nemotron
 
-Linked from [`SUBMISSION.md`](SUBMISSION.md), which is kept to one page. The sections below hold the long-form text
-that `SUBMISSION.md` carried before the one-page trim, with the corrections listed in the change notes made in place,
-plus the rounding rule and the source of each random value.
+See the [submission](SUBMISSION.md) for the headline result and the [manifest](submission.yaml) for the exact run settings.
 
 ## Rounding
 
