@@ -61,4 +61,4 @@ One GPU (`RTX 6000 PRO`); `scripts/benchmarks/reference/configs/muse-glimmer-30b
 
 ## Acknowledgment
 
-Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)
+Rules read and accepted by: @ianakiara, 2026-12-12; @anispiderman, 2026-12-12

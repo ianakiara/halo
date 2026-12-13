@@ -93,11 +93,11 @@ partner:
   url: ""
   video: ""
 final_review: false
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/opt-meta.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
 - "https://github.com/whitecircle/halo"
 - "https://huggingface.co/meta-models/Muse-Glimmer-30B"
-writeup: ""
+writeup: "https://huggingface.co/spaces/ianakiaradavid/opt-meta-muse-glimmer"
 artifacts:
 - results/muse-glimmer-30b-sft-lora-1gpu/result.json
 agents:
