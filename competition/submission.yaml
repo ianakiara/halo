@@ -1,4 +1,4 @@
-# Halo Competition submission. Review copy, awaiting matched evaluation and public links.
+# Halo Competition submission. Review copy. Historical headline and separate matched replication. Awaiting release clearance.
 schema: 1
 track: ft-meta
 partner_tracks: []
@@ -80,8 +80,7 @@ result:
   seed: 42
   conditions: Historical H200 receipt for the original parser. 450 evaluation cases, 6 domains, 300 forecast tasks and 150 synthetic traps. Greedy decoding repeated with seeds
     101, 102 and 103, batch 64, 1024-token cap, low reasoning. The same 450 cases are reused. Forecast success requires valid output, MASE under 1 against the in-history seasonal
-    scale, at least half of targets covered and scaled mean width above 0 and at most 12. The new validator enforces the visible JSON answer. Strict paired results must be measured
-    before finalizing.
+    scale, at least half of targets covered and scaled mean width above 0 and at most 12. The new validator enforces the visible JSON answer. The RTX check used one seed and two separate batch-32 launches. Its results are in extra.
   points:
     - label: Forecasts passing all error and interval criteria, 300 cases
       baseline: 0.27
@@ -152,6 +151,7 @@ artifacts:
   - competition/receipts/ft_meta_ts_forecast/overlap_audit.json
   - competition/receipts/ft_meta_ts_forecast/replay_strict.json
   - competition/receipts/ft_meta_ts_forecast/full_id_audit.json
+  - competition/receipts/ft_meta_ts_forecast/matched_s101_b32.json
 agents:
   - name: Antigravity CLI
     model: gemini-4-neon-xhigh (planning) / gemini-4-hydrogen-high (execution)
@@ -183,3 +183,9 @@ extra:
   template_sha256: "d3b1ddb2ded615b720b6d853099747af76e6a141a5f5797856b905bb0e51bc56"
   ultrachat_rebuild_revision: "8049631c405ae6576f93f445c6b8166f76f5505a"
   gsm8k_rebuild_revision: "740312add88f781978c0658806c59bc2815b9866"
+  original_counts: "H200 B64, base 211/450 and adapter 315/450. Forecasts 81 to 166. Abstentions 130 to 149. Net 104, split 85 and 19. Sparse false abstentions 27 to 4. Ensemble 194/300."
+  optimizer_batch: "4 examples × 8 accumulation steps = 32 per step on 1 GPU."
+  original_selection: "General-500 change in points, A180 -7.8 and D110 -0.6. Development issue under review."
+  strict_matched_450: "1 RTX PRO 6000, batch 32, seed 101 only. Base 194/450, adapter 316/450. Change +27.11 percentage points (95% interval +22.14 to +32.16)."
+  strict_matched_355: "Same predictions on retrospective subset. Base 142/355, adapter 248/355. Change +29.85 percentage points (95% interval +24.44 to +35.47)."
+  matched_receipt_sha256: "5b135c3756130b56d2a3cb8f1f31cad643a4dc0647d6310ce5c6418a4522bff7"

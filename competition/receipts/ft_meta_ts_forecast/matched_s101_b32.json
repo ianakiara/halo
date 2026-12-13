@@ -1,0 +1,161 @@
+{
+  "artifacts": {
+    "bare": {
+      "adapter": null,
+      "operator_summary_sha256": "cf3ac5ad81cb3c34f71372bc3edc8bce6134622b20c4062151a84d55cb2d216b",
+      "predictions_sha256": "e34bd316132caaca66240bebfb9ea12909738473ae9c09ca95ec4a589e67898b"
+    },
+    "trained": {
+      "adapter": {
+        "adapter_config_sha256": "79cfeefbe165ca7da46f727ead60487d99b756ee9048638567258d87771f2683",
+        "adapter_weights_sha256": "e1f1330e82d00e15f4954d9c2ed06e701782e981a9e32fbc765f325bda93e392",
+        "checkpoint_fingerprint_sha256": "0b1209ef376b6bc6c1ccdf03b7effd0a09cdfd36a88ff35e0a277447ac6a9da4"
+      },
+      "operator_summary_sha256": "c866524231b93d56d81292d0d66e6c07a5bff1a47fa41cc4ac148e26309f9509",
+      "predictions_sha256": "926a42b4a0c383f810c0d45fd8f1cec031358ce556638935bfdb68bdcb204860"
+    }
+  },
+  "bootstrap": {
+    "limits": "Intervals cover case sampling for this seed only.",
+    "method": "paired cluster bootstrap over series_id; all seeds and items of one series resampled together",
+    "resamples": 2000,
+    "rng_seed": 42,
+    "unit": "source series"
+  },
+  "original_450": {
+    "arms": {
+      "bare": {
+        "abstention_n": 150,
+        "exact_reason": 77,
+        "forecast_n": 300,
+        "forecast_on_trap": 20,
+        "forecast_pass": 67,
+        "hard_negative_abstain": 31,
+        "hard_negative_n": 48,
+        "n": 450,
+        "reasoning_fallback_excluded": 13,
+        "schema_ok": 411,
+        "strict_json_ok": 411,
+        "task_pass": 194,
+        "valid_abstentions": 127
+      },
+      "trained": {
+        "abstention_n": 150,
+        "exact_reason": 149,
+        "forecast_n": 300,
+        "forecast_on_trap": 1,
+        "forecast_pass": 167,
+        "hard_negative_abstain": 4,
+        "hard_negative_n": 48,
+        "n": 450,
+        "reasoning_fallback_excluded": 0,
+        "schema_ok": 450,
+        "strict_json_ok": 450,
+        "task_pass": 316,
+        "valid_abstentions": 149
+      }
+    },
+    "both_fail": 120,
+    "both_pass": 180,
+    "only_bare": 14,
+    "only_trained": 136,
+    "primary": {
+      "baseline": 0.4311111111111111,
+      "candidate": 0.7022222222222222,
+      "ci_95": [
+        0.22142281105990783,
+        0.32160169439965924
+      ],
+      "cluster_key": "series_id",
+      "delta": 0.2711111111111111,
+      "n_clusters": 245,
+      "n_paired": 450
+    }
+  },
+  "retrospective_355": {
+    "arms": {
+      "bare": {
+        "abstention_n": 119,
+        "exact_reason": 61,
+        "forecast_n": 236,
+        "forecast_on_trap": 16,
+        "forecast_pass": 42,
+        "hard_negative_abstain": 30,
+        "hard_negative_n": 39,
+        "n": 355,
+        "reasoning_fallback_excluded": 13,
+        "schema_ok": 317,
+        "strict_json_ok": 317,
+        "task_pass": 142,
+        "valid_abstentions": 100
+      },
+      "trained": {
+        "abstention_n": 119,
+        "exact_reason": 119,
+        "forecast_n": 236,
+        "forecast_on_trap": 0,
+        "forecast_pass": 129,
+        "hard_negative_abstain": 3,
+        "hard_negative_n": 39,
+        "n": 355,
+        "reasoning_fallback_excluded": 0,
+        "schema_ok": 355,
+        "strict_json_ok": 355,
+        "task_pass": 248,
+        "valid_abstentions": 119
+      }
+    },
+    "both_fail": 95,
+    "both_pass": 130,
+    "only_bare": 12,
+    "only_trained": 118,
+    "primary": {
+      "baseline": 0.4,
+      "candidate": 0.6985915492957746,
+      "ci_95": [
+        0.24443452380952382,
+        0.3547531277047762
+      ],
+      "cluster_key": "series_id",
+      "delta": 0.2985915492957746,
+      "n_clusters": 224,
+      "n_paired": 355
+    }
+  },
+  "scope": "One matched reproduction seed. The 355 retained items reuse predictions from batches on the original 450. Neither view is a new independent test.",
+  "scoring": "Final answer only. Empty answers and legacy reasoning echoes fail. The primary metric accepts valid abstentions even when the reason is wrong.",
+  "screened_eval_sha256": "1ca5b202f03506020e1ecfd64afc5ee417bca1d9f67fd642e5476f83c7cd5336",
+  "shared": {
+    "base_model": "meta-models/Muse-Glimmer-30B",
+    "base_revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+    "env": {
+      "chronos_revision": "eeecad0b82a8c237e212ce6f8d1abecb513e2cec",
+      "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB",
+      "packages": {
+        "accelerate": "1.11.0",
+        "peft": "0.22.0",
+        "torch": "2.11.0+cu130",
+        "transformers": "5.26.0",
+        "trl": "1.14.2"
+      },
+      "platform": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "python_version": "3.12.3"
+    },
+    "eval_jsonl_sha256": "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66",
+    "generation": {
+      "batch_size": 32,
+      "max_new_tokens": 1024,
+      "reasoning_effort": "low",
+      "stop_token_ids": [
+        200001,
+        200008
+      ],
+      "temperature": 0.0,
+      "top_p": 0.95
+    },
+    "n_items": 450,
+    "seeds": [
+      101
+    ]
+  }
+}

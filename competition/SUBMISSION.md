@@ -12,13 +12,13 @@
 
 ## What changed and why
 
-A forecasting service has to decide when it has enough history. We trained a rank-64 LoRA to return a forecast with bounds or a reason to abstain. Mixing 662 general examples into 2,880 forecasting and abstention examples helped us keep a useful checkpoint when an earlier candidate lost 7.8 points on our general check.
+A forecasting service has to decide when it has enough history. We trained a rank-64 LoRA to return a forecast with bounds or a reason to abstain. An early checkpoint lost 7.8 points on our general check. We mixed 662 general examples into 2,880 time-series examples and changed several training settings. The selected checkpoint lost 0.6 points on that check.
 
 ## Result
 
 In the [original H200 evaluation](receipts/ft_meta_ts_forecast/sealed_r3_summary.json), the adapter passed **315 of 450** cases and the base passed **211**. Of the 104 additional passes, 85 came from forecasts and 19 from synthetic abstention cases. On 48 sparse but usable series, false abstentions fell from 27 to 4. The classical ensemble passed 194 of the 300 forecast cases, ahead of the adapter’s 166.
 
-The historical evaluator accepted a broader answer format. [Strict rescoring](receipts/ft_meta_ts_forecast/replay_strict.json) on a separate RTX PRO 6000 run gave 316/450 for the adapter at batch 32 and 186/450 and 195/450 for the base at batches 16 and 64. A matched strict comparison remains open.
+The H200 comparison used one GPU, batch 64 and three greedy passes over the same cases with seeds 101–103. [A separate strict check](receipts/ft_meta_ts_forecast/matched_s101_b32.json) at batch 32 and seed 101 on one RTX PRO 6000 gave **194/450** for the base and **316/450** for the adapter. On the retrospective subset the counts were 142/355 and 248/355.
 
 ## How to reproduce
 
@@ -29,7 +29,7 @@ bash scripts/ft_meta_ts_forecast/reproduce.sh
 python -B -m scripts.ft_meta_ts_forecast.judge_eval --paired --split sealed --seeds 101,102,103 --batch-size 64
 ```
 
-The first command trains. The second scores the pinned [step 110 adapter](https://huggingface.co/Anivashisht/halo-muse-glimmer-30b-ts-forecast-lora) alongside the base. [The manifest](submission.yaml) includes the portable trainer command for both revisions. [Details](SUBMISSION_DETAILS.md) cover retraining, inputs, checks and the supplemental evaluation.
+The first command trains on one H200 with seed 42, a 1,536-token limit and 32 examples per optimizer step. The second scores the pinned [step 110 adapter](https://huggingface.co/Anivashisht/halo-muse-glimmer-30b-ts-forecast-lora) alongside the base. [The manifest](submission.yaml) includes the portable trainer command for both revisions. [Details](SUBMISSION_DETAILS.md) cover retraining, inputs, checks and the supplemental evaluation.
 
 ## What it builds on
 

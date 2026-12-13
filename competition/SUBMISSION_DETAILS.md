@@ -27,17 +27,40 @@ A valid abstention uses empty arrays and an allowed reason. Exact agreement with
 
 ## A stronger check of the base
 
-[Aggregate rescoring of saved RTX PRO 6000 predictions](receipts/ft_meta_ts_forecast/replay_strict.json) were rescored on CPU at seed 101. The earlier files separated reasoning and answer fields but lacked the original token stream. For these files only, identical nonempty reasoning and answer fields count as a missing answer. We excluded 18 such outputs at batch 16, 20 at batch 64 and zero for the adapter. None of those exclusions changed the pass counts. New evaluations keep the original generation for every seed locally.
+[Earlier batch diagnostics](receipts/ft_meta_ts_forecast/replay_strict.json) used saved RTX PRO 6000 outputs at seed 101. The old runner stored answer and reasoning fields. The strict parser treated 18 repeated reasoning strings at batch 16, 20 at batch 64 and zero for the adapter as missing answers. These corrections left the pass counts unchanged.
 
-| RTX run | Passes / 450 | Forecast passes / 300 | MASE < 1 / 300 | Beat seasonal naive on future values / 300 | Correct reasons / valid abstentions |
+| Earlier RTX run | Passes / 450 | Forecast passes / 300 | MASE < 1 / 300 | Beat seasonal naive on future values / 300 | Correct reasons / valid abstentions |
 |---|---:|---:|---:|---:|---:|
 | Base, batch 16 | 186 | 58 | 73 | 29 | 77 / 128 |
 | Base, batch 64 | 195 | 66 | 78 | 42 | 76 / 129 |
 | Adapter, batch 32 | 316 | 167 | 169 | 174 | 149 / 149 |
 
-The old `beats_seasonal_naive_rate` field measured MASE below one. The new metric compares absolute error on the same future targets. A direct comparison can therefore go in either direction. The base varies with batching and hardware. Since the existing RTX runs used different batches, they are diagnostics. No paired interval is claimed from these runs.
+The old `beats_seasonal_naive_rate` field measured MASE below one. The new metric compares absolute error on the same future targets. A direct comparison can therefore go in either direction. The base varies with batching and hardware. We draw no paired conclusion from the unequal batches.
 
-A fresh paired run joins arms by item and seed and resamples entire source series with replacement. The 450 cases have 245 parent series after qualifying names by domain and linking synthetic noise to its parent. All observations and seeds from a series travel together in each of 2,000 bootstrap samples. Conditional median error uses forecasts valid in both arms.
+### Did the difference hold at the same batch size?
+
+We compared the same 450 cases on one RTX PRO 6000 using batch 32, greedy decoding and seed 101. We scored only the visible answer. The base passed 194 and the adapter passed 316. Of the 450 cases, 136 passed only with the adapter and 14 passed only with the base. The net change was +27.11 percentage points (95% interval +22.14 to +32.16). Of the 122 additional passes, 100 came from forecasts and 22 from valid abstentions.
+
+| Matched metric | Base | Step 110 |
+|---|---:|---:|
+| All passes / 450 | 194 | 316 |
+| Forecasts passing all criteria / 300 | 67 | 167 |
+| Valid abstentions / 150 | 127 | 149 |
+| Exact abstention reasons / 150 | 77 | 149 |
+| Forecasts on synthetic traps / 150 | 20 | 1 |
+| False abstentions on usable sparse cases / 48 | 31 | 4 |
+| Strict JSON / 450 | 411 | 450 |
+| Valid schema / 450 | 411 | 450 |
+
+[Matched receipt](receipts/ft_meta_ts_forecast/matched_s101_b32.json) includes input and output hashes, settings and both denominators for reason accuracy. Exact reasons among valid abstentions were 77/127 for the base and 149/149 for the adapter. The older runner recorded separated text fields. We treated 13 base answers and 0 adapter answers that repeated reasoning as missing answers. These failures stay in the denominator.
+
+We matched each case by ID and resampled whole source series 2,000 times with bootstrap seed 42. Each synthetic case stays with its parent. The 95% percentile interval measures variation across 245 series for this seed. It excludes variation across training runs, selection, hardware and generation seeds. For display we truncate percentage-point gains and both positive interval bounds to two decimals. The linked receipt retains full precision.
+
+To repeat the comparison with the current parser, use the command below with the same hardware and dependencies. The new evaluator retains the original output locally. The stored comparison used the prior generator with strict offline rescoring. The base and adapter used separate launches. A clean three-seed run of the final public export is pending. The matched check does not replace the original H200 measurement.
+
+```bash
+python -B -m scripts.ft_meta_ts_forecast.judge_eval --paired --split sealed --seeds 101 --batch-size 32
+```
 
 ## Training and selection
 
@@ -59,7 +82,10 @@ We withheld every flagged parent series with its associated traps, leaving 222 d
 |---|---:|---:|---:|
 | Base, batch 16 | 30 | 102 | 132 |
 | Base, batch 64 | 41 | 102 | 143 |
+| Base, batch 32 | 42 | 100 | 142 |
 | Adapter, batch 32 | 129 | 119 | 248 |
+
+The same batch-32 comparison on the 355 retained cases changed by +29.85 percentage points (95% interval +24.44 to +35.47) across 224 series. Of those 355 cases, 118 passed only with the adapter and 12 passed only with the base. The retained series cover horizons 7, 8 and 12. All three have training-derived interval multipliers.
 
 This is a sensitivity check on existing outputs after the historical results were known. It preserves original batch composition. Running the smaller input as its own batch can produce different outputs. Do not treat it as a fresh paired score.
 
