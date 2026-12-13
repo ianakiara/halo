@@ -24,4 +24,3 @@ export function checkUpload(contents: string): number {
   if (count < 2) throw new Error("Add at least two labeled rows to this dataset.");
   return count;
 }
-

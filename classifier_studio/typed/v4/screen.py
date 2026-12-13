@@ -33,4 +33,3 @@ def screen(rows,corpus):
     # The two siblings are intentionally similar. Never deduplicate them against each other.
     if tokens(rows[0]['state']['thread'][-1]['text'])==tokens(rows[1]['state']['thread'][-1]['text']):
         raise ValueError('no meaningful change')
-

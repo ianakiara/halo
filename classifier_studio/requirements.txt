@@ -2,3 +2,4 @@ numpy>=1.26
 PyYAML>=6
 pytest>=8
 jsonschema>=4
+safetensors>=0.4

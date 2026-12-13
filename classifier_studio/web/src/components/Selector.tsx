@@ -41,4 +41,3 @@ export function Selector({ choices, index, select, disabled, live=false }: Selec
     </fieldset>
   );
 }
-

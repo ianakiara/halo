@@ -153,7 +153,7 @@ textarea.mono { font-size: 12px }
 input[type=range] { padding: 0; box-shadow: none; accent-color: var(--accent); cursor: pointer }
 input[type=checkbox] {
   appearance: none; cursor: pointer; flex: none; min-height: 0; height: 24px; width: 42px; padding: 2px;
-  border-radius: 15px; background: #a5a69f; border: 1px solid #898a83; 
+  border-radius: 15px; background: #a5a69f; border: 1px solid #898a83;
 }
 input[type=checkbox]::after {
   content: ""; display: block; border-radius: 50%; width: 18px; height: 18px;

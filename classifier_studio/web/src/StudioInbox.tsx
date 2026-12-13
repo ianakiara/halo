@@ -25,7 +25,7 @@ async function service<T>(rest:string,body?:object):Promise<T>{
     response=await fetch(url+rest,{cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",
       signal:AbortSignal.timeout(45000),
       ...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})})
-  }catch{throw Error("No answer from local Studio. Check that start_local.py is running on this computer.")}
+  }catch{throw Error("No answer from local Studio. Check that typed/v5/sidecar.py is running on this computer.")}
   if(!response.ok)throw Error((await response.json()).error||"Check the selected model.")
   if(rest==="/kit")return await response.blob() as T
   return response.json()

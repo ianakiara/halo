@@ -126,4 +126,3 @@
   .template-actions > button:first-child::after { margin-left:2px }
 }
 @media (prefers-reduced-motion:reduce) { .file-pages,.file-flap { transition:none } }
-
