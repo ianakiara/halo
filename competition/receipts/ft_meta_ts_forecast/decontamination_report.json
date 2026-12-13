@@ -1,0 +1,101 @@
+{
+  "source_dataset": "autogluon/chronos_datasets",
+  "source_revision": "eeecad0b82a8c237e212ce6f8d1abecb513e2cec",
+  "seed": 42,
+  "counts": {
+    "train": 2880,
+    "dev": 240,
+    "sealed": 450
+  },
+  "decontamination": {
+    "train_count": 2880,
+    "train_domains": [
+      "ercot",
+      "m4_hourly",
+      "m4_weekly",
+      "monash_covid_deaths",
+      "monash_fred_md",
+      "monash_m3_monthly",
+      "monash_pedestrian_counts",
+      "nn5"
+    ],
+    "pearson_threshold": 0.99,
+    "splits": {
+      "dev": {
+        "count": 240,
+        "domains": [
+          "monash_electricity_weekly",
+          "monash_m1_monthly"
+        ],
+        "domain_overlap": [],
+        "series_id_overlap_count": 0,
+        "exact_sequence_overlap": 0,
+        "max_pearson_vs_train": 0.973844,
+        "shape_leak_count": 0,
+        "shape_leaks_sample": [],
+        "passed": true
+      },
+      "sealed": {
+        "count": 450,
+        "domains": [
+          "exchange_rate",
+          "monash_hospital",
+          "monash_kdd_cup_2018",
+          "monash_tourism_monthly",
+          "taxi_1h",
+          "wind_farms_daily"
+        ],
+        "domain_overlap": [],
+        "series_id_overlap_count": 0,
+        "exact_sequence_overlap": 0,
+        "max_pearson_vs_train": 0.908135,
+        "shape_leak_count": 0,
+        "shape_leaks_sample": [],
+        "passed": true
+      }
+    },
+    "passed": true
+  },
+  "conformal_multipliers": {
+    "7": [
+      1.2407100826030457,
+      1.4702690888223626,
+      1.4970588804701075,
+      1.6803909912681012,
+      1.8277505842194464,
+      1.7517139227257872,
+      2.115253186283742
+    ],
+    "8": [
+      1.0679270475416371,
+      1.323027882872152,
+      1.4029686567229196,
+      1.4766277809708592,
+      1.5737549733455327,
+      1.7809108106478515,
+      1.985448992554,
+      1.9573282015570788
+    ],
+    "12": [
+      1.52481904956449,
+      1.9229676742813575,
+      2.003987838401461,
+      2.2119336785150367,
+      2.3291763381509214,
+      2.5492805625665125,
+      2.4663729206322946,
+      2.5619831684794914,
+      2.8553790553224685,
+      2.7981268106698414,
+      2.774457179460324,
+      2.9927241983875956
+    ]
+  },
+  "files_sha256": {
+    "train_to_self.jsonl": "4e9b5912f55e6ac84fd65fd2d9144208346cb38161af1d1412952a19b040e13b",
+    "train_direct.jsonl": "799ec3a1d9ce90c883df7aabadfe5e9a1bedfc1c0a077192318c6cfb2dd1325a",
+    "dev_eval.jsonl": "f40cde055755538630ffa34d8924ce5fa08721b109fecdeeda2007df56df1810",
+    "sealed_eval.jsonl": "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66",
+    "conformal_calibration.json": "27fd01cf1672103a667e9bc60404e41bf4889eaef08d80195a6dfdd176a8b3a1"
+  }
+}

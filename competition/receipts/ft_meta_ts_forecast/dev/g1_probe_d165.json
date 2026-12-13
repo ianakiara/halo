@@ -1,0 +1,57 @@
+{
+  "pack_sha256": "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6",
+  "n_tasks": 100,
+  "bare_from_cache": false,
+  "reasoning_effort": "low",
+  "initial_cap": 1024,
+  "final_cap": 1024,
+  "bare_accuracy": 0.92,
+  "trained_accuracy": 0.9,
+  "delta": -0.020000000000000018,
+  "paired_bootstrap": {
+    "n_paired": 100,
+    "baseline": 0.92,
+    "candidate": 0.9,
+    "delta": -0.020000000000000018,
+    "ci_95": [
+      -0.050000000000000044,
+      0.0
+    ]
+  },
+  "bare_at_cap_count": 0,
+  "trained_at_cap_count": 1,
+  "by_benchmark": {
+    "mmlu": {
+      "n": 60,
+      "bare_accuracy": 0.8833333333333333,
+      "trained_accuracy": 0.8666666666666667,
+      "delta": -0.016666666666666607
+    },
+    "aqua_rat": {
+      "n": 40,
+      "bare_accuracy": 0.975,
+      "trained_accuracy": 0.95,
+      "delta": -0.025000000000000022
+    }
+  },
+  "verdict": "NON_REGRESSION_FAIL",
+  "wall_seconds": 304.001,
+  "adapter_fingerprint": {
+    "adapter_config_sha256": "79cfeefbe165ca7da46f727ead60487d99b756ee9048638567258d87771f2683",
+    "adapter_weights_sha256": "af05d0b308893df8032aa42f9083fb61dcf2d10966d9bbd57cfe1e1a1fc57a9a",
+    "checkpoint_fingerprint_sha256": "496da94f7795d85c083ccf2f5368b6aff903a050fd2a95b7e891a6e2602340da"
+  },
+  "env": {
+    "python_version": "3.12.3",
+    "platform": "Linux-6.11.0-1016-nvidia-x86_64-with-glibc2.39",
+    "gpu_name": "NVIDIA H200, 143771 MiB",
+    "chronos_revision": "eeecad0b82a8c237e212ce6f8d1abecb513e2cec",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "transformers": "5.26.0",
+      "peft": "0.22.0",
+      "trl": "1.14.2",
+      "accelerate": "1.11.0"
+    }
+  }
+}

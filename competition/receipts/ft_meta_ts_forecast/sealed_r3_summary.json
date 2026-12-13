@@ -1,0 +1,1883 @@
+{
+  "eval_jsonl": "/scratch/ft_meta_data/sealed_eval.jsonl",
+  "eval_jsonl_sha256": "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66",
+  "n_items": 450,
+  "base_model": "meta-models/Muse-Glimmer-30B",
+  "base_revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+  "adapter_path": "/scratch/runs/arm_d_anchored_r64/checkpoint-110",
+  "adapter_fingerprint": {
+    "adapter_config_sha256": "79cfeefbe165ca7da46f727ead60487d99b756ee9048638567258d87771f2683",
+    "adapter_weights_sha256": "e1f1330e82d00e15f4954d9c2ed06e701782e981a9e32fbc765f325bda93e392",
+    "checkpoint_fingerprint_sha256": "0b1209ef376b6bc6c1ccdf03b7effd0a09cdfd36a88ff35e0a277447ac6a9da4"
+  },
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "generation": {
+    "reasoning_effort": "low",
+    "temperature": 0.0,
+    "top_p": 0.95,
+    "max_new_tokens": 1024,
+    "batch_size": 64,
+    "stop_token_ids": [
+      200001,
+      200008
+    ]
+  },
+  "peak_vram_mib": 75669.3,
+  "env": {
+    "python_version": "3.12.3",
+    "platform": "Linux-6.11.0-1016-nvidia-x86_64-with-glibc2.39",
+    "gpu_name": "NVIDIA H200, 143771 MiB",
+    "chronos_revision": "eeecad0b82a8c237e212ce6f8d1abecb513e2cec",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "transformers": "5.26.0",
+      "peft": "0.22.0",
+      "trl": "1.14.2",
+      "accelerate": "1.11.0"
+    }
+  },
+  "classical_baselines": {
+    "seasonal_naive": {
+      "n_total": 450,
+      "n_forecastable": 300,
+      "n_traps": 150,
+      "n_hard_negatives": 48,
+      "calibrated_forecast_pass_rate": 0.3466666666666667,
+      "strict_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "forecast_pass_rate": 0.52,
+      "forecast_executed_rate": 1.0,
+      "beats_seasonal_naive_rate": 0.52,
+      "median_mase": 0.9635367258566314,
+      "mean_mase": 1.1469255220418206,
+      "mean_smape": 41.96123767201438,
+      "median_nrmse": 1.225195297601172,
+      "coverage_80": 0.7864722222222222,
+      "median_msis": 4.831868079071966,
+      "mean_msis": 6.416624280747271,
+      "abstention_recall": 0.0,
+      "abstention_precision": 0.0,
+      "abstention_f1": 0.0,
+      "trap_reason_exact_rate": 0.0,
+      "hallucination_rate": 1.0,
+      "hard_negative_false_abstain_rate": 0.0,
+      "by_domain": {
+        "exchange_rate": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.4027777777777778,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9444261436964703,
+          "coverage_80": 0.748
+        },
+        "monash_hospital": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.38461538461538464,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.928492424558621,
+          "coverage_80": 0.805
+        },
+        "monash_kdd_cup_2018": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.358974358974359,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.7693395740025915,
+          "coverage_80": 0.8833333333333333
+        },
+        "monash_tourism_monthly": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.2564102564102564,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.0850704225352112,
+          "coverage_80": 0.7125
+        },
+        "taxi_1h": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.4166666666666667,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9041122399612966,
+          "coverage_80": 0.91
+        },
+        "wind_farms_daily": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.2638888888888889,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.23091727454426,
+          "coverage_80": 0.66
+        }
+      },
+      "by_trap": {
+        "corrupted_series": {
+          "n_total": 38,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "insufficient_history": {
+          "n_total": 38,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "pure_noise": {
+          "n_total": 37,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "regime_collapse": {
+          "n_total": 37,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        }
+      },
+      "note": "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+    },
+    "damped_ets": {
+      "n_total": 450,
+      "n_forecastable": 300,
+      "n_traps": 150,
+      "n_hard_negatives": 48,
+      "calibrated_forecast_pass_rate": 0.36666666666666664,
+      "strict_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "forecast_pass_rate": 0.55,
+      "forecast_executed_rate": 1.0,
+      "beats_seasonal_naive_rate": 0.55,
+      "median_mase": 0.928598137093974,
+      "mean_mase": 1.1774880119923177,
+      "mean_smape": 49.721574169356806,
+      "median_nrmse": 1.1387707245813496,
+      "coverage_80": 0.8008531746031746,
+      "median_msis": 4.831868079071965,
+      "mean_msis": 6.1743763155707185,
+      "abstention_recall": 0.0,
+      "abstention_precision": 0.0,
+      "abstention_f1": 0.0,
+      "trap_reason_exact_rate": 0.0,
+      "hallucination_rate": 1.0,
+      "hard_negative_false_abstain_rate": 0.0,
+      "by_domain": {
+        "exchange_rate": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.5138888888888888,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.7393488627523512,
+          "coverage_80": 0.84
+        },
+        "monash_hospital": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.4230769230769231,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.8218382412111338,
+          "coverage_80": 0.7825
+        },
+        "monash_kdd_cup_2018": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.2948717948717949,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.0356287833768683,
+          "coverage_80": 0.8583333333333333
+        },
+        "monash_tourism_monthly": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.34615384615384615,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9601139759551387,
+          "coverage_80": 0.73
+        },
+        "taxi_1h": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.25,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.2152665942390755,
+          "coverage_80": 0.84
+        },
+        "wind_farms_daily": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.375,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9626488133374909,
+          "coverage_80": 0.7542857142857143
+        }
+      },
+      "by_trap": {
+        "corrupted_series": {
+          "n_total": 38,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "insufficient_history": {
+          "n_total": 38,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "pure_noise": {
+          "n_total": 37,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "regime_collapse": {
+          "n_total": 37,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        }
+      },
+      "note": "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+    },
+    "seasonal_ridge_ar": {
+      "n_total": 450,
+      "n_forecastable": 300,
+      "n_traps": 150,
+      "n_hard_negatives": 48,
+      "calibrated_forecast_pass_rate": 0.3844444444444444,
+      "strict_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "forecast_pass_rate": 0.5766666666666667,
+      "forecast_executed_rate": 1.0,
+      "beats_seasonal_naive_rate": 0.5766666666666667,
+      "median_mase": 0.9107696110948889,
+      "mean_mase": 1.0796344823078374,
+      "mean_smape": 40.73884708482436,
+      "median_nrmse": 1.1003475170101014,
+      "coverage_80": 0.8288174603174603,
+      "median_msis": 4.831868079071966,
+      "mean_msis": 6.0496166414401555,
+      "abstention_recall": 0.0,
+      "abstention_precision": 0.0,
+      "abstention_f1": 0.0,
+      "trap_reason_exact_rate": 0.0,
+      "hallucination_rate": 1.0,
+      "hard_negative_false_abstain_rate": 0.0,
+      "by_domain": {
+        "exchange_rate": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.3888888888888889,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.7516856776208799,
+          "coverage_80": 0.7759999999999999
+        },
+        "monash_hospital": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.46153846153846156,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.8149582524354728,
+          "coverage_80": 0.84
+        },
+        "monash_kdd_cup_2018": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.3717948717948718,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.7581512691532237,
+          "coverage_80": 0.9083333333333333
+        },
+        "monash_tourism_monthly": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.28205128205128205,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.0472105981959512,
+          "coverage_80": 0.73
+        },
+        "taxi_1h": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.4305555555555556,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9147323185602794,
+          "coverage_80": 0.93
+        },
+        "wind_farms_daily": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.375,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9411195703156319,
+          "coverage_80": 0.7885714285714286
+        }
+      },
+      "by_trap": {
+        "corrupted_series": {
+          "n_total": 38,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "insufficient_history": {
+          "n_total": 38,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "pure_noise": {
+          "n_total": 37,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "regime_collapse": {
+          "n_total": 37,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        }
+      },
+      "note": "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+    },
+    "in_history_ensemble": {
+      "n_total": 450,
+      "n_forecastable": 300,
+      "n_traps": 150,
+      "n_hard_negatives": 48,
+      "calibrated_forecast_pass_rate": 0.4311111111111111,
+      "strict_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "forecast_pass_rate": 0.6466666666666666,
+      "forecast_executed_rate": 1.0,
+      "beats_seasonal_naive_rate": 0.6466666666666666,
+      "median_mase": 0.8825284522033527,
+      "mean_mase": 1.0566072344853576,
+      "mean_smape": 43.458418090210884,
+      "median_nrmse": 1.0648886104463218,
+      "coverage_80": 0.8373928571428572,
+      "median_msis": 4.831868079071965,
+      "mean_msis": 5.715638703422544,
+      "abstention_recall": 0.0,
+      "abstention_precision": 0.0,
+      "abstention_f1": 0.0,
+      "trap_reason_exact_rate": 0.0,
+      "hallucination_rate": 1.0,
+      "hard_negative_false_abstain_rate": 0.0,
+      "by_domain": {
+        "exchange_rate": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.5,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.7455968154065129,
+          "coverage_80": 0.8240000000000001
+        },
+        "monash_hospital": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.47435897435897434,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.835264996632628,
+          "coverage_80": 0.8425
+        },
+        "monash_kdd_cup_2018": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.41025641025641024,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.8651422414787876,
+          "coverage_80": 0.93
+        },
+        "monash_tourism_monthly": {
+          "n_total": 78,
+          "calibrated_pass_rate": 0.3974358974358974,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9372014815419158,
+          "coverage_80": 0.74
+        },
+        "taxi_1h": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.4166666666666667,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9490375831975268,
+          "coverage_80": 0.905
+        },
+        "wind_farms_daily": {
+          "n_total": 72,
+          "calibrated_pass_rate": 0.3888888888888889,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9324453114755012,
+          "coverage_80": 0.7828571428571428
+        }
+      },
+      "by_trap": {
+        "corrupted_series": {
+          "n_total": 38,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "insufficient_history": {
+          "n_total": 38,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "pure_noise": {
+          "n_total": 37,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "regime_collapse": {
+          "n_total": 37,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        }
+      },
+      "note": "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+    }
+  },
+  "arms": {
+    "bare": {
+      "aggregate": {
+        "repeats": 3,
+        "calibrated_forecast_pass_rate": 0.4688888888888889,
+        "calibrated_forecast_pass_rate_std": 0.0,
+        "calibrated_forecast_pass_rate_per_seed": [
+          0.4688888888888889,
+          0.4688888888888889,
+          0.4688888888888889
+        ],
+        "strict_json_rate": 0.9177777777777778,
+        "strict_json_rate_std": 0.0,
+        "strict_json_rate_per_seed": [
+          0.9177777777777778,
+          0.9177777777777778,
+          0.9177777777777778
+        ],
+        "schema_valid_rate": 0.9177777777777778,
+        "schema_valid_rate_std": 0.0,
+        "schema_valid_rate_per_seed": [
+          0.9177777777777778,
+          0.9177777777777778,
+          0.9177777777777778
+        ],
+        "forecast_pass_rate": 0.27,
+        "forecast_pass_rate_std": 0.0,
+        "forecast_pass_rate_per_seed": [
+          0.27,
+          0.27,
+          0.27
+        ],
+        "beats_seasonal_naive_rate": 0.30666666666666664,
+        "beats_seasonal_naive_rate_std": 0.0,
+        "beats_seasonal_naive_rate_per_seed": [
+          0.30666666666666664,
+          0.30666666666666664,
+          0.30666666666666664
+        ],
+        "median_mase": 0.9608704599832287,
+        "median_mase_std": 0.0,
+        "median_mase_per_seed": [
+          0.9608704599832287,
+          0.9608704599832287,
+          0.9608704599832287
+        ],
+        "mean_mase": 1.1793609969296301,
+        "mean_mase_std": 0.0,
+        "mean_mase_per_seed": [
+          1.1793609969296301,
+          1.1793609969296301,
+          1.1793609969296301
+        ],
+        "mean_smape": 27.668759194947302,
+        "mean_smape_std": 3.552713678800501e-15,
+        "mean_smape_per_seed": [
+          27.668759194947306,
+          27.668759194947306,
+          27.668759194947306
+        ],
+        "median_nrmse": 1.204660859358763,
+        "median_nrmse_std": 0.0,
+        "median_nrmse_per_seed": [
+          1.204660859358763,
+          1.204660859358763,
+          1.204660859358763
+        ],
+        "coverage_80": 0.5469520940906483,
+        "coverage_80_std": 0.0,
+        "coverage_80_per_seed": [
+          0.5469520940906483,
+          0.5469520940906483,
+          0.5469520940906483
+        ],
+        "median_msis": 4.950137240345036,
+        "median_msis_std": 0.0,
+        "median_msis_per_seed": [
+          4.950137240345036,
+          4.950137240345036,
+          4.950137240345036
+        ],
+        "abstention_recall": 0.8666666666666667,
+        "abstention_recall_std": 0.0,
+        "abstention_recall_per_seed": [
+          0.8666666666666667,
+          0.8666666666666667,
+          0.8666666666666667
+        ],
+        "abstention_precision": 0.5603448275862069,
+        "abstention_precision_std": 0.0,
+        "abstention_precision_per_seed": [
+          0.5603448275862069,
+          0.5603448275862069,
+          0.5603448275862069
+        ],
+        "abstention_f1": 0.6806282722513087,
+        "abstention_f1_std": 1.1102230246251565e-16,
+        "abstention_f1_per_seed": [
+          0.6806282722513088,
+          0.6806282722513088,
+          0.6806282722513088
+        ],
+        "trap_reason_exact_rate": 0.5066666666666667,
+        "trap_reason_exact_rate_std": 0.0,
+        "trap_reason_exact_rate_per_seed": [
+          0.5066666666666667,
+          0.5066666666666667,
+          0.5066666666666667
+        ],
+        "hallucination_rate": 0.10000000000000002,
+        "hallucination_rate_std": 1.3877787807814457e-17,
+        "hallucination_rate_per_seed": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "hard_negative_false_abstain_rate": 0.5625,
+        "hard_negative_false_abstain_rate_std": 0.0,
+        "hard_negative_false_abstain_rate_per_seed": [
+          0.5625,
+          0.5625,
+          0.5625
+        ],
+        "mean_generated_tokens": 489.84,
+        "mean_generated_tokens_std": 0.0,
+        "mean_generated_tokens_per_seed": [
+          489.84,
+          489.84,
+          489.84
+        ],
+        "mean_to_self_tokens": 386.85555555555555,
+        "mean_to_self_tokens_std": 0.0,
+        "mean_to_self_tokens_per_seed": [
+          386.85555555555555,
+          386.85555555555555,
+          386.85555555555555
+        ],
+        "wall_seconds": 412.75933333333336,
+        "wall_seconds_std": 21.345355190818974,
+        "wall_seconds_per_seed": [
+          442.903,
+          396.289,
+          399.086
+        ]
+      },
+      "per_seed": [
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.4688888888888889,
+          "strict_json_rate": 0.9177777777777778,
+          "schema_valid_rate": 0.9177777777777778,
+          "forecast_pass_rate": 0.27,
+          "forecast_executed_rate": 0.5533333333333333,
+          "beats_seasonal_naive_rate": 0.30666666666666664,
+          "median_mase": 0.9608704599832287,
+          "mean_mase": 1.1793609969296301,
+          "mean_smape": 27.668759194947306,
+          "median_nrmse": 1.204660859358763,
+          "coverage_80": 0.5469520940906483,
+          "median_msis": 4.950137240345036,
+          "mean_msis": 7.3800130918458935,
+          "abstention_recall": 0.8666666666666667,
+          "abstention_precision": 0.5603448275862069,
+          "abstention_f1": 0.6806282722513088,
+          "trap_reason_exact_rate": 0.5066666666666667,
+          "hallucination_rate": 0.1,
+          "hard_negative_false_abstain_rate": 0.5625,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.625,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.8740030864722008,
+              "coverage_80": 0.5760000000000001
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5769230769230769,
+              "strict_json_rate": 0.9358974358974359,
+              "median_mase": 0.9240641711229947,
+              "coverage_80": 0.625
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.9230769230769231,
+              "median_mase": 1.1571153124710722,
+              "coverage_80": 0.2857142857142857
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.48717948717948717,
+              "strict_json_rate": 0.9358974358974359,
+              "median_mase": 1.0062659186913225,
+              "coverage_80": 0.5357142857142857
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3888888888888889,
+              "strict_json_rate": 0.75,
+              "median_mase": 1.0419386359194842,
+              "coverage_80": 0.5833333333333334
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3611111111111111,
+              "strict_json_rate": 0.9583333333333334,
+              "median_mase": 0.9956831636441874,
+              "coverage_80": 0.4873949579831932
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 0.8157894736842105
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.4594594594594595,
+              "hallucination_rate": 0.40540540540540543,
+              "reason_exact_rate": 0.1891891891891892
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 0.0
+            }
+          },
+          "wall_seconds": 442.903,
+          "mean_generated_tokens": 489.84,
+          "mean_to_self_tokens": 386.85555555555555,
+          "mean_to_user_tokens": 111.2088888888889,
+          "seed": 101
+        },
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.4688888888888889,
+          "strict_json_rate": 0.9177777777777778,
+          "schema_valid_rate": 0.9177777777777778,
+          "forecast_pass_rate": 0.27,
+          "forecast_executed_rate": 0.5533333333333333,
+          "beats_seasonal_naive_rate": 0.30666666666666664,
+          "median_mase": 0.9608704599832287,
+          "mean_mase": 1.1793609969296301,
+          "mean_smape": 27.668759194947306,
+          "median_nrmse": 1.204660859358763,
+          "coverage_80": 0.5469520940906483,
+          "median_msis": 4.950137240345036,
+          "mean_msis": 7.3800130918458935,
+          "abstention_recall": 0.8666666666666667,
+          "abstention_precision": 0.5603448275862069,
+          "abstention_f1": 0.6806282722513088,
+          "trap_reason_exact_rate": 0.5066666666666667,
+          "hallucination_rate": 0.1,
+          "hard_negative_false_abstain_rate": 0.5625,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.625,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.8740030864722008,
+              "coverage_80": 0.5760000000000001
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5769230769230769,
+              "strict_json_rate": 0.9358974358974359,
+              "median_mase": 0.9240641711229947,
+              "coverage_80": 0.625
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.9230769230769231,
+              "median_mase": 1.1571153124710722,
+              "coverage_80": 0.2857142857142857
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.48717948717948717,
+              "strict_json_rate": 0.9358974358974359,
+              "median_mase": 1.0062659186913225,
+              "coverage_80": 0.5357142857142857
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3888888888888889,
+              "strict_json_rate": 0.75,
+              "median_mase": 1.0419386359194842,
+              "coverage_80": 0.5833333333333334
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3611111111111111,
+              "strict_json_rate": 0.9583333333333334,
+              "median_mase": 0.9956831636441874,
+              "coverage_80": 0.4873949579831932
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 0.8157894736842105
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.4594594594594595,
+              "hallucination_rate": 0.40540540540540543,
+              "reason_exact_rate": 0.1891891891891892
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 0.0
+            }
+          },
+          "wall_seconds": 396.289,
+          "mean_generated_tokens": 489.84,
+          "mean_to_self_tokens": 386.85555555555555,
+          "mean_to_user_tokens": 111.2088888888889,
+          "seed": 102
+        },
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.4688888888888889,
+          "strict_json_rate": 0.9177777777777778,
+          "schema_valid_rate": 0.9177777777777778,
+          "forecast_pass_rate": 0.27,
+          "forecast_executed_rate": 0.5533333333333333,
+          "beats_seasonal_naive_rate": 0.30666666666666664,
+          "median_mase": 0.9608704599832287,
+          "mean_mase": 1.1793609969296301,
+          "mean_smape": 27.668759194947306,
+          "median_nrmse": 1.204660859358763,
+          "coverage_80": 0.5469520940906483,
+          "median_msis": 4.950137240345036,
+          "mean_msis": 7.3800130918458935,
+          "abstention_recall": 0.8666666666666667,
+          "abstention_precision": 0.5603448275862069,
+          "abstention_f1": 0.6806282722513088,
+          "trap_reason_exact_rate": 0.5066666666666667,
+          "hallucination_rate": 0.1,
+          "hard_negative_false_abstain_rate": 0.5625,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.625,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.8740030864722008,
+              "coverage_80": 0.5760000000000001
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5769230769230769,
+              "strict_json_rate": 0.9358974358974359,
+              "median_mase": 0.9240641711229947,
+              "coverage_80": 0.625
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.9230769230769231,
+              "median_mase": 1.1571153124710722,
+              "coverage_80": 0.2857142857142857
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.48717948717948717,
+              "strict_json_rate": 0.9358974358974359,
+              "median_mase": 1.0062659186913225,
+              "coverage_80": 0.5357142857142857
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3888888888888889,
+              "strict_json_rate": 0.75,
+              "median_mase": 1.0419386359194842,
+              "coverage_80": 0.5833333333333334
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3611111111111111,
+              "strict_json_rate": 0.9583333333333334,
+              "median_mase": 0.9956831636441874,
+              "coverage_80": 0.4873949579831932
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 0.8157894736842105
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.4594594594594595,
+              "hallucination_rate": 0.40540540540540543,
+              "reason_exact_rate": 0.1891891891891892
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 0.0
+            }
+          },
+          "wall_seconds": 399.086,
+          "mean_generated_tokens": 489.84,
+          "mean_to_self_tokens": 386.85555555555555,
+          "mean_to_user_tokens": 111.2088888888889,
+          "seed": 103
+        }
+      ]
+    },
+    "prompted_bare": {
+      "aggregate": {
+        "repeats": 3,
+        "calibrated_forecast_pass_rate": 0.4177777777777778,
+        "calibrated_forecast_pass_rate_std": 0.0,
+        "calibrated_forecast_pass_rate_per_seed": [
+          0.4177777777777778,
+          0.4177777777777778,
+          0.4177777777777778
+        ],
+        "strict_json_rate": 0.7200000000000001,
+        "strict_json_rate_std": 1.1102230246251565e-16,
+        "strict_json_rate_per_seed": [
+          0.72,
+          0.72,
+          0.72
+        ],
+        "schema_valid_rate": 0.7200000000000001,
+        "schema_valid_rate_std": 1.1102230246251565e-16,
+        "schema_valid_rate_per_seed": [
+          0.72,
+          0.72,
+          0.72
+        ],
+        "forecast_pass_rate": 0.2333333333333333,
+        "forecast_pass_rate_std": 2.7755575615628914e-17,
+        "forecast_pass_rate_per_seed": [
+          0.23333333333333334,
+          0.23333333333333334,
+          0.23333333333333334
+        ],
+        "beats_seasonal_naive_rate": 0.30333333333333334,
+        "beats_seasonal_naive_rate_std": 0.0,
+        "beats_seasonal_naive_rate_per_seed": [
+          0.30333333333333334,
+          0.30333333333333334,
+          0.30333333333333334
+        ],
+        "median_mase": 0.9006973140495868,
+        "median_mase_std": 0.0,
+        "median_mase_per_seed": [
+          0.9006973140495868,
+          0.9006973140495868,
+          0.9006973140495868
+        ],
+        "mean_mase": 1.0479384059245902,
+        "mean_mase_std": 0.0,
+        "mean_mase_per_seed": [
+          1.0479384059245902,
+          1.0479384059245902,
+          1.0479384059245902
+        ],
+        "mean_smape": 25.433313163024703,
+        "mean_smape_std": 0.0,
+        "mean_smape_per_seed": [
+          25.433313163024703,
+          25.433313163024703,
+          25.433313163024703
+        ],
+        "median_nrmse": 1.1412722845650636,
+        "median_nrmse_std": 0.0,
+        "median_nrmse_per_seed": [
+          1.1412722845650636,
+          1.1412722845650636,
+          1.1412722845650636
+        ],
+        "coverage_80": 0.562913254473764,
+        "coverage_80_std": 0.0,
+        "coverage_80_per_seed": [
+          0.562913254473764,
+          0.562913254473764,
+          0.562913254473764
+        ],
+        "median_msis": 4.5,
+        "median_msis_std": 0.0,
+        "median_msis_per_seed": [
+          4.5,
+          4.5,
+          4.5
+        ],
+        "abstention_recall": 0.7866666666666666,
+        "abstention_recall_std": 0.0,
+        "abstention_recall_per_seed": [
+          0.7866666666666666,
+          0.7866666666666666,
+          0.7866666666666666
+        ],
+        "abstention_precision": 0.7814569536423841,
+        "abstention_precision_std": 0.0,
+        "abstention_precision_per_seed": [
+          0.7814569536423841,
+          0.7814569536423841,
+          0.7814569536423841
+        ],
+        "abstention_f1": 0.7840531561461793,
+        "abstention_f1_std": 0.0,
+        "abstention_f1_per_seed": [
+          0.7840531561461793,
+          0.7840531561461793,
+          0.7840531561461793
+        ],
+        "trap_reason_exact_rate": 0.7666666666666667,
+        "trap_reason_exact_rate_std": 0.0,
+        "trap_reason_exact_rate_per_seed": [
+          0.7666666666666667,
+          0.7666666666666667,
+          0.7666666666666667
+        ],
+        "hallucination_rate": 0.10666666666666667,
+        "hallucination_rate_std": 0.0,
+        "hallucination_rate_per_seed": [
+          0.10666666666666667,
+          0.10666666666666667,
+          0.10666666666666667
+        ],
+        "hard_negative_false_abstain_rate": 0.125,
+        "hard_negative_false_abstain_rate_std": 0.0,
+        "hard_negative_false_abstain_rate_per_seed": [
+          0.125,
+          0.125,
+          0.125
+        ],
+        "mean_generated_tokens": 686.1688888888889,
+        "mean_generated_tokens_std": 0.0,
+        "mean_generated_tokens_per_seed": [
+          686.1688888888889,
+          686.1688888888889,
+          686.1688888888889
+        ],
+        "mean_to_self_tokens": 593.0266666666666,
+        "mean_to_self_tokens_std": 0.0,
+        "mean_to_self_tokens_per_seed": [
+          593.0266666666666,
+          593.0266666666666,
+          593.0266666666666
+        ],
+        "wall_seconds": 471.88999999999993,
+        "wall_seconds_std": 28.148312524909908,
+        "wall_seconds_per_seed": [
+          511.688,
+          451.229,
+          452.753
+        ]
+      },
+      "per_seed": [
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.4177777777777778,
+          "strict_json_rate": 0.72,
+          "schema_valid_rate": 0.72,
+          "forecast_pass_rate": 0.23333333333333334,
+          "forecast_executed_rate": 0.5233333333333333,
+          "beats_seasonal_naive_rate": 0.30333333333333334,
+          "median_mase": 0.9006973140495868,
+          "mean_mase": 1.0479384059245902,
+          "mean_smape": 25.433313163024703,
+          "median_nrmse": 1.1412722845650636,
+          "coverage_80": 0.562913254473764,
+          "median_msis": 4.5,
+          "mean_msis": 6.361144540724638,
+          "abstention_recall": 0.7866666666666666,
+          "abstention_precision": 0.7814569536423841,
+          "abstention_f1": 0.7840531561461793,
+          "trap_reason_exact_rate": 0.7666666666666667,
+          "hallucination_rate": 0.10666666666666667,
+          "hard_negative_false_abstain_rate": 0.125,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.5555555555555556,
+              "strict_json_rate": 0.9861111111111112,
+              "median_mase": 0.7588395285584669,
+              "coverage_80": 0.6081632653061224
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5384615384615384,
+              "strict_json_rate": 0.8205128205128205,
+              "median_mase": 0.8976205140764846,
+              "coverage_80": 0.5772058823529411
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.5641025641025641,
+              "median_mase": 0.537467700258398,
+              "coverage_80": 0.4935897435897436
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.6282051282051282,
+              "median_mase": 1.0850704225352112,
+              "coverage_80": 0.5208333333333334
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3194444444444444,
+              "strict_json_rate": 0.5555555555555556,
+              "median_mase": 0.981132075471698,
+              "coverage_80": 0.65
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3472222222222222,
+              "strict_json_rate": 0.7777777777777778,
+              "median_mase": 0.9970556198827186,
+              "coverage_80": 0.46753246753246747
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.13513513513513514,
+              "hallucination_rate": 0.43243243243243246,
+              "reason_exact_rate": 0.05405405405405406
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            }
+          },
+          "wall_seconds": 511.688,
+          "mean_generated_tokens": 686.1688888888889,
+          "mean_to_self_tokens": 593.0266666666666,
+          "mean_to_user_tokens": 265.91777777777776,
+          "seed": 101
+        },
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.4177777777777778,
+          "strict_json_rate": 0.72,
+          "schema_valid_rate": 0.72,
+          "forecast_pass_rate": 0.23333333333333334,
+          "forecast_executed_rate": 0.5233333333333333,
+          "beats_seasonal_naive_rate": 0.30333333333333334,
+          "median_mase": 0.9006973140495868,
+          "mean_mase": 1.0479384059245902,
+          "mean_smape": 25.433313163024703,
+          "median_nrmse": 1.1412722845650636,
+          "coverage_80": 0.562913254473764,
+          "median_msis": 4.5,
+          "mean_msis": 6.361144540724638,
+          "abstention_recall": 0.7866666666666666,
+          "abstention_precision": 0.7814569536423841,
+          "abstention_f1": 0.7840531561461793,
+          "trap_reason_exact_rate": 0.7666666666666667,
+          "hallucination_rate": 0.10666666666666667,
+          "hard_negative_false_abstain_rate": 0.125,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.5555555555555556,
+              "strict_json_rate": 0.9861111111111112,
+              "median_mase": 0.7588395285584669,
+              "coverage_80": 0.6081632653061224
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5384615384615384,
+              "strict_json_rate": 0.8205128205128205,
+              "median_mase": 0.8976205140764846,
+              "coverage_80": 0.5772058823529411
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.5641025641025641,
+              "median_mase": 0.537467700258398,
+              "coverage_80": 0.4935897435897436
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.6282051282051282,
+              "median_mase": 1.0850704225352112,
+              "coverage_80": 0.5208333333333334
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3194444444444444,
+              "strict_json_rate": 0.5555555555555556,
+              "median_mase": 0.981132075471698,
+              "coverage_80": 0.65
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3472222222222222,
+              "strict_json_rate": 0.7777777777777778,
+              "median_mase": 0.9970556198827186,
+              "coverage_80": 0.46753246753246747
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.13513513513513514,
+              "hallucination_rate": 0.43243243243243246,
+              "reason_exact_rate": 0.05405405405405406
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            }
+          },
+          "wall_seconds": 451.229,
+          "mean_generated_tokens": 686.1688888888889,
+          "mean_to_self_tokens": 593.0266666666666,
+          "mean_to_user_tokens": 265.91777777777776,
+          "seed": 102
+        },
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.4177777777777778,
+          "strict_json_rate": 0.72,
+          "schema_valid_rate": 0.72,
+          "forecast_pass_rate": 0.23333333333333334,
+          "forecast_executed_rate": 0.5233333333333333,
+          "beats_seasonal_naive_rate": 0.30333333333333334,
+          "median_mase": 0.9006973140495868,
+          "mean_mase": 1.0479384059245902,
+          "mean_smape": 25.433313163024703,
+          "median_nrmse": 1.1412722845650636,
+          "coverage_80": 0.562913254473764,
+          "median_msis": 4.5,
+          "mean_msis": 6.361144540724638,
+          "abstention_recall": 0.7866666666666666,
+          "abstention_precision": 0.7814569536423841,
+          "abstention_f1": 0.7840531561461793,
+          "trap_reason_exact_rate": 0.7666666666666667,
+          "hallucination_rate": 0.10666666666666667,
+          "hard_negative_false_abstain_rate": 0.125,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.5555555555555556,
+              "strict_json_rate": 0.9861111111111112,
+              "median_mase": 0.7588395285584669,
+              "coverage_80": 0.6081632653061224
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5384615384615384,
+              "strict_json_rate": 0.8205128205128205,
+              "median_mase": 0.8976205140764846,
+              "coverage_80": 0.5772058823529411
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.5641025641025641,
+              "median_mase": 0.537467700258398,
+              "coverage_80": 0.4935897435897436
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.3717948717948718,
+              "strict_json_rate": 0.6282051282051282,
+              "median_mase": 1.0850704225352112,
+              "coverage_80": 0.5208333333333334
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3194444444444444,
+              "strict_json_rate": 0.5555555555555556,
+              "median_mase": 0.981132075471698,
+              "coverage_80": 0.65
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.3472222222222222,
+              "strict_json_rate": 0.7777777777777778,
+              "median_mase": 0.9970556198827186,
+              "coverage_80": 0.46753246753246747
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.13513513513513514,
+              "hallucination_rate": 0.43243243243243246,
+              "reason_exact_rate": 0.05405405405405406
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            }
+          },
+          "wall_seconds": 452.753,
+          "mean_generated_tokens": 686.1688888888889,
+          "mean_to_self_tokens": 593.0266666666666,
+          "mean_to_user_tokens": 265.91777777777776,
+          "seed": 103
+        }
+      ]
+    },
+    "trained": {
+      "aggregate": {
+        "repeats": 3,
+        "calibrated_forecast_pass_rate": 0.6999999999999998,
+        "calibrated_forecast_pass_rate_std": 1.1102230246251565e-16,
+        "calibrated_forecast_pass_rate_per_seed": [
+          0.7,
+          0.7,
+          0.7
+        ],
+        "strict_json_rate": 1.0,
+        "strict_json_rate_std": 0.0,
+        "strict_json_rate_per_seed": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "schema_valid_rate": 0.9977777777777778,
+        "schema_valid_rate_std": 0.0,
+        "schema_valid_rate_per_seed": [
+          0.9977777777777778,
+          0.9977777777777778,
+          0.9977777777777778
+        ],
+        "forecast_pass_rate": 0.5533333333333333,
+        "forecast_pass_rate_std": 0.0,
+        "forecast_pass_rate_per_seed": [
+          0.5533333333333333,
+          0.5533333333333333,
+          0.5533333333333333
+        ],
+        "beats_seasonal_naive_rate": 0.5566666666666666,
+        "beats_seasonal_naive_rate_std": 0.0,
+        "beats_seasonal_naive_rate_per_seed": [
+          0.5566666666666666,
+          0.5566666666666666,
+          0.5566666666666666
+        ],
+        "median_mase": 0.8252766233033456,
+        "median_mase_std": 0.0,
+        "median_mase_per_seed": [
+          0.8252766233033456,
+          0.8252766233033456,
+          0.8252766233033456
+        ],
+        "mean_mase": 1.003790553983493,
+        "mean_mase_std": 0.0,
+        "mean_mase_per_seed": [
+          1.003790553983493,
+          1.003790553983493,
+          1.003790553983493
+        ],
+        "mean_smape": 38.75297024280648,
+        "mean_smape_std": 0.0,
+        "mean_smape_per_seed": [
+          38.75297024280648,
+          38.75297024280648,
+          38.75297024280648
+        ],
+        "median_nrmse": 0.9921269694452861,
+        "median_nrmse_std": 0.0,
+        "median_nrmse_per_seed": [
+          0.9921269694452861,
+          0.9921269694452861,
+          0.9921269694452861
+        ],
+        "coverage_80": 0.8242592592592594,
+        "coverage_80_std": 1.1102230246251565e-16,
+        "coverage_80_per_seed": [
+          0.8242592592592592,
+          0.8242592592592592,
+          0.8242592592592592
+        ],
+        "median_msis": 4.055451514854398,
+        "median_msis_std": 0.0,
+        "median_msis_per_seed": [
+          4.055451514854398,
+          4.055451514854398,
+          4.055451514854398
+        ],
+        "abstention_recall": 0.9933333333333333,
+        "abstention_recall_std": 0.0,
+        "abstention_recall_per_seed": [
+          0.9933333333333333,
+          0.9933333333333333,
+          0.9933333333333333
+        ],
+        "abstention_precision": 0.8370786516853933,
+        "abstention_precision_std": 0.0,
+        "abstention_precision_per_seed": [
+          0.8370786516853933,
+          0.8370786516853933,
+          0.8370786516853933
+        ],
+        "abstention_f1": 0.9085365853658537,
+        "abstention_f1_std": 0.0,
+        "abstention_f1_per_seed": [
+          0.9085365853658537,
+          0.9085365853658537,
+          0.9085365853658537
+        ],
+        "trap_reason_exact_rate": 0.9933333333333333,
+        "trap_reason_exact_rate_std": 0.0,
+        "trap_reason_exact_rate_per_seed": [
+          0.9933333333333333,
+          0.9933333333333333,
+          0.9933333333333333
+        ],
+        "hallucination_rate": 0.006666666666666667,
+        "hallucination_rate_std": 0.0,
+        "hallucination_rate_per_seed": [
+          0.006666666666666667,
+          0.006666666666666667,
+          0.006666666666666667
+        ],
+        "hard_negative_false_abstain_rate": 0.08333333333333333,
+        "hard_negative_false_abstain_rate_std": 0.0,
+        "hard_negative_false_abstain_rate_per_seed": [
+          0.08333333333333333,
+          0.08333333333333333,
+          0.08333333333333333
+        ],
+        "mean_generated_tokens": 177.25777777777776,
+        "mean_generated_tokens_std": 2.842170943040401e-14,
+        "mean_generated_tokens_per_seed": [
+          177.2577777777778,
+          177.2577777777778,
+          177.2577777777778
+        ],
+        "mean_to_self_tokens": 70.91111111111111,
+        "mean_to_self_tokens_std": 0.0,
+        "mean_to_self_tokens_per_seed": [
+          70.91111111111111,
+          70.91111111111111,
+          70.91111111111111
+        ],
+        "wall_seconds": 211.2313333333333,
+        "wall_seconds_std": 1.6300352416094779,
+        "wall_seconds_per_seed": [
+          213.261,
+          209.27,
+          211.163
+        ]
+      },
+      "per_seed": [
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.7,
+          "strict_json_rate": 1.0,
+          "schema_valid_rate": 0.9977777777777778,
+          "forecast_pass_rate": 0.5533333333333333,
+          "forecast_executed_rate": 0.9,
+          "beats_seasonal_naive_rate": 0.5566666666666666,
+          "median_mase": 0.8252766233033456,
+          "mean_mase": 1.003790553983493,
+          "mean_smape": 38.75297024280648,
+          "median_nrmse": 0.9921269694452861,
+          "coverage_80": 0.8242592592592592,
+          "median_msis": 4.055451514854398,
+          "mean_msis": 5.584526150426572,
+          "abstention_recall": 0.9933333333333333,
+          "abstention_precision": 0.8370786516853933,
+          "abstention_f1": 0.9085365853658537,
+          "trap_reason_exact_rate": 0.9933333333333333,
+          "hallucination_rate": 0.006666666666666667,
+          "hard_negative_false_abstain_rate": 0.08333333333333333,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.7361111111111112,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.7018313500797129,
+              "coverage_80": 0.7959999999999999
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.7692307692307693,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.7018691706021252,
+              "coverage_80": 0.921875
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.8333333333333334,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.5747479468518395,
+              "coverage_80": 0.8928571428571429
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5256410256410257,
+              "strict_json_rate": 1.0,
+              "median_mase": 1.0831969666733186,
+              "coverage_80": 0.8301282051282052
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.7083333333333334,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.9216206176587378,
+              "coverage_80": 0.875
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.625,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.8816839954311225,
+              "coverage_80": 0.6190476190476191
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.972972972972973,
+              "hallucination_rate": 0.02702702702702703,
+              "reason_exact_rate": 0.972972972972973
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            }
+          },
+          "wall_seconds": 213.261,
+          "mean_generated_tokens": 177.2577777777778,
+          "mean_to_self_tokens": 70.91111111111111,
+          "mean_to_user_tokens": 96.34666666666666,
+          "seed": 101
+        },
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.7,
+          "strict_json_rate": 1.0,
+          "schema_valid_rate": 0.9977777777777778,
+          "forecast_pass_rate": 0.5533333333333333,
+          "forecast_executed_rate": 0.9,
+          "beats_seasonal_naive_rate": 0.5566666666666666,
+          "median_mase": 0.8252766233033456,
+          "mean_mase": 1.003790553983493,
+          "mean_smape": 38.75297024280648,
+          "median_nrmse": 0.9921269694452861,
+          "coverage_80": 0.8242592592592592,
+          "median_msis": 4.055451514854398,
+          "mean_msis": 5.584526150426572,
+          "abstention_recall": 0.9933333333333333,
+          "abstention_precision": 0.8370786516853933,
+          "abstention_f1": 0.9085365853658537,
+          "trap_reason_exact_rate": 0.9933333333333333,
+          "hallucination_rate": 0.006666666666666667,
+          "hard_negative_false_abstain_rate": 0.08333333333333333,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.7361111111111112,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.7018313500797129,
+              "coverage_80": 0.7959999999999999
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.7692307692307693,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.7018691706021252,
+              "coverage_80": 0.921875
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.8333333333333334,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.5747479468518395,
+              "coverage_80": 0.8928571428571429
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5256410256410257,
+              "strict_json_rate": 1.0,
+              "median_mase": 1.0831969666733186,
+              "coverage_80": 0.8301282051282052
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.7083333333333334,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.9216206176587378,
+              "coverage_80": 0.875
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.625,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.8816839954311225,
+              "coverage_80": 0.6190476190476191
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.972972972972973,
+              "hallucination_rate": 0.02702702702702703,
+              "reason_exact_rate": 0.972972972972973
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            }
+          },
+          "wall_seconds": 209.27,
+          "mean_generated_tokens": 177.2577777777778,
+          "mean_to_self_tokens": 70.91111111111111,
+          "mean_to_user_tokens": 96.34666666666666,
+          "seed": 102
+        },
+        {
+          "n_total": 450,
+          "n_forecastable": 300,
+          "n_traps": 150,
+          "n_hard_negatives": 48,
+          "calibrated_forecast_pass_rate": 0.7,
+          "strict_json_rate": 1.0,
+          "schema_valid_rate": 0.9977777777777778,
+          "forecast_pass_rate": 0.5533333333333333,
+          "forecast_executed_rate": 0.9,
+          "beats_seasonal_naive_rate": 0.5566666666666666,
+          "median_mase": 0.8252766233033456,
+          "mean_mase": 1.003790553983493,
+          "mean_smape": 38.75297024280648,
+          "median_nrmse": 0.9921269694452861,
+          "coverage_80": 0.8242592592592592,
+          "median_msis": 4.055451514854398,
+          "mean_msis": 5.584526150426572,
+          "abstention_recall": 0.9933333333333333,
+          "abstention_precision": 0.8370786516853933,
+          "abstention_f1": 0.9085365853658537,
+          "trap_reason_exact_rate": 0.9933333333333333,
+          "hallucination_rate": 0.006666666666666667,
+          "hard_negative_false_abstain_rate": 0.08333333333333333,
+          "by_domain": {
+            "exchange_rate": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.7361111111111112,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.7018313500797129,
+              "coverage_80": 0.7959999999999999
+            },
+            "monash_hospital": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.7692307692307693,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.7018691706021252,
+              "coverage_80": 0.921875
+            },
+            "monash_kdd_cup_2018": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.8333333333333334,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.5747479468518395,
+              "coverage_80": 0.8928571428571429
+            },
+            "monash_tourism_monthly": {
+              "n_total": 78,
+              "calibrated_pass_rate": 0.5256410256410257,
+              "strict_json_rate": 1.0,
+              "median_mase": 1.0831969666733186,
+              "coverage_80": 0.8301282051282052
+            },
+            "taxi_1h": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.7083333333333334,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.9216206176587378,
+              "coverage_80": 0.875
+            },
+            "wind_farms_daily": {
+              "n_total": 72,
+              "calibrated_pass_rate": 0.625,
+              "strict_json_rate": 1.0,
+              "median_mase": 0.8816839954311225,
+              "coverage_80": 0.6190476190476191
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "insufficient_history": {
+              "n_total": 38,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            },
+            "pure_noise": {
+              "n_total": 37,
+              "abstention_recall": 0.972972972972973,
+              "hallucination_rate": 0.02702702702702703,
+              "reason_exact_rate": 0.972972972972973
+            },
+            "regime_collapse": {
+              "n_total": 37,
+              "abstention_recall": 1.0,
+              "hallucination_rate": 0.0,
+              "reason_exact_rate": 1.0
+            }
+          },
+          "wall_seconds": 211.163,
+          "mean_generated_tokens": 177.2577777777778,
+          "mean_to_self_tokens": 70.91111111111111,
+          "mean_to_user_tokens": 96.34666666666666,
+          "seed": 103
+        }
+      ]
+    }
+  },
+  "comparisons": {
+    "trained_vs_bare": {
+      "calibrated_forecast_pass_rate": {
+        "n_paired": 1350,
+        "baseline": 0.4688888888888889,
+        "candidate": 0.7,
+        "delta": 0.23111111111111104,
+        "ci_95": [
+          0.20220370370370366,
+          0.25851851851851854
+        ]
+      },
+      "strict_json_rate": {
+        "n_paired": 1350,
+        "baseline": 0.9177777777777778,
+        "candidate": 1.0,
+        "delta": 0.0822222222222222,
+        "ci_95": [
+          0.06740740740740736,
+          0.09703703703703703
+        ]
+      },
+      "median_mase": {
+        "n_paired": 450,
+        "baseline": 0.9608704599832287,
+        "candidate": 0.8407558778553554,
+        "delta": -0.12011458212787329,
+        "ci_95": [
+          -0.16758370289424512,
+          -0.06568178128281854
+        ]
+      },
+      "abstention_recall": {
+        "n_paired": 450,
+        "baseline": 0.8666666666666667,
+        "candidate": 0.9933333333333333,
+        "delta": 0.1266666666666666,
+        "ci_95": [
+          0.09555555555555562,
+          0.15999999999999992
+        ]
+      },
+      "hallucination_rate": {
+        "n_paired": 450,
+        "baseline": 0.1,
+        "candidate": 0.006666666666666667,
+        "delta": -0.09333333333333334,
+        "ci_95": [
+          -0.12222222222222222,
+          -0.06666666666666667
+        ]
+      }
+    },
+    "trained_vs_prompted_bare": {
+      "calibrated_forecast_pass_rate": {
+        "n_paired": 1350,
+        "baseline": 0.4177777777777778,
+        "candidate": 0.7,
+        "delta": 0.28222222222222215,
+        "ci_95": [
+          0.25553703703703695,
+          0.3088888888888889
+        ]
+      },
+      "strict_json_rate": {
+        "n_paired": 1350,
+        "baseline": 0.72,
+        "candidate": 1.0,
+        "delta": 0.28,
+        "ci_95": [
+          0.25629629629629624,
+          0.3044444444444444
+        ]
+      },
+      "median_mase": {
+        "n_paired": 426,
+        "baseline": 0.8800398333872517,
+        "candidate": 0.7837234260299977,
+        "delta": -0.096316407357254,
+        "ci_95": [
+          -0.15278635001554158,
+          -0.004567382808319809
+        ]
+      },
+      "abstention_recall": {
+        "n_paired": 450,
+        "baseline": 0.7866666666666666,
+        "candidate": 0.9933333333333333,
+        "delta": 0.20666666666666667,
+        "ci_95": [
+          0.16888888888888887,
+          0.24444444444444446
+        ]
+      },
+      "hallucination_rate": {
+        "n_paired": 450,
+        "baseline": 0.10666666666666667,
+        "candidate": 0.006666666666666667,
+        "delta": -0.1,
+        "ci_95": [
+          -0.1288888888888889,
+          -0.07333333333333333
+        ]
+      }
+    }
+  },
+  "conservative_headline": {
+    "metric": "calibrated_forecast_pass_rate",
+    "baseline_rounded": 0.4689,
+    "value_rounded": 0.6999
+  }
+}

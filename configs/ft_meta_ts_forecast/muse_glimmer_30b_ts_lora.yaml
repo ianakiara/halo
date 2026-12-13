@@ -1,0 +1,59 @@
+# SFT — Muse-Glimmer-30B LoRA for calibrated, hallucination-resistant time-series forecasting & abstention.
+# Derived cleanly from examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml with zero halo/ edits.
+# Launch: bash scripts/ft_meta_ts_forecast/reproduce.sh
+
+# --- Model ---
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+use_liger_kernel: false
+
+# --- Dataset (path rewritten out-of-repo at runtime by scripts/ft_meta_ts_forecast/reproduce.sh) ---
+dataset: /tmp/ft_meta_ts_forecast_data/train_to_self.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+
+# --- LoRA ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.05
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+# --- Training (effective batch 32 stabilizes Muse-Glimmer bf16 gradients) ---
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+num_train_epochs: 2.0
+gradient_accumulation_steps: 8
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 14
+max_grad_norm: 1.0
+seed: 42
+
+# --- Sequence Length & Packing ---
+max_length: 1536
+packing: false
+
+# --- Output ---
+output_dir: /tmp/ft_meta_ts_forecast_out
+eval_strategy: "no"
+save_strategy: steps
+save_steps: 45
+save_total_limit: 4
+save_only_model: true
+
+# --- Logging ---
+logging_steps: 1
+logging_first_step: true
+report_to: none
+
+# --- Data ---
+dataloader_num_workers: 4
+
+# --- Tokens & chat template ---
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true
+assistant_message_template: "<|start|>assistant"
+train_on_completions_only: true

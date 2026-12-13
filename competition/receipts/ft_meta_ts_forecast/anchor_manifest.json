@@ -1,0 +1,13 @@
+{
+  "n_prompts": 480,
+  "n_anchor_kept": 331,
+  "anchor_repeat": 2,
+  "n_ts_rows": 2880,
+  "n_merged_rows": 3542,
+  "anchor_share": 0.1869,
+  "dropped_truncated": 102,
+  "dropped_gsm_wrong": 47,
+  "wall_seconds": 424.93,
+  "anchor_replay_sha256": "4f094caabe63aa58a4ff54cb22cc63b37596909be775091de3cd340ffc0ce60e",
+  "train_anchored_sha256": "66523feb93e152d4544d1f0f7cc9b828a6ef9b90fa377125d3723817f4549851"
+}

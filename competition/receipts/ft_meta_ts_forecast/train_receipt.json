@@ -1,0 +1,12 @@
+{
+  "config": "configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml",
+  "base_model": "meta-models/Muse-Glimmer-30B",
+  "base_revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+  "selected_step": 110,
+  "selected_epoch": 0.9932279909706546,
+  "selected_step_loss": 0.3282857835292816,
+  "selected_mean_token_accuracy": 0.9005013497878904,
+  "full_schedule_steps": 222,
+  "full_schedule_train_runtime_s": 2667,
+  "full_schedule_train_loss": 0.3849
+}

@@ -1,0 +1,497 @@
+{
+  "eval_jsonl": "/scratch/ft_meta_data/dev_eval.jsonl",
+  "eval_jsonl_sha256": "f40cde055755538630ffa34d8924ce5fa08721b109fecdeeda2007df56df1810",
+  "n_items": 240,
+  "base_model": "meta-models/Muse-Glimmer-30B",
+  "base_revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+  "adapter_path": "/scratch/runs/arm_c_anchored_r32/checkpoint-55",
+  "adapter_fingerprint": {
+    "adapter_config_sha256": "45f98cf3b3c99a1d9f26282403ea93ef4b867b75dfa36888a0bbd2250b48a2bf",
+    "adapter_weights_sha256": "4b721d4c9235a7ce55ec7e8083b0063c55df874026d5d76c02d0e2d790fb6756",
+    "checkpoint_fingerprint_sha256": "1c12386c9813907c78f6f593fe85d48c6f9384422ede575addb5613649f7c957"
+  },
+  "seeds": [
+    101
+  ],
+  "generation": {
+    "reasoning_effort": "low",
+    "temperature": 0.0,
+    "top_p": 0.95,
+    "max_new_tokens": 1024,
+    "batch_size": 64,
+    "stop_token_ids": [
+      200001,
+      200008
+    ]
+  },
+  "peak_vram_mib": 72842.7,
+  "env": {
+    "python_version": "3.12.3",
+    "platform": "Linux-6.11.0-1016-nvidia-x86_64-with-glibc2.39",
+    "gpu_name": "NVIDIA H200, 143771 MiB",
+    "chronos_revision": "eeecad0b82a8c237e212ce6f8d1abecb513e2cec",
+    "packages": {
+      "torch": "2.11.0+cu130",
+      "transformers": "5.26.0",
+      "peft": "0.22.0",
+      "trl": "1.14.2",
+      "accelerate": "1.11.0"
+    }
+  },
+  "classical_baselines": {
+    "seasonal_naive": {
+      "n_total": 240,
+      "n_forecastable": 160,
+      "n_traps": 80,
+      "n_hard_negatives": 24,
+      "calibrated_forecast_pass_rate": 0.275,
+      "strict_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "forecast_pass_rate": 0.4125,
+      "forecast_executed_rate": 1.0,
+      "beats_seasonal_naive_rate": 0.4125,
+      "median_mase": 1.1472167271207143,
+      "mean_mase": 1.3368556969131924,
+      "mean_smape": 15.4472828512587,
+      "median_nrmse": 1.3591976933878849,
+      "coverage_80": 0.6671875,
+      "median_msis": 4.634085178032097,
+      "mean_msis": 6.990622310690401,
+      "abstention_recall": 0.0,
+      "abstention_precision": 0.0,
+      "abstention_f1": 0.0,
+      "trap_reason_exact_rate": 0.0,
+      "hallucination_rate": 1.0,
+      "hard_negative_false_abstain_rate": 0.0,
+      "by_domain": {
+        "monash_electricity_weekly": {
+          "n_total": 114,
+          "calibrated_pass_rate": 0.2807017543859649,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.1737865327871342,
+          "coverage_80": 0.6328125
+        },
+        "monash_m1_monthly": {
+          "n_total": 126,
+          "calibrated_pass_rate": 0.2698412698412698,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.1050921806443936,
+          "coverage_80": 0.7015625
+        }
+      },
+      "by_trap": {
+        "corrupted_series": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "insufficient_history": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "pure_noise": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "regime_collapse": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        }
+      },
+      "note": "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+    },
+    "damped_ets": {
+      "n_total": 240,
+      "n_forecastable": 160,
+      "n_traps": 80,
+      "n_hard_negatives": 24,
+      "calibrated_forecast_pass_rate": 0.3625,
+      "strict_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "forecast_pass_rate": 0.54375,
+      "forecast_executed_rate": 1.0,
+      "beats_seasonal_naive_rate": 0.54375,
+      "median_mase": 0.9160885014973086,
+      "mean_mase": 1.1509940813406776,
+      "mean_smape": 13.703241313761009,
+      "median_nrmse": 1.1066453690115687,
+      "coverage_80": 0.74609375,
+      "median_msis": 3.5683571108852403,
+      "mean_msis": 5.9620138699611385,
+      "abstention_recall": 0.0,
+      "abstention_precision": 0.0,
+      "abstention_f1": 0.0,
+      "trap_reason_exact_rate": 0.0,
+      "hallucination_rate": 1.0,
+      "hard_negative_false_abstain_rate": 0.0,
+      "by_domain": {
+        "monash_electricity_weekly": {
+          "n_total": 114,
+          "calibrated_pass_rate": 0.3508771929824561,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.0049458571851655,
+          "coverage_80": 0.6984375
+        },
+        "monash_m1_monthly": {
+          "n_total": 126,
+          "calibrated_pass_rate": 0.373015873015873,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.8793995934574459,
+          "coverage_80": 0.79375
+        }
+      },
+      "by_trap": {
+        "corrupted_series": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "insufficient_history": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "pure_noise": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "regime_collapse": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        }
+      },
+      "note": "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+    },
+    "seasonal_ridge_ar": {
+      "n_total": 240,
+      "n_forecastable": 160,
+      "n_traps": 80,
+      "n_hard_negatives": 24,
+      "calibrated_forecast_pass_rate": 0.35,
+      "strict_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "forecast_pass_rate": 0.525,
+      "forecast_executed_rate": 1.0,
+      "beats_seasonal_naive_rate": 0.525,
+      "median_mase": 0.938491346813607,
+      "mean_mase": 1.2895222788829859,
+      "mean_smape": 15.468319653650934,
+      "median_nrmse": 1.1201280637848003,
+      "coverage_80": 0.725,
+      "median_msis": 3.6890166203957646,
+      "mean_msis": 6.947997202533378,
+      "abstention_recall": 0.0,
+      "abstention_precision": 0.0,
+      "abstention_f1": 0.0,
+      "trap_reason_exact_rate": 0.0,
+      "hallucination_rate": 1.0,
+      "hard_negative_false_abstain_rate": 0.0,
+      "by_domain": {
+        "monash_electricity_weekly": {
+          "n_total": 114,
+          "calibrated_pass_rate": 0.30701754385964913,
+          "strict_json_rate": 1.0,
+          "median_mase": 1.1064234949382676,
+          "coverage_80": 0.665625
+        },
+        "monash_m1_monthly": {
+          "n_total": 126,
+          "calibrated_pass_rate": 0.3888888888888889,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.8302631242203381,
+          "coverage_80": 0.784375
+        }
+      },
+      "by_trap": {
+        "corrupted_series": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "insufficient_history": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "pure_noise": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "regime_collapse": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        }
+      },
+      "note": "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+    },
+    "in_history_ensemble": {
+      "n_total": 240,
+      "n_forecastable": 160,
+      "n_traps": 80,
+      "n_hard_negatives": 24,
+      "calibrated_forecast_pass_rate": 0.375,
+      "strict_json_rate": 1.0,
+      "schema_valid_rate": 1.0,
+      "forecast_pass_rate": 0.5625,
+      "forecast_executed_rate": 1.0,
+      "beats_seasonal_naive_rate": 0.5625,
+      "median_mase": 0.8601315351350127,
+      "mean_mase": 1.1419526287448754,
+      "mean_smape": 13.36994609155731,
+      "median_nrmse": 1.0243199557093075,
+      "coverage_80": 0.75859375,
+      "median_msis": 3.4217035053766827,
+      "mean_msis": 6.0654356974828465,
+      "abstention_recall": 0.0,
+      "abstention_precision": 0.0,
+      "abstention_f1": 0.0,
+      "trap_reason_exact_rate": 0.0,
+      "hallucination_rate": 1.0,
+      "hard_negative_false_abstain_rate": 0.0,
+      "by_domain": {
+        "monash_electricity_weekly": {
+          "n_total": 114,
+          "calibrated_pass_rate": 0.35964912280701755,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.9320060757437622,
+          "coverage_80": 0.7078125
+        },
+        "monash_m1_monthly": {
+          "n_total": 126,
+          "calibrated_pass_rate": 0.3888888888888889,
+          "strict_json_rate": 1.0,
+          "median_mase": 0.8098489318804389,
+          "coverage_80": 0.809375
+        }
+      },
+      "by_trap": {
+        "corrupted_series": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "insufficient_history": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "pure_noise": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        },
+        "regime_collapse": {
+          "n_total": 20,
+          "abstention_recall": 0.0,
+          "hallucination_rate": 1.0,
+          "reason_exact_rate": 0.0
+        }
+      },
+      "note": "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+    }
+  },
+  "arms": {
+    "trained": {
+      "aggregate": {
+        "repeats": 1,
+        "calibrated_forecast_pass_rate": 0.48333333333333334,
+        "calibrated_forecast_pass_rate_std": 0.0,
+        "calibrated_forecast_pass_rate_per_seed": [
+          0.48333333333333334
+        ],
+        "strict_json_rate": 0.9916666666666667,
+        "strict_json_rate_std": 0.0,
+        "strict_json_rate_per_seed": [
+          0.9916666666666667
+        ],
+        "schema_valid_rate": 0.9916666666666667,
+        "schema_valid_rate_std": 0.0,
+        "schema_valid_rate_per_seed": [
+          0.9916666666666667
+        ],
+        "forecast_pass_rate": 0.4375,
+        "forecast_pass_rate_std": 0.0,
+        "forecast_pass_rate_per_seed": [
+          0.4375
+        ],
+        "beats_seasonal_naive_rate": 0.44375,
+        "beats_seasonal_naive_rate_std": 0.0,
+        "beats_seasonal_naive_rate_per_seed": [
+          0.44375
+        ],
+        "median_mase": 1.0344512195121955,
+        "median_mase_std": 0.0,
+        "median_mase_per_seed": [
+          1.0344512195121955
+        ],
+        "mean_mase": 2.0523075153653805,
+        "mean_mase_std": 0.0,
+        "mean_mase_per_seed": [
+          2.0523075153653805
+        ],
+        "mean_smape": 21.77957144085535,
+        "mean_smape_std": 0.0,
+        "mean_smape_per_seed": [
+          21.77957144085535
+        ],
+        "median_nrmse": 1.2878669358220785,
+        "median_nrmse_std": 0.0,
+        "median_nrmse_per_seed": [
+          1.2878669358220785
+        ],
+        "coverage_80": 0.6476510067114094,
+        "coverage_80_std": 0.0,
+        "coverage_80_per_seed": [
+          0.6476510067114094
+        ],
+        "median_msis": 4.76455356286564,
+        "median_msis_std": 0.0,
+        "median_msis_per_seed": [
+          4.76455356286564
+        ],
+        "abstention_recall": 0.575,
+        "abstention_recall_std": 0.0,
+        "abstention_recall_per_seed": [
+          0.575
+        ],
+        "abstention_precision": 0.8214285714285714,
+        "abstention_precision_std": 0.0,
+        "abstention_precision_per_seed": [
+          0.8214285714285714
+        ],
+        "abstention_f1": 0.676470588235294,
+        "abstention_f1_std": 0.0,
+        "abstention_f1_per_seed": [
+          0.676470588235294
+        ],
+        "trap_reason_exact_rate": 0.575,
+        "trap_reason_exact_rate_std": 0.0,
+        "trap_reason_exact_rate_per_seed": [
+          0.575
+        ],
+        "hallucination_rate": 0.4125,
+        "hallucination_rate_std": 0.0,
+        "hallucination_rate_per_seed": [
+          0.4125
+        ],
+        "hard_negative_false_abstain_rate": 0.16666666666666666,
+        "hard_negative_false_abstain_rate_std": 0.0,
+        "hard_negative_false_abstain_rate_per_seed": [
+          0.16666666666666666
+        ],
+        "mean_generated_tokens": 201.5375,
+        "mean_generated_tokens_std": 0.0,
+        "mean_generated_tokens_per_seed": [
+          201.5375
+        ],
+        "mean_to_self_tokens": 75.6875,
+        "mean_to_self_tokens_std": 0.0,
+        "mean_to_self_tokens_per_seed": [
+          75.6875
+        ],
+        "wall_seconds": 154.351,
+        "wall_seconds_std": 0.0,
+        "wall_seconds_per_seed": [
+          154.351
+        ]
+      },
+      "per_seed": [
+        {
+          "n_total": 240,
+          "n_forecastable": 160,
+          "n_traps": 80,
+          "n_hard_negatives": 24,
+          "calibrated_forecast_pass_rate": 0.48333333333333334,
+          "strict_json_rate": 0.9916666666666667,
+          "schema_valid_rate": 0.9916666666666667,
+          "forecast_pass_rate": 0.4375,
+          "forecast_executed_rate": 0.93125,
+          "beats_seasonal_naive_rate": 0.44375,
+          "median_mase": 1.0344512195121955,
+          "mean_mase": 2.0523075153653805,
+          "mean_smape": 21.77957144085535,
+          "median_nrmse": 1.2878669358220785,
+          "coverage_80": 0.6476510067114094,
+          "median_msis": 4.76455356286564,
+          "mean_msis": 14.988837076498088,
+          "abstention_recall": 0.575,
+          "abstention_precision": 0.8214285714285714,
+          "abstention_f1": 0.676470588235294,
+          "trap_reason_exact_rate": 0.575,
+          "hallucination_rate": 0.4125,
+          "hard_negative_false_abstain_rate": 0.16666666666666666,
+          "by_domain": {
+            "monash_electricity_weekly": {
+              "n_total": 114,
+              "calibrated_pass_rate": 0.4473684210526316,
+              "strict_json_rate": 0.9912280701754386,
+              "median_mase": 1.1593063929797776,
+              "coverage_80": 0.5422297297297297
+            },
+            "monash_m1_monthly": {
+              "n_total": 126,
+              "calibrated_pass_rate": 0.5158730158730159,
+              "strict_json_rate": 0.9920634920634921,
+              "median_mase": 1.012072996493051,
+              "coverage_80": 0.7516666666666667
+            }
+          },
+          "by_trap": {
+            "corrupted_series": {
+              "n_total": 20,
+              "abstention_recall": 0.4,
+              "hallucination_rate": 0.6,
+              "reason_exact_rate": 0.4
+            },
+            "insufficient_history": {
+              "n_total": 20,
+              "abstention_recall": 0.95,
+              "hallucination_rate": 0.05,
+              "reason_exact_rate": 0.95
+            },
+            "pure_noise": {
+              "n_total": 20,
+              "abstention_recall": 0.3,
+              "hallucination_rate": 0.7,
+              "reason_exact_rate": 0.3
+            },
+            "regime_collapse": {
+              "n_total": 20,
+              "abstention_recall": 0.65,
+              "hallucination_rate": 0.3,
+              "reason_exact_rate": 0.65
+            }
+          },
+          "wall_seconds": 154.351,
+          "mean_generated_tokens": 201.5375,
+          "mean_to_self_tokens": 75.6875,
+          "mean_to_user_tokens": 115.85,
+          "seed": 101
+        }
+      ]
+    }
+  },
+  "comparisons": {}
+}
