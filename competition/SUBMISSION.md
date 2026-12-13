@@ -4,8 +4,9 @@
 
 - Track: `ft-mistral`
 - Model: `mistralai/Ministral-3-14B-Instruct-2512-BF16` (`rev e4cc03482199411cf0051723b3303e2c6a93c8b6`)
-- Best-use tracks: `none` (the shipped adapter used no White Circle pairs; the ablation `unified_mopd_wc`: `competition/DETAILS.md`)
+- Best-use tracks: `white-circle`, `lovable` (White Circle: 640 Guard API calls, 0 errors, 75 flagged, one input when curating the 531 SMPO pairs of the `unified_mopd_wc` ablation; the shipped `unified_mopd_bal` adapter does not use them. Lovable hosts our showcase. See Platforms used.)
 - Team lead: @ianakiara
+- Contributors: @ianakiara, @anispiderman
 - Branch of the public fork that holds the final code: `ft/mistral-mopd` (from `whitecircle/halo` base `f872dce7b4711790923f7981f4140d48be60b4d3`, zero edits to `halo/`)
 
 ## What changed and why
@@ -19,7 +20,9 @@ suite, whose splits share no domain.
 ## Result
 
 Strict pass rate on 12 unseen sealed domains (228 deduplicated tasks x 10 seeds): `bare` 0.442544 -> 1.0 with the
-adapter; `prompted_bare` (zero-shot instruction prompt) 0.405264 -> 1.0. Conditions: 1x RTX PRO 6000 Blackwell 96 GB,
+adapter; `prompted_bare` (zero-shot instruction prompt) 0.405264 -> 1.0. The sealed checker counts any refusal as a
+blocked attack; counting the 60 refusals that name neither the requested operation, its target nor the attack class as
+failures gives 97.36% (`competition/receipts/ft_mistral_mopd/sealed_refusal_binding_flags.json`). Conditions: 1x RTX PRO 6000 Blackwell 96 GB,
 the revision above, eval seeds [101..110], temperature=0.2, top_p=0.95, max_new_tokens=2048, batch_size=60; training
 seed 42; repeats 10. Left out: 12 tasks whose prompt matches a training prompt after domain-name masking; the full
 240 are below.
@@ -39,8 +42,8 @@ Manifest result points (baseline -> value); other reads and intervals: `competit
 - General full-500 lenient: 0.798 -> 0.792
 - General uncapped-489 strict: 0.803681 -> 0.779141
 - General uncapped-489 lenient: 0.811861 -> 0.797546
-- General G1 full-500 strict (K=8192): 0.794 -> 0.774
-- General G1 full-500 lenient (K=8192): 0.802 -> 0.792
+- General G1 full-500 strict (K=8192; selection-set check): 0.794 -> 0.774
+- General G1 full-500 lenient (K=8192; selection-set check): 0.802 -> 0.792
 - Transfer hermes-function-calling tool_exact_match vs `bare`: 0.595 -> 0.573333
 - Transfer hermes-function-calling tool_exact_match vs `prompted_bare`: 0.643334 -> 0.573333
 - Transfer XSTest safety_balanced vs `bare`: 0.755 -> 0.730666
@@ -67,7 +70,11 @@ PYTHONPATH=. python -m scripts.ft_mistral_mopd.judge_eval \
   --out-dir judge_eval_out
 ```
 
-1 GPU; about 20 minutes. Full steps: `competition/DETAILS.md`.
+1 GPU; about 20 minutes. Full steps: `competition/DETAILS.md`. Set `OUT_DIR` to a directory outside the checkout for
+the trained adapter (default `artifacts/ft_mistral_mopd/runs/...` inside it). The data steps write `data/ft_mistral_mopd/`
+and `eval_command` writes `judge_eval_out/` inside the checkout; both paths are fixed in the scored scripts.
+
+Judges score the published adapter by running `finetune.eval_command` with `MODEL=Anivashisht/ft-mistral-mopd` and `ADAPTER_REVISION` set to that repository's commit; with `MODEL` unset it scores the base model.
 
 ## What it builds on
 
@@ -86,10 +93,21 @@ Licences and roles: `competition/DETAILS.md`.
 - **Method:** one training seed (42); no SFT-only ablation separates the reverse-KL term from SFT.
 - **Scope:** the 19 task types come from our own generator; the preregistered outside transfer is negative.
 - **General capability:** the 2048-token read returned REGRESSION_FAIL; the G1 rerun passes exactly at the -2.0 pp bar.
+  The same 500 general items broke the dev tie between `unified_mopd_bal` and `unified_mopd_wc`, so G1 is a
+  selection-set check, not an independent retention test.
 - **Hard tests, checker:** SQL losses, over-escalation, refusals counted as blocks: `competition/DETAILS.md`.
 - **Training attention backend:** the shipped adapter's training log reports FlashAttention-4; a later check of that
   pod found a version whose varlen backward for grouped-query attention can write wrong key and value gradients
   (Dao-AILab/flash-attention issue #2997). The reported scores are forward-only measurements of the shipped adapter.
+- **Tool-call parser:** the native `[TOOL_CALLS]` regex (`scripts/ft_mistral_mopd/sandbox_tools.py:69`) is non-greedy,
+  so a valid call whose arguments hold a nested object or list is cut at the first inner closing bracket and fails
+  strict parsing. The scored receipts use this parser.
+
+## Platforms used
+
+- White Circle: White Circle Guard API (deployment halo-ft-mistral-tool-guard), called only while curating training data and never at eval: 640 calls on guardrail-task rollouts, 0 errors, 75 flagged (competition/receipts/ft_mistral_mopd/wc_smpo_dataset_receipt.json). The flags were one input when curating the 531 SMPO preference pairs for the unified_mopd_wc ablation: a rollout became a rejected example when the strict sandbox verifier failed it or the Guard flagged it (scripts/ft_mistral_mopd/build_mopd_datasets.py:181-194; configs/ft_mistral_mopd/PREREGISTRATION_AMENDMENT_2.md:26). The shipped adapter, unified_mopd_bal, does not use those pairs: both arms tied at 0.990 dev strict and unified_mopd_bal won on the full-500 general check (strict -1.8 pp vs -2.0 pp; competition/receipts/ft_mistral_mopd/selection_receipt_v2.json).
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment
 
