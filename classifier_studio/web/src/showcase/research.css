@@ -1,0 +1,101 @@
+.cs-case .cs-local a,.cs-run p a {color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+.cs-case .cs-stamps {display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:6%;border-top:1px solid var(--line);margin-top:20px;padding:32px 0 20px;align-items:center}
+.cs-stamps p,.cs-case .cs-front p,.cs-run p,.cs-route p {margin:12px 0}
+.cs-postmarks {display:flex;gap:7px;flex-wrap:wrap;padding:5px 0}
+.cs-case .cs-postmarks button {font-size:14px;min-height:38px;padding:7px 13px;border-radius:24px;border:1px solid #b4c9bf;background:transparent;color:var(--pine);font-weight:600}
+.cs-case .cs-postmarks button[aria-pressed="true"] {color:white;background:var(--pine);border-color:var(--pine)}
+.cs-case .cs-postmarks button:hover {border-color:var(--pine);box-shadow:0 1px 0 var(--pine)}
+.cs-case .cs-stamps figure {background:#f3f8f4;padding:22px 26px;border-radius:8px}
+.cs-stamps figcaption,.cs-envelope figcaption{display:flex;justify-content:space-between;align-items:baseline;font-weight:690;font-size:20px;gap:8px;flex-wrap:wrap;padding-bottom:12px}
+.cs-stamps figcaption small,.cs-envelope figcaption span {font-size:14px;color:var(--body);font-weight:480}
+.cs-stamp-line,.cs-contact-bar {display:grid;grid-template-columns:90px 1fr 52px;gap:10px;align-items:center;font-size:14px;line-height:1.4;font-weight:550;margin:12px auto}
+.cs-stamp-line b,.cs-contact-bar b {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cs-stamp-line div {display:grid;grid-template-columns:repeat(16,1fr);gap:3px;align-items:center}
+.cs-stamp-line i {aspect-ratio:1;border:1px solid #91ac9f;border-radius:50%}
+.cs-stamp-line i.marked{background:var(--pine);border-color:var(--pine)}
+.cs-stamp-line:nth-of-type(1) i.marked{background:#708483;border-color:#708483}
+.cs-stamp-line:nth-of-type(3) i.marked {background:#c35023;border-color:#c35023}
+.cs-case .cs-stamps figure p,.cs-case .cs-envelope p {border-top:1px dashed #b6c9bf;padding-top:12px;font-size:14px;margin:18px 0 0}
+.cs-case .cs-front {align-items:center;padding-block:clamp(44px,5.6vw,74px);border-bottom:1px solid var(--line)}
+.cs-case .cs-front details,.cs-run details {border-top:1px solid var(--line);padding:14px 0;margin-top:16px}
+.cs-case .cs-front summary,.cs-run summary {display:flex;justify-content:space-between;align-items:center;font-weight:650;color:var(--pine);cursor:pointer;min-height:28px}
+.cs-case .cs-front summary::-webkit-details-marker,.cs-run summary::-webkit-details-marker{display:none}
+.cs-case .cs-envelope {border:1px solid #d9cec2;border-top:5px solid transparent;background:linear-gradient(#fff,#fff) padding-box,repeating-linear-gradient(115deg,#cd532c 0 12px,#fff 12px 22px,#25705c 22px 34px,#fff 34px 44px) border-box;padding:clamp(18px,2.6vw,36px);box-shadow:0 4px 0 -1px #fff,0 4px 0 0 #d7cabc}
+.cs-envelope .cs-postmarks{padding:0 0 21px}
+.cs-contact-bar{grid-template-columns:110px 1fr 52px;gap:10px}
+.cs-contact-bar div {background:#eff1ed;border-radius:2px;overflow:hidden}
+.cs-contact-bar i {display:block;height:14px;background:#7a908e}
+.cs-contact-bar.public20 i{background:var(--pine)}
+.cs-contact-bar.reviewed22 i{background:#c35023}
+.cs-case .cs-envelope p{min-height:5.25em}
+.cs-case .cs-envelope .cs-link{font-size:14px}
+.cs-case .cs-route {padding:clamp(40px,6vw,80px) 0}
+.cs-route ol{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin-top:36px;list-style:none}
+.cs-route li{position:relative;border-top:1px solid #adc3b8;padding-top:20px}
+.cs-route li>span{display:flex;align-items:center;font-size:14px;gap:5px;color:var(--pine);font-weight:640;margin-bottom:12px}
+.cs-route li:first-child{border-top:3px solid var(--pine);padding-top:18px}
+.cs-route li span svg{width:18px;height:18px}
+.cs-case .cs-route h3{font-size:21px;line-height:1.17;letter-spacing:-.021em}
+.cs-case .cs-run {background:#e9f3ee;padding-block:clamp(38px,5vw,70px)}
+.cs-run details{margin-top:0;border-color:#b4cdc1}
+.cs-case .cs-run details p,.cs-case .cs-front details p{font-size:15px}
+.cs-run .cs-link svg,.cs-envelope .cs-link svg{width:18px}
+.cs-case .cs-front summary svg,.cs-case .cs-run summary svg{width:19px;flex-shrink:0}
+@media(max-width:920px){
+  .cs-case .cs-stamps,.cs-case .cs-front,.cs-case .cs-run .cs-split{grid-template-columns:minmax(0,1fr);gap:24px}
+  .cs-stamp-line div{max-width:350px}
+  .cs-case .cs-front p,.cs-case .cs-run p{max-width:65ch}
+  .cs-case .cs-envelope p {min-height:0}
+}
+@media(max-width:720px){
+  .cs-route ol{grid-template-columns:1fr;gap:16px;margin-top:22px}
+  .cs-case .cs-stamps figure{padding:18px 14px}
+  .cs-case .cs-postmarks button{font-size:13px;padding:7px 10px}
+  .cs-contact-bar{grid-template-columns:96px 1fr 47px;font-size:13px;gap:7px}
+  .cs-stamp-line{grid-template-columns:76px 1fr 47px;gap:5px;font-size:13px}
+  .cs-stamp-line div{gap:2px}
+}
+@media(max-width:410px){
+  .cs-stamp-line div{grid-template-columns:repeat(8,1fr);gap:3px;max-width:126px;min-height:32px}
+  .cs-stamp-line{margin:8px 0}
+  .cs-stamp-line i {width:100%;max-width:13px}
+}
+.cs-case .cs-highlights {margin-top:21px;max-width:415px}
+.cs-highlights>div,.cs-highlights>a{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.cs-highlights>div,.cs-highlights>small{font-size:13px;font-weight:520;color:var(--body)}
+.cs-highlights>div {margin-bottom:7px}
+.cs-highlights>a {padding:5px 0;border-top:1px solid #d2dbd4;font-size:15px;color:var(--ink)}
+.cs-highlights>a:hover b {color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+.cs-highlights>a b{font-weight:590}
+.cs-highlights>a span{font-variant-numeric:tabular-nums;font-weight:500;display:flex;align-items:center;gap:8px;color:var(--body);font-size:16px}
+.cs-highlights>a strong {font-size:22px;letter-spacing:-.04em;color:var(--pine);font-weight:720}
+.cs-highlights>a svg {width:19px;height:17px;color:var(--pine)}
+@media(max-width:385px){.cs-highlights>a{font-size:14px}.cs-highlights>a span{gap:5px}.cs-highlights>div{font-size:12px}}
+
+/* The import study reserves the last 15 of 59 marks for evaluation. */
+.cs-case .cs-traces {align-items:start; padding-block:clamp(38px,5vw,70px)}
+.cs-case .cs-split-study {margin:21px 0 14px;max-width:460px}
+.cs-split-study figcaption {font-weight:620;font-size:15px}
+.cs-split-ruler {display:flex;gap:clamp(1px,.17vw,3px);height:24px;margin:10px 0 7px}
+.cs-split-ruler i {flex:1;min-width:1px;background:var(--pine);border-radius:1px}
+.cs-split-ruler i:nth-child(n+45) {background:#d96018}
+.cs-split-ruler i:nth-child(45) {margin-left:4px}
+.cs-split-labels {display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--pine)}
+.cs-split-labels b {font-variant-numeric:tabular-nums;font-size:18px;letter-spacing:-.03em}
+.cs-split-labels span+span {color:#9f3f0f}
+.cs-case .cs-traces details summary {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;font-weight:590;line-height:1.45;cursor:pointer;list-style:none}
+.cs-case .cs-traces details summary::-webkit-details-marker {display:none}
+.cs-case .cs-traces details summary svg {flex-shrink:0;width:17px;height:17px}
+.cs-case .cs-traces details[open] summary svg {transform:rotate(180deg)}
+.cs-case .cs-import-method {border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.cs-case .cs-import-method p {font-size:15px;line-height:1.5}
+.cs-case .cs-traces .cs-trace-chart {margin-block:auto}
+.cs-case .cs-team a {font-weight:590;color:var(--pine);text-underline-offset:3px;text-decoration:underline;text-decoration-color:#8fb2a1}
+.cs-case .cs-team a:hover {text-decoration-color:currentColor}
+.cs-case .cs-paper {margin-right:18px}
+.cs-case .cs-team {line-height:1.8;text-wrap:balance}
+@media(max-width:520px){
+  .cs-case .cs-pitch nav {gap:4px 16px;align-items:start}
+  .cs-case .cs-pitch nav>a {font-size:15px}
+  .cs-case .cs-pitch nav>a.key {padding-inline:15px}
+}

@@ -1,0 +1,129 @@
+.task-list, .own-data { margin:0; padding:0; border:0; min-width:0 }
+.task-list { display:flex; flex-direction:column }
+.task-lines {
+  display:grid; grid-auto-rows:minmax(clamp(87px,12.5vh,115px),auto); flex:1;
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--panel-shadow);
+}
+.task-line, .file-choice {
+  display:flex; align-items:center; cursor:pointer; position:relative; color:var(--ink);
+}
+.task-line {
+  flex-direction:row; gap:clamp(13px,1.6vw,22px); transition:background .15s;
+  padding:15px clamp(16px,2vw,26px) 15px clamp(14px,1.7vw,22px);
+}
+.task-line:first-child { border-radius:15px 15px 0 0 }
+.task-line:last-child { border-radius:0 0 15px 15px }
+.task-line:only-child { border-radius:15px }
+.task-line + .task-line { border-top:1px solid #e7e7e3 }
+.task-line:hover { background:#faf9f6 }
+.task-line:has(:checked) { background:#fff4e9 }
+.task-line:has(:checked)::after {
+  content:""; position:absolute; inset:-1px; border:1.5px solid #ee8c59; border-radius:inherit;
+  z-index:1; pointer-events:none;
+}
+.task-line input[type="radio"],.file-choice input[type="radio"] {
+  order:1; appearance:none; flex:none; cursor:pointer; background: #fff;
+  width:21px; height:21px; min-height:0; margin-left:auto; border:1.5px solid #babdb9;
+  border-radius:50%; box-shadow:none; padding:0;
+}
+.task-line input[type="radio"]:checked,.file-choice input[type="radio"]:checked {
+  background:radial-gradient(circle,#fff 0 4px,#e44e10 4.6px); border-color:#d4470c;
+}
+.task-line:has(:disabled) { opacity:.64; cursor:wait }
+.task-art { display:block; width:clamp(46px,5.4vw,62px); flex:none; filter:drop-shadow(0 3px 2px #42382118) }
+.plain-art { text-align:center; color:#b34b1a }
+.plain-art svg.lucide { width:35px;height:35px;margin:auto }
+.task-type { min-width:0; display:grid; gap:5px }
+.task-type strong, .file-drop strong {
+  font-size:clamp(17px,1.65vw,20px); line-height:1.25; font-weight:620; letter-spacing:-.025em;
+}
+.task-type small,.file-drop small { font-size:14px; font-weight:430; line-height:1.4; color:#60625e; font-variant-numeric:tabular-nums }
+.task-type small span { margin:0 3px }
+
+.own-data { display:flex; flex-direction:column }
+.file-drop {
+  background:radial-gradient(ellipse at 50% 25%,#fff5e6b0,transparent 68%),#fffefa;
+  position:relative; border:1.5px dashed #bcbab0; border-radius:var(--radius); min-width:0;
+  padding:17px 12px 12px; flex:1; text-align:center;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition:border-color .15s,background-color .15s;
+}
+.file-drop[data-dragging="true"],.file-drop[data-current="true"],.file-drop:has(.file-pick:hover) {
+  border-color:#e06528; background-color:#fff7ee;
+}
+.file-drop[data-current="true"] { border-style:solid }
+.file-drop[data-dragging="true"] > * { pointer-events:none }
+.file-drop input[hidden] { display:none }
+.file-prompt, .file-choice {
+  width:100%; display:flex; align-items:center; flex-direction:column;
+  justify-content:center; gap:14px;
+}
+.file-pick::after { content:""; position:absolute; inset:0; border-radius:15px }
+.file-art { width:clamp(152px,21vh,198px); max-width:68%; margin:-6px auto 0; overflow:visible }
+.file-pages,.file-flap { transform-origin:100px 125px; transition:transform .32s cubic-bezier(.18,.86,.33,1.22) }
+.file-prompt:has(.file-pick:hover) .file-pages, .file-prompt:has(.file-pick:focus-visible) .file-pages, [data-dragging=true] .file-pages { transform:translateY(-8px) rotate(4deg) }
+.file-prompt:has(.file-pick:hover) .file-flap, .file-prompt:has(.file-pick:focus-visible) .file-flap, [data-dragging=true] .file-flap { transform:skewX(-6deg) scaleY(.90) }
+.file-instruction { display:grid; gap:4px }
+.file-pick,.paste-link,.file-links button { color:var(--rust); font-size:15px; font-weight:600 }
+.file-actions { display:flex; align-items:center; justify-content:center; flex-flow:column wrap }
+.file-pick { display:inline-flex; gap:7px; align-items:center; min-height:26px }
+.file-pick:focus-visible::after { outline:2px solid var(--rust); outline-offset:3px }
+.paste-link { min-height:36px; position:relative; font-size:14px; font-weight:510; padding:4px 8px }
+.paste-link span { color:var(--muted); font-weight:400 }
+.paste-link:hover,.file-links button:hover,.file-pick:hover { text-decoration:underline; text-underline-offset:4px }
+.file-choice { gap:5px; padding:15px 18px }
+.file-choice strong { max-width:100%; overflow-wrap:anywhere }
+.file-choice svg.lucide { width:54px; height:54px; color:#b9470f; margin-bottom:10px; stroke-width:1.45 }
+.file-choice input[type="radio"] { position:absolute; top:4px; right:6px }
+.file-links { display:flex; gap:20px; justify-content:center }
+.file-links button { padding:10px 0 }
+.file-links button:last-child { color:#5b5d57 }
+.task-start .template-actions { gap:16px }
+@media (min-width:721px) and (max-height:820px) {
+  .file-prompt { gap:10px }
+  .file-art { width:145px }
+}
+@media (min-width:721px) and (max-width:900px) {
+  .task-line { gap:12px; padding:12px 15px }
+  .task-type small { font-size:13px }
+}
+@media (max-width:720px) {
+  .task-lines { grid-auto-rows:minmax(78px,auto); border-radius:13px }
+  .task-line { padding:10px 14px 10px 10px; gap:11px }
+  .task-line:first-child { border-top-left-radius:12px; border-top-right-radius:12px }
+  .task-line:last-child { border-bottom-left-radius:12px; border-bottom-right-radius:12px }
+  .task-art { width:43px }
+  .task-type { gap:4px }
+  .task-type strong,.file-drop strong { font-size:16px }
+  .task-type small,.file-drop small { font-size:13px }
+  .task-type small span { margin:0 1px }
+  .file-drop { display:grid; grid-template-columns:1fr; justify-items:start; align-content:center;
+    text-align:left; padding:14px 8px 9px; border-radius:13px }
+  .file-prompt { display:grid; grid-template-columns:30% minmax(0,1fr); column-gap:11px; row-gap:0; justify-items:start; text-align:left }
+  .file-art { grid-row:1/3; margin:auto; width:100%; max-width:112px }
+  .file-instruction { gap:2px }
+  .file-actions { flex-direction:row; column-gap:13px; justify-content:flex-start; margin-top:2px }
+  .file-pick { font-size:13px; min-height:36px; gap:5px }
+  .file-pick svg.lucide { width:14px }
+  .paste-link { font-size:13px; white-space:nowrap; padding-inline:0 }
+  .file-choice { display:grid; grid-template-columns:54px minmax(0,1fr); gap:0 13px; padding:4px 40px 0 10px }
+  .file-choice svg.lucide { grid-row:1/3; margin:0; width:40px; height:40px }
+  .file-choice input[type=radio] { top:16px; right:12px }
+  .file-links { padding-left:77px }
+  .file-links button { font-size:14px }
+  .task-start .template-actions { gap:11px; justify-content:center; flex-wrap:wrap }
+  .task-start .template-actions button { font-size:13px; gap:6px }
+}
+@media (max-width:369px) {
+  .task-line { gap:8px }
+  .task-art { width:33px }
+  .task-type small { font-size:12px }
+  .task-type strong { font-size:15px }
+  .file-prompt { grid-template-columns:20% minmax(0,1fr); column-gap:7px }
+  .file-actions { column-gap:8px }
+  .task-start .template-actions { gap:6px }
+  .template-actions > button:first-child::after { margin-left:2px }
+}
+@media (prefers-reduced-motion:reduce) { .file-pages,.file-flap { transition:none } }
+

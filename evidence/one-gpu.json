@@ -1,0 +1,105 @@
+{
+  "coldModelAndDataCache": true,
+  "command": "python -B reproduce_studio.py",
+  "commandMinutes": 8.25,
+  "commandSHA256": "2208832813f5c7f2676cdb4cb41b8d9addf7cb4b0d31d88bac62ca58f7af2044",
+  "development": {
+    "baseline": 20,
+    "changed": 6,
+    "gained": 2,
+    "lost": 3,
+    "n": 60,
+    "orders": [
+      17,
+      29,
+      43
+    ],
+    "retrained": 52,
+    "retrainedLabelsSHA256": "048885f8afde728f20bc6b5597b1431674a55df8b167c9fd5b41a2fe4560d6fc",
+    "selected": 53,
+    "selectedLabelsSHA256": "198c4e6ea5d11d4dcd2f23e1050663b4f9653cc5f2119b83bb5d20ba0ee8940d"
+  },
+  "firstMessages": {
+    "baseline": 17,
+    "changed": 9,
+    "dataSHA256": "a20ab09b963f774e1bf38e8ee9a27bb30da91c32f23d02d83e5fc273985ca549",
+    "device": "cpu",
+    "gained": 6,
+    "lost": 2,
+    "n": 60,
+    "order": 101,
+    "retrained": 39,
+    "retrainedLabelsSHA256": "de81d6ffe14b801d171ee0f05e5c5fafa8c9ae19397d4c716867ab0cdea332a4",
+    "selected": 35,
+    "selectedLabelsSHA256": "9d41586b1713e89fa4915f21ddb38bf288da00b96f41821128181328ae7ec839"
+  },
+  "jobWallSeconds": 496,
+  "receiptManifestSHA256": "69cb283957f532f5a7ceec2ddd44b08ab86a84b2ebb15344eeb03108bbb8d4b7",
+  "retrainedAdapterSHA256": "0776b2c8df171568581ee2f54e21cf9577bf2720638cd4497f2667aaaefc741f",
+  "retraining": {
+    "adapterSHA256": "0776b2c8df171568581ee2f54e21cf9577bf2720638cd4497f2667aaaefc741f",
+    "bootstrap": "--online",
+    "device": "cuda",
+    "orders": [
+      {
+        "adapter": 52,
+        "baseline": 20,
+        "dataSHA256": "c1d790663a46b0f3cf24d87687715c1247daac0648f668ac9fe559f56f596bfa",
+        "seed": 17
+      },
+      {
+        "adapter": 52,
+        "baseline": 20,
+        "dataSHA256": "c1d790663a46b0f3cf24d87687715c1247daac0648f668ac9fe559f56f596bfa",
+        "seed": 29
+      },
+      {
+        "adapter": 52,
+        "baseline": 20,
+        "dataSHA256": "c1d790663a46b0f3cf24d87687715c1247daac0648f668ac9fe559f56f596bfa",
+        "seed": 43
+      }
+    ],
+    "totalSeconds": 494.936,
+    "training": {
+      "adapterConfigSHA256": "297b64e1c24e054d4e04c5a0157a6d68f63aebad645b9c833ef26b64aa60caee",
+      "adapterSHA256": "0776b2c8df171568581ee2f54e21cf9577bf2720638cd4497f2667aaaefc741f",
+      "bootstrap": "online",
+      "configExcludingPathsSHA256": "c9cc94f788488fda4e264c31d6f522588d8bcb749c0d0f8bebde8ca70d6a7831",
+      "dataSeconds": 15.927308,
+      "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "halo": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+      "haloPythonSHA256": "7fc3bd46c0f6bc85b88fa94cc4170206c7d8939d84f31386d901f6192b4dbe17",
+      "labelTokens": [
+        4608,
+        38637,
+        32390,
+        68483,
+        72137
+      ],
+      "messageSHA256": "5ad8dee287fc0a3aa6785110e8ad57f32b51327b178055a8a7eae056a5fd8836",
+      "model": "Qwen/Qwen3-0.6B",
+      "modelRevision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "preparationSeconds": 115.267197,
+      "seed": 17,
+      "snapshotSeconds": 7.593097,
+      "source": {
+        "development.jsonl": "c1d790663a46b0f3cf24d87687715c1247daac0648f668ac9fe559f56f596bfa",
+        "sft.jsonl": "dee48aac36b6354e577a2a2976b13567db02dc40fda4625ab1b9ba0a4129bd67",
+        "train.jsonl": "86acfc585a2af6a95c331cf2135b34aea11ef909045b8566132370ab3b75636a"
+      },
+      "totalSeconds": 244.877195,
+      "train": 20,
+      "training": "finished",
+      "trainingSeconds": 129.592635,
+      "versions": {
+        "peft": "0.22.0",
+        "torch": "2.11.0+cu130",
+        "transformers": "5.24.1"
+      }
+    }
+  },
+  "scope": "Same seed 17, same 20 chats. Three orders score the same 60 development chats per fit. The separate first-message CPU check is outside the command time. Each column refers to one checkpoint.",
+  "selectedAdapterSHA256": "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3",
+  "visibleGPUs": 1
+}

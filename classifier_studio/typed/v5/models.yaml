@@ -1,0 +1,18 @@
+# Studio's local profile. Keep keys out of this file.
+# To use a personal copy set HALO_STUDIO_MODELS or pass --models FILE.
+# "all" offers the curated OpenRouter list. To narrow it, use a list of IDs.
+profile: Local
+openrouter: all
+# Use 1–4 writers. Repeat an ID to give the model more pairs.
+writers:
+  - deepseek/deepseek-v4.1-flash-1017
+# Use 1–3 judges from separate families, independent of all writers.
+judges:
+  - tencent/hy4-flash
+  - nvidia/nemotron-3.5-super-vl:free
+# These supported Halo classification targets use pinned revisions.
+# The first one is the default. Omit any that this machine should never run.
+halo:
+  - Qwen/Qwen3-0.6B
+  - Qwen/Qwen3-1.7B
+  - Qwen/Qwen3-4B

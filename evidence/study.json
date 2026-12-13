@@ -1,0 +1,250 @@
+{
+  "study": "Classifier Studio | Qwen3-0.6B • synthetic comparisons",
+  "labels": [
+    "account",
+    "billing",
+    "delivery",
+    "refund",
+    "technical"
+  ],
+  "conversations": [
+    {
+      "topic": "account",
+      "n": 15,
+      "base": 4,
+      "public20": 15,
+      "reviewed22": 11
+    },
+    {
+      "topic": "billing",
+      "n": 16,
+      "base": 0,
+      "public20": 14,
+      "reviewed22": 15
+    },
+    {
+      "topic": "delivery",
+      "n": 7,
+      "base": 0,
+      "public20": 6,
+      "reviewed22": 5
+    },
+    {
+      "topic": "refund",
+      "n": 8,
+      "base": 3,
+      "public20": 8,
+      "reviewed22": 8
+    },
+    {
+      "topic": "technical",
+      "n": 14,
+      "base": 13,
+      "public20": 10,
+      "reviewed22": 13
+    }
+  ],
+  "development": {
+    "n": 60,
+    "base": 20,
+    "public20": 53,
+    "reviewed22": 52,
+    "browser20": 39,
+    "withReply": {
+      "n": 51,
+      "base": 17,
+      "public20": 45,
+      "reviewed22": 45
+    },
+    "singleMessage": {
+      "n": 9,
+      "base": 3,
+      "public20": 8,
+      "reviewed22": 7
+    }
+  },
+  "firstContact": {
+    "provenance": "Codex author and separate blinded Codex reviewer. No human labels.",
+    "authorReviewerMatches": 60,
+    "paired": {
+      "public20_vs_base": {
+        "bothRight": 8,
+        "bothWrong": 16,
+        "gains": 27,
+        "losses": 9
+      },
+      "public20_vs_browser20": {
+        "bothRight": 11,
+        "bothWrong": 17,
+        "gains": 24,
+        "losses": 8
+      },
+      "public20_vs_five_shot": {
+        "bothRight": 7,
+        "bothWrong": 16,
+        "gains": 28,
+        "losses": 9
+      },
+      "reviewed22_vs_base": {
+        "bothRight": 12,
+        "bothWrong": 22,
+        "gains": 21,
+        "losses": 5
+      },
+      "reviewed22_vs_browser20": {
+        "bothRight": 11,
+        "bothWrong": 19,
+        "gains": 22,
+        "losses": 8
+      },
+      "reviewed22_vs_five_shot": {
+        "bothRight": 11,
+        "bothWrong": 22,
+        "gains": 22,
+        "losses": 5
+      },
+      "reviewed22_vs_public20": {
+        "bothRight": 23,
+        "bothWrong": 15,
+        "gains": 10,
+        "losses": 12
+      }
+    },
+    "recall": {
+      "base": {
+        "account": {
+          "correct": 1,
+          "n": 12
+        },
+        "billing": {
+          "correct": 0,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 2,
+          "n": 12
+        },
+        "refund": {
+          "correct": 2,
+          "n": 12
+        },
+        "technical": {
+          "correct": 12,
+          "n": 12
+        }
+      },
+      "browser20": {
+        "account": {
+          "correct": 3,
+          "n": 12
+        },
+        "billing": {
+          "correct": 4,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 3,
+          "n": 12
+        },
+        "refund": {
+          "correct": 4,
+          "n": 12
+        },
+        "technical": {
+          "correct": 5,
+          "n": 12
+        }
+      },
+      "five_shot": {
+        "account": {
+          "correct": 5,
+          "n": 12
+        },
+        "billing": {
+          "correct": 0,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 0,
+          "n": 12
+        },
+        "refund": {
+          "correct": 0,
+          "n": 12
+        },
+        "technical": {
+          "correct": 11,
+          "n": 12
+        }
+      },
+      "public20": {
+        "account": {
+          "correct": 11,
+          "n": 12
+        },
+        "billing": {
+          "correct": 7,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 9,
+          "n": 12
+        },
+        "refund": {
+          "correct": 5,
+          "n": 12
+        },
+        "technical": {
+          "correct": 3,
+          "n": 12
+        }
+      },
+      "reviewed22": {
+        "account": {
+          "correct": 5,
+          "n": 12
+        },
+        "billing": {
+          "correct": 9,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 9,
+          "n": 12
+        },
+        "refund": {
+          "correct": 1,
+          "n": 12
+        },
+        "technical": {
+          "correct": 9,
+          "n": 12
+        }
+      }
+    },
+    "all": {
+      "n": 60,
+      "base": 17,
+      "browser20": 19,
+      "five_shot": 16,
+      "public20": 35,
+      "reviewed22": 33
+    },
+    "direct": {
+      "n": 30,
+      "base": 9,
+      "browser20": 10,
+      "five_shot": 7,
+      "public20": 23,
+      "reviewed22": 23
+    },
+    "competing": {
+      "n": 30,
+      "base": 8,
+      "browser20": 9,
+      "five_shot": 9,
+      "public20": 12,
+      "reviewed22": 10
+    }
+  }
+}

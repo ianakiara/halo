@@ -1,0 +1,27 @@
+.q-bench{margin-top:22px;border-top:1px solid var(--line);padding-top:20px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.q-bench-head,.q-bench-progress{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.q-bench h3{font-size:19px;line-height:1.3;margin:0 0 4px;letter-spacing:-.02em}
+.q-bench p,.q-bench small{font-size:14px;color:var(--soft-ink);margin:0;line-height:1.5}
+.q-bench .q-bench-warning{color:#8a411f}
+.q-bench-progress progress{accent-color:var(--pine);height:12px;flex:1}
+.q-bench-progress span,.q-bench-table,.q-bench-result{font-variant-numeric:tabular-nums}
+.q-bench-result{background:#eef3ea;border-radius:12px;padding:16px}
+.q-bench-result strong{color:var(--pine);font-size:23px;line-height:1.3}
+.q-bench-result p{margin-top:5px}
+.q-bench summary{cursor:pointer;font-size:15px;font-weight:600}
+.q-bench-table{overflow-x:auto}
+.q-bench-table table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+.q-bench-table th,.q-bench-table td{text-align:right;white-space:nowrap;padding:8px 7px;border-bottom:1px solid var(--line)}
+.q-bench-table th:first-child{white-space:normal;overflow-wrap:anywhere;text-align:left;min-width:90px}
+.q-bench-head .quiet{color:var(--pine);padding:0;font-size:14px}
+
+.q-inspect>.q-bench-head{margin:9px 0;min-height:34px;gap:5px}
+.q-inspect .quiet{min-height:34px}
+.q-inspect .quiet:disabled{opacity:.45;cursor:default}
+.q-inspect strong{font-size:14px}
+.q-decision{border-radius:11px;background:#fffcf6;border:1px solid var(--line);padding:16px;overflow-wrap:anywhere}
+.q-decision blockquote{font-size:16px;line-height:1.5;max-height:14rem;overflow-y:auto;margin:0;white-space:pre-line}
+.q-decision dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px;padding-top:14px;border-top:1px solid var(--line);margin:15px 0 8px}
+.q-decision dt{font-size:13px;color:var(--soft-ink)}
+.q-bench .q-decision dd{margin:3px 0;font:inherit;font-size:16px;font-weight:620;text-align:left}
+.q-decision small{font-weight:600;color:var(--pine)}

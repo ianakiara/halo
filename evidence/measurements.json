@@ -1,0 +1,487 @@
+{
+  "comparison": {
+    "developmentOnly": true,
+    "means": {
+      "base": 14,
+      "direct30": 18,
+      "starter20": 14.666666666666666,
+      "studio70": 12.666666666666666
+    },
+    "n": 60,
+    "paired": {
+      "base": {
+        "interval": [
+          -13.89,
+          8.89
+        ],
+        "pp": -2.22
+      },
+      "direct30": {
+        "interval": [
+          -18.89,
+          1.11
+        ],
+        "pp": -8.89
+      },
+      "starter20": {
+        "interval": [
+          -13.33,
+          6.11
+        ],
+        "pp": -3.33
+      }
+    },
+    "runs": [
+      {
+        "byTopic": {
+          "base": {
+            "account": [
+              7,
+              15
+            ],
+            "billing": [
+              6,
+              16
+            ],
+            "delivery": [
+              0,
+              7
+            ],
+            "refund": [
+              0,
+              8
+            ],
+            "technical": [
+              1,
+              14
+            ]
+          },
+          "direct30": {
+            "account": [
+              3,
+              15
+            ],
+            "billing": [
+              4,
+              16
+            ],
+            "delivery": [
+              5,
+              7
+            ],
+            "refund": [
+              2,
+              8
+            ],
+            "technical": [
+              9,
+              14
+            ]
+          },
+          "starter20": {
+            "account": [
+              2,
+              15
+            ],
+            "billing": [
+              1,
+              16
+            ],
+            "delivery": [
+              3,
+              7
+            ],
+            "refund": [
+              2,
+              8
+            ],
+            "technical": [
+              4,
+              14
+            ]
+          },
+          "studio70": {
+            "account": [
+              7,
+              15
+            ],
+            "billing": [
+              1,
+              16
+            ],
+            "delivery": [
+              6,
+              7
+            ],
+            "refund": [
+              1,
+              8
+            ],
+            "technical": [
+              0,
+              14
+            ]
+          }
+        },
+        "correct": {
+          "base": 14,
+          "direct30": 23,
+          "starter20": 12,
+          "studio70": 15
+        },
+        "hardware": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "receipt": "93863969eb7b245dea82a313a21c0d91a8dde4fa1178e70df7a1d48b46b87f01",
+        "seconds": 556,
+        "seed": 17
+      },
+      {
+        "byTopic": {
+          "base": {
+            "account": [
+              7,
+              15
+            ],
+            "billing": [
+              6,
+              16
+            ],
+            "delivery": [
+              0,
+              7
+            ],
+            "refund": [
+              0,
+              8
+            ],
+            "technical": [
+              1,
+              14
+            ]
+          },
+          "direct30": {
+            "account": [
+              3,
+              15
+            ],
+            "billing": [
+              7,
+              16
+            ],
+            "delivery": [
+              4,
+              7
+            ],
+            "refund": [
+              1,
+              8
+            ],
+            "technical": [
+              1,
+              14
+            ]
+          },
+          "starter20": {
+            "account": [
+              3,
+              15
+            ],
+            "billing": [
+              4,
+              16
+            ],
+            "delivery": [
+              0,
+              7
+            ],
+            "refund": [
+              2,
+              8
+            ],
+            "technical": [
+              5,
+              14
+            ]
+          },
+          "studio70": {
+            "account": [
+              0,
+              15
+            ],
+            "billing": [
+              12,
+              16
+            ],
+            "delivery": [
+              0,
+              7
+            ],
+            "refund": [
+              0,
+              8
+            ],
+            "technical": [
+              2,
+              14
+            ]
+          }
+        },
+        "correct": {
+          "base": 14,
+          "direct30": 16,
+          "starter20": 14,
+          "studio70": 14
+        },
+        "hardware": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "receipt": "be8de5b6922b8ecf23d61d519853d050695f9bc35d3ed1b83d29508f7cb6b083",
+        "seconds": 542,
+        "seed": 29
+      },
+      {
+        "byTopic": {
+          "base": {
+            "account": [
+              7,
+              15
+            ],
+            "billing": [
+              6,
+              16
+            ],
+            "delivery": [
+              0,
+              7
+            ],
+            "refund": [
+              0,
+              8
+            ],
+            "technical": [
+              1,
+              14
+            ]
+          },
+          "direct30": {
+            "account": [
+              6,
+              15
+            ],
+            "billing": [
+              6,
+              16
+            ],
+            "delivery": [
+              0,
+              7
+            ],
+            "refund": [
+              1,
+              8
+            ],
+            "technical": [
+              2,
+              14
+            ]
+          },
+          "starter20": {
+            "account": [
+              5,
+              15
+            ],
+            "billing": [
+              3,
+              16
+            ],
+            "delivery": [
+              1,
+              7
+            ],
+            "refund": [
+              4,
+              8
+            ],
+            "technical": [
+              5,
+              14
+            ]
+          },
+          "studio70": {
+            "account": [
+              4,
+              15
+            ],
+            "billing": [
+              2,
+              16
+            ],
+            "delivery": [
+              2,
+              7
+            ],
+            "refund": [
+              0,
+              8
+            ],
+            "technical": [
+              1,
+              14
+            ]
+          }
+        },
+        "correct": {
+          "base": 14,
+          "direct30": 15,
+          "starter20": 18,
+          "studio70": 9
+        },
+        "hardware": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+        "receipt": "1757936324be900cb88018c7f9c961fc503a27d03e2ef95ceeddc3729fd03958",
+        "seconds": 532,
+        "seed": 43
+      }
+    ]
+  },
+  "complete": true,
+  "halo": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+  "model": "Qwen/Qwen3-0.6B",
+  "openrouter": {
+    "import": {
+      "calls": 7,
+      "receipt": "c97f0a3d430a687b2a00529c3184e1cb8fa9a217af3e9ff52b1311f6388751c0",
+      "usd": 0.001299672
+    },
+    "practice": {
+      "calls": 11,
+      "receipt": "89548aebc309cc05dbb68dc09739cee7d973b0deda576885ccd05d302ffa1ab2",
+      "usd": 0.000349554
+    }
+  },
+  "partner": {
+    "adapters": {
+      "reviewed22": "3dd286bd802261a1bf168e37570cd7f2bd2220d7916a09f29f187f703c46db30"
+    },
+    "counts": {
+      "base": [
+        14,
+        14,
+        14
+      ],
+      "reviewed": [
+        23,
+        23,
+        23
+      ]
+    },
+    "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "n": 60,
+    "receipt": "b77514e906cd02b19fa40f03696f403cda09033127d558541845d077cc2f72b3",
+    "seconds": 404
+  },
+  "protocol": {
+    "comparison": "60 development chats. Three independent classification fits per size, seeds 17, 29, 43. The prompted baseline has no fit. The extra 50 examples come from the Codex library.",
+    "partner": "Same 60. One classification fit at seed 17 on 20 starters plus 2 reviewed chats. Three evaluation orders per checkpoint.",
+    "scope": "Development only. Previously studied synthetic support chats and a fictional import. No official test result.",
+    "scoring": "Top tag agreement. Topic targets are synthetic. Order changes do not add observations.",
+    "trace_run": "15 synthetic checks. One seed 17 classification fit on 44 imports and one on the same 44 plus the 2 reviewed chats. Prior decisions from HY4 Flash.",
+    "words": "Exploratory tag-word SFT on the same projects. One seed 17 fit per size, three evaluation orders (17, 29, 43). Paired counts refer to the first order."
+  },
+  "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "trace_run": {
+    "adapters": {
+      "direct": "c22d7fa4c7d7c71175986d79c034f94e50628d000937dc197fdbb2d6dc2d089c",
+      "practice": "bc7fbe794d0819cb4d3a703038c73de90c728cb895325f26deb14927363410bf"
+    },
+    "counts": {
+      "base": [
+        3
+      ],
+      "direct": [
+        10
+      ],
+      "practice": [
+        9
+      ]
+    },
+    "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "n": 15,
+    "practiceVsDirect": {
+      "gains": 1,
+      "losses": 2
+    },
+    "previousCorrect": 15,
+    "receipt": "4a56a35dce65f8ce0d100ad65647f5af2cc47f0d35161a566b89841a0d858619",
+    "seconds": 739
+  },
+  "words": {
+    "checks": {
+      "base": [
+        8,
+        8,
+        8
+      ],
+      "import44": [
+        14,
+        14,
+        14
+      ],
+      "import46": [
+        14,
+        14,
+        14
+      ]
+    },
+    "checks_paired": {
+      "import44_vs_base": {
+        "gains": 6,
+        "losses": 0
+      },
+      "import46_vs_base": {
+        "gains": 7,
+        "losses": 1
+      },
+      "import46_vs_import44": {
+        "gains": 1,
+        "losses": 1
+      }
+    },
+    "dev": {
+      "base": [
+        20,
+        20,
+        20
+      ],
+      "public20": [
+        53,
+        53,
+        53
+      ],
+      "reviewed22": [
+        52,
+        52,
+        52
+      ]
+    },
+    "dev_paired": {
+      "public20_vs_base": {
+        "gains": 36,
+        "losses": 3
+      },
+      "reviewed22_vs_base": {
+        "gains": 32,
+        "losses": 0
+      },
+      "reviewed22_vs_public20": {
+        "gains": 5,
+        "losses": 6
+      }
+    },
+    "device": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "receipt": "e41e041ab4c6b32878e3432035ffcff46fcbaa16419f00f32a3918cc85f8bc05",
+    "seconds": 624,
+    "weights": {
+      "import44": "4c59322c94b79f8e9387198386bd5d04b4a08aa90c2e7c9e682b75737c6cf7bf",
+      "import46": "adfae82c0f3f131e316dcc0e884ef7151327d1de6ae939c171442a2e956a8e3a",
+      "public20": "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3",
+      "reviewed22": "d06876d06f5d2daecf6bdda5cf22997d51ca40d1b6a86cb1c34c48f4cf958a87"
+    }
+  }
+}

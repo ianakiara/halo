@@ -1,0 +1,538 @@
+{
+  "authorReviewerMatches": 60,
+  "byTopic": {
+    "account": 12,
+    "billing": 12,
+    "delivery": 12,
+    "refund": 12,
+    "technical": 12
+  },
+  "cues": {
+    "competing": 30,
+    "direct": 30
+  },
+  "incomplete": {},
+  "methods": {
+    "base": {
+      "abstentions": 0,
+      "blindReviewerCorrect": 17,
+      "byCue": {
+        "competing": {
+          "correct": 8,
+          "n": 30
+        },
+        "direct": {
+          "correct": 9,
+          "n": 30
+        }
+      },
+      "confusionTruthRows": {
+        "account": {
+          "abstain": 0,
+          "account": 1,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 0,
+          "technical": 11
+        },
+        "billing": {
+          "abstain": 0,
+          "account": 0,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 0,
+          "technical": 12
+        },
+        "delivery": {
+          "abstain": 0,
+          "account": 0,
+          "billing": 0,
+          "delivery": 2,
+          "refund": 0,
+          "technical": 10
+        },
+        "refund": {
+          "abstain": 0,
+          "account": 1,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 2,
+          "technical": 9
+        },
+        "technical": {
+          "abstain": 0,
+          "account": 0,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 0,
+          "technical": 12
+        }
+      },
+      "correct": 17,
+      "n": 60,
+      "recall": {
+        "account": {
+          "correct": 1,
+          "n": 12
+        },
+        "billing": {
+          "correct": 0,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 2,
+          "n": 12
+        },
+        "refund": {
+          "correct": 2,
+          "n": 12
+        },
+        "technical": {
+          "correct": 12,
+          "n": 12
+        }
+      }
+    },
+    "browser20": {
+      "abstentions": 0,
+      "blindReviewerCorrect": 19,
+      "byCue": {
+        "competing": {
+          "correct": 9,
+          "n": 30
+        },
+        "direct": {
+          "correct": 10,
+          "n": 30
+        }
+      },
+      "confusionTruthRows": {
+        "account": {
+          "abstain": 0,
+          "account": 3,
+          "billing": 1,
+          "delivery": 1,
+          "refund": 3,
+          "technical": 4
+        },
+        "billing": {
+          "abstain": 0,
+          "account": 1,
+          "billing": 4,
+          "delivery": 2,
+          "refund": 1,
+          "technical": 4
+        },
+        "delivery": {
+          "abstain": 0,
+          "account": 2,
+          "billing": 2,
+          "delivery": 3,
+          "refund": 1,
+          "technical": 4
+        },
+        "refund": {
+          "abstain": 0,
+          "account": 2,
+          "billing": 1,
+          "delivery": 0,
+          "refund": 4,
+          "technical": 5
+        },
+        "technical": {
+          "abstain": 0,
+          "account": 3,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 4,
+          "technical": 5
+        }
+      },
+      "correct": 19,
+      "n": 60,
+      "recall": {
+        "account": {
+          "correct": 3,
+          "n": 12
+        },
+        "billing": {
+          "correct": 4,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 3,
+          "n": 12
+        },
+        "refund": {
+          "correct": 4,
+          "n": 12
+        },
+        "technical": {
+          "correct": 5,
+          "n": 12
+        }
+      }
+    },
+    "five_shot": {
+      "abstentions": 0,
+      "blindReviewerCorrect": 16,
+      "byCue": {
+        "competing": {
+          "correct": 9,
+          "n": 30
+        },
+        "direct": {
+          "correct": 7,
+          "n": 30
+        }
+      },
+      "confusionTruthRows": {
+        "account": {
+          "abstain": 0,
+          "account": 5,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 0,
+          "technical": 7
+        },
+        "billing": {
+          "abstain": 0,
+          "account": 2,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 0,
+          "technical": 10
+        },
+        "delivery": {
+          "abstain": 0,
+          "account": 5,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 0,
+          "technical": 7
+        },
+        "refund": {
+          "abstain": 0,
+          "account": 4,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 0,
+          "technical": 8
+        },
+        "technical": {
+          "abstain": 0,
+          "account": 1,
+          "billing": 0,
+          "delivery": 0,
+          "refund": 0,
+          "technical": 11
+        }
+      },
+      "correct": 16,
+      "n": 60,
+      "recall": {
+        "account": {
+          "correct": 5,
+          "n": 12
+        },
+        "billing": {
+          "correct": 0,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 0,
+          "n": 12
+        },
+        "refund": {
+          "correct": 0,
+          "n": 12
+        },
+        "technical": {
+          "correct": 11,
+          "n": 12
+        }
+      }
+    },
+    "public20": {
+      "abstentions": 0,
+      "blindReviewerCorrect": 35,
+      "byCue": {
+        "competing": {
+          "correct": 12,
+          "n": 30
+        },
+        "direct": {
+          "correct": 23,
+          "n": 30
+        }
+      },
+      "confusionTruthRows": {
+        "account": {
+          "abstain": 0,
+          "account": 11,
+          "billing": 0,
+          "delivery": 1,
+          "refund": 0,
+          "technical": 0
+        },
+        "billing": {
+          "abstain": 0,
+          "account": 2,
+          "billing": 7,
+          "delivery": 1,
+          "refund": 2,
+          "technical": 0
+        },
+        "delivery": {
+          "abstain": 0,
+          "account": 2,
+          "billing": 0,
+          "delivery": 9,
+          "refund": 1,
+          "technical": 0
+        },
+        "refund": {
+          "abstain": 0,
+          "account": 1,
+          "billing": 1,
+          "delivery": 5,
+          "refund": 5,
+          "technical": 0
+        },
+        "technical": {
+          "abstain": 0,
+          "account": 1,
+          "billing": 1,
+          "delivery": 7,
+          "refund": 0,
+          "technical": 3
+        }
+      },
+      "correct": 35,
+      "n": 60,
+      "recall": {
+        "account": {
+          "correct": 11,
+          "n": 12
+        },
+        "billing": {
+          "correct": 7,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 9,
+          "n": 12
+        },
+        "refund": {
+          "correct": 5,
+          "n": 12
+        },
+        "technical": {
+          "correct": 3,
+          "n": 12
+        }
+      }
+    },
+    "reviewed22": {
+      "abstentions": 0,
+      "blindReviewerCorrect": 33,
+      "byCue": {
+        "competing": {
+          "correct": 10,
+          "n": 30
+        },
+        "direct": {
+          "correct": 23,
+          "n": 30
+        }
+      },
+      "confusionTruthRows": {
+        "account": {
+          "abstain": 0,
+          "account": 5,
+          "billing": 4,
+          "delivery": 1,
+          "refund": 0,
+          "technical": 2
+        },
+        "billing": {
+          "abstain": 0,
+          "account": 0,
+          "billing": 9,
+          "delivery": 1,
+          "refund": 1,
+          "technical": 1
+        },
+        "delivery": {
+          "abstain": 0,
+          "account": 0,
+          "billing": 2,
+          "delivery": 9,
+          "refund": 0,
+          "technical": 1
+        },
+        "refund": {
+          "abstain": 0,
+          "account": 0,
+          "billing": 5,
+          "delivery": 5,
+          "refund": 1,
+          "technical": 1
+        },
+        "technical": {
+          "abstain": 0,
+          "account": 1,
+          "billing": 0,
+          "delivery": 2,
+          "refund": 0,
+          "technical": 9
+        }
+      },
+      "correct": 33,
+      "n": 60,
+      "recall": {
+        "account": {
+          "correct": 5,
+          "n": 12
+        },
+        "billing": {
+          "correct": 9,
+          "n": 12
+        },
+        "delivery": {
+          "correct": 9,
+          "n": 12
+        },
+        "refund": {
+          "correct": 1,
+          "n": 12
+        },
+        "technical": {
+          "correct": 9,
+          "n": 12
+        }
+      }
+    }
+  },
+  "n": 60,
+  "overlap": {
+    "checks": {
+      "full": {
+        "exactPairs": 0,
+        "maxWordTrigramJaccard": 0.044444,
+        "n": 15,
+        "pairsAtLeastHalf": 0
+      },
+      "opening": {
+        "exactPairs": 0,
+        "maxWordTrigramJaccard": 0.044444,
+        "n": 15,
+        "pairsAtLeastHalf": 0
+      }
+    },
+    "dev": {
+      "full": {
+        "exactPairs": 0,
+        "maxWordTrigramJaccard": 0.023529,
+        "n": 60,
+        "pairsAtLeastHalf": 0
+      },
+      "opening": {
+        "exactPairs": 0,
+        "maxWordTrigramJaccard": 0.045455,
+        "n": 60,
+        "pairsAtLeastHalf": 0
+      }
+    },
+    "import44": {
+      "full": {
+        "exactPairs": 0,
+        "maxWordTrigramJaccard": 0.083333,
+        "n": 44,
+        "pairsAtLeastHalf": 0
+      },
+      "opening": {
+        "exactPairs": 0,
+        "maxWordTrigramJaccard": 0.083333,
+        "n": 44,
+        "pairsAtLeastHalf": 0
+      }
+    },
+    "reviewed22": {
+      "full": {
+        "exactPairs": 0,
+        "maxWordTrigramJaccard": 0.021739,
+        "n": 22,
+        "pairsAtLeastHalf": 0
+      },
+      "opening": {
+        "exactPairs": 0,
+        "maxWordTrigramJaccard": 0.035714,
+        "n": 22,
+        "pairsAtLeastHalf": 0
+      }
+    }
+  },
+  "paired": {
+    "public20_vs_base": {
+      "bothRight": 8,
+      "bothWrong": 16,
+      "gains": 27,
+      "losses": 9
+    },
+    "public20_vs_browser20": {
+      "bothRight": 11,
+      "bothWrong": 17,
+      "gains": 24,
+      "losses": 8
+    },
+    "public20_vs_five_shot": {
+      "bothRight": 7,
+      "bothWrong": 16,
+      "gains": 28,
+      "losses": 9
+    },
+    "reviewed22_vs_base": {
+      "bothRight": 12,
+      "bothWrong": 22,
+      "gains": 21,
+      "losses": 5
+    },
+    "reviewed22_vs_browser20": {
+      "bothRight": 11,
+      "bothWrong": 19,
+      "gains": 22,
+      "losses": 8
+    },
+    "reviewed22_vs_five_shot": {
+      "bothRight": 11,
+      "bothWrong": 22,
+      "gains": 22,
+      "losses": 5
+    },
+    "reviewed22_vs_public20": {
+      "bothRight": 23,
+      "bothWrong": 15,
+      "gains": 10,
+      "losses": 12
+    }
+  },
+  "provenance": "Codex author and separate blinded Codex reviewer. No human labels.",
+  "sha256": {
+    "base.json": "7dc443c83f52048989abb2357f29144630b60c770efb41ba99058a509a864e50",
+    "base.jsonl": "e6e40605cb04195cf09c4f8ed3f92884542721b642fa18810f7e5bd327861ab6",
+    "browser20.json": "537aa1666a9a2ef201249842fbe5d52f1510c9dd6070d41e254de4f5420e1924",
+    "browser20.jsonl": "be870f5d515aaf8256243da960982e1f367147f64de14475bd5e3f61d75f0b41",
+    "five_shot.json": "742c1c51ea0323598b6bc2a12a41c0911dee2110087155e9c440f0fa48420242",
+    "five_shot.jsonl": "5660170d3cafe67eec0f359119f61f33fc5584b82c7b92bc71a13ab8851a9319",
+    "freeze.json": "480e376c96c4d9db48f6a8ec367a877394611061638599f7ab6db93ac2a6b7fc",
+    "public20.json": "b75ec427dd63f19cb689195a45e7c6374b470e11b6f67eb32d1c5df5d30655c1",
+    "public20.jsonl": "ac6502c94c74bfe0469797665cfa5b45bf8663d002f2d33cb975086918227753",
+    "reviewed22.json": "c0630db96c9903767306791aa3b1b283d7b8ecfcaa1fcc5574666172dad03bab",
+    "reviewed22.jsonl": "295b8cb0f481a31cf6aa71fb1039f1905ff331a2e14a1aa18c3215564db681ce",
+    "reviewer.json": "de2b84d76cf73f2a832fd680a6bc49bff13559581a9e951d90f81f6eedd5a013",
+    "run.py": "30d65846975353f451fc6e251718de896486080f28ac0cd2e22a2b39ff984b5c",
+    "score.py": "23152ced44117d31ca2fefc9370b499d924b29f7ef91780b455ef0e30ca26ec0"
+  },
+  "study": "Synthetic English first-contact transfer, fixed five queues"
+}

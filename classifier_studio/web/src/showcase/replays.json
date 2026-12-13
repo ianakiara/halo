@@ -1,0 +1,86 @@
+[
+  {
+    "text": "My parcel says delivered, but there’s nothing at my door. Can you check where it went?",
+    "answer": {
+      "model": "sft-public20",
+      "ranking": [
+        "delivery",
+        "account",
+        "billing",
+        "refund",
+        "technical"
+      ],
+      "adapterSHA256": "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3"
+    }
+  },
+  {
+    "text": "I bought one lamp on Friday. Why are there two charges on my statement?",
+    "answer": {
+      "model": "sft-public20",
+      "ranking": [
+        "billing",
+        "account",
+        "delivery",
+        "refund",
+        "technical"
+      ],
+      "adapterSHA256": "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3"
+    }
+  },
+  {
+    "text": "The boots are too small. How do I send them back and get my money back?",
+    "answer": {
+      "model": "sft-public20",
+      "ranking": [
+        "refund",
+        "delivery",
+        "billing",
+        "account",
+        "technical"
+      ],
+      "adapterSHA256": "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3"
+    }
+  },
+  {
+    "text": "I changed phones and can’t sign in. How do I update the number on my account?",
+    "answer": {
+      "model": "sft-public20",
+      "ranking": [
+        "account",
+        "billing",
+        "delivery",
+        "refund",
+        "technical"
+      ],
+      "adapterSHA256": "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3"
+    }
+  },
+  {
+    "text": "The app closes every time I tap the camera icon. I already tried reinstalling it.",
+    "answer": {
+      "model": "sft-public20",
+      "ranking": [
+        "account",
+        "delivery",
+        "billing",
+        "technical",
+        "refund"
+      ],
+      "adapterSHA256": "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3"
+    }
+  },
+  {
+    "text": "I sent my order back last week. Why is the charge still on my card?",
+    "answer": {
+      "model": "sft-public20",
+      "ranking": [
+        "billing",
+        "refund",
+        "account",
+        "delivery",
+        "technical"
+      ],
+      "adapterSHA256": "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3"
+    }
+  }
+]

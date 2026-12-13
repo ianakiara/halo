@@ -1,0 +1,46 @@
+{
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash-1017": {
+      "calls": 5,
+      "role": "writer",
+      "tokens": 2043,
+      "usd": "0.000319260"
+    },
+    "nvidia/nemotron-3.5-super-vl:free": {
+      "calls": 3,
+      "role": "reviewer",
+      "tokens": 738,
+      "usd": "0.000000000"
+    },
+    "tencent/hy4-flash": {
+      "calls": 3,
+      "role": "reviewer",
+      "tokens": 751,
+      "usd": "0.000030294"
+    }
+  },
+  "combinedUSD": "0.001649226",
+  "fictionalImport": {
+    "previousModel": "tencent/hy4-flash",
+    "providerRowsSHA256": "90fcffc84f2556300beee87bf0747b8b3a2352646f197b6fd84fe7434486e51f",
+    "realCustomerRecords": 0,
+    "referenceMatches": 59,
+    "requests": 59,
+    "reserved": 15,
+    "train": 44
+  },
+  "importCalls": 7,
+  "importReceipt": "c97f0a3d430a687b2a00529c3184e1cb8fa9a217af3e9ff52b1311f6388751c0",
+  "importUSD": "0.001299672",
+  "review_queue": 3,
+  "simulated_review_kept": [
+    "billing",
+    "technical"
+  ],
+  "simulated_review_rejected": [
+    "refund"
+  ],
+  "source": "OpenRouter topic batch only",
+  "source_receipt_sha256": "89548aebc309cc05dbb68dc09739cee7d973b0deda576885ccd05d302ffa1ab2",
+  "trainingRowsFromOpenRouterInPublic20": 0
+}

@@ -1,0 +1,337 @@
+{
+  "dataset": "LocalLLaMA/typed-decisions",
+  "revision": "fa01e869d676b3098f6d1546f3c6594fa1230ea2",
+  "source_sha256": "46a58d63edfd86e23229c78afe8b72307bb4ca9fb0e8df180cabb3c67ec9dcd5",
+  "draw_seed": 0,
+  "train": [
+    {
+      "id": "tr_customer_service_000092",
+      "row_sha256": "c58c51fa96e4e54a998a55c146c7ab1eb901276b9c88b2c11c56d242bd24cd2c"
+    },
+    {
+      "id": "tr_customer_service_000153",
+      "row_sha256": "eeec7f34465a12b7cc3b49e74c094a470745522ce833309d9adca84af99d3324"
+    },
+    {
+      "id": "tr_customer_service_000111",
+      "row_sha256": "c050570c162595b9d1e47e35d81c93dc3b882194d249558d25d03e050b4e843c"
+    },
+    {
+      "id": "tr_customer_service_000036",
+      "row_sha256": "5dd5c82c0b4c3d60420799c7f9d5969c06098c1c53d8f219501aee7fb5915b39"
+    },
+    {
+      "id": "tr_customer_service_000218",
+      "row_sha256": "0b19ea7734abdafb829f403aaec8460db0bcee2be4f6e99e7e7188f3365006a3"
+    },
+    {
+      "id": "tr_customer_service_000096",
+      "row_sha256": "e81f60fd6cb8cca7dd8816e2fead6eb36103f2189446b9ac9da9aca213a9be12"
+    },
+    {
+      "id": "tr_customer_service_000230",
+      "row_sha256": "43ff136237f36e06da3340b9424ae5633c50ca0d21ad02e29ad986d24115499d"
+    },
+    {
+      "id": "tr_customer_service_000229",
+      "row_sha256": "caf8a82fb76ef4523d25452537425a079d5ffb971939b17f8ed57e2bd6b26eda"
+    },
+    {
+      "id": "tr_customer_service_000298",
+      "row_sha256": "ad87aa72d0025b02fda28453e60fe47c3885213712ee159136fc9e77bff1002b"
+    },
+    {
+      "id": "tr_customer_service_000167",
+      "row_sha256": "eb6874b92008e6d3480d038838106aa3ce787928509e8f0668c62f39529f9697"
+    },
+    {
+      "id": "tr_customer_service_000237",
+      "row_sha256": "5a7a87c43ba7e2c1cdb3ac28cb70fce83548f6af0231c7015eefafbfca65ec75"
+    },
+    {
+      "id": "tr_customer_service_000221",
+      "row_sha256": "bdd00bed0c56e7f9e43f269304c55ed5cffc607749cf7e6a9088d194bdfaa61a"
+    },
+    {
+      "id": "tr_customer_service_000276",
+      "row_sha256": "49b994be2b568fcd7d8aa97de25aa2f5df0de24bdb2686aa5e5e0851adcb9ff7"
+    },
+    {
+      "id": "tr_customer_service_000163",
+      "row_sha256": "27f9b53038dd64d6d46e4ad685485812c0c9355ffa69bc38128230a4afb7db49"
+    },
+    {
+      "id": "tr_customer_service_000005",
+      "row_sha256": "738c82a870b756a4d63fa93d8d9670aaabd24bbb6c6d7ae380f636336f0265eb"
+    },
+    {
+      "id": "tr_customer_service_000196",
+      "row_sha256": "10fa32aaef6da1140d5ef1a8e4f04c105f0b94cbafa441265799df69e63387da"
+    },
+    {
+      "id": "tr_customer_service_000295",
+      "row_sha256": "130e251aa12e8ee4591b85b03cabc4dc8c0c92715d19e7468122a17b447b0d0c"
+    },
+    {
+      "id": "tr_customer_service_000249",
+      "row_sha256": "53111795a27d033f3a8c2f2500b12f1ae65a7f61e3eb55c0ad2b880b8f4309ac"
+    },
+    {
+      "id": "tr_customer_service_000141",
+      "row_sha256": "5e98890b6edeb0b9a9a237a71d84e68da9d1fc28283ceb1307f4e7aa42c5332c"
+    },
+    {
+      "id": "tr_customer_service_000179",
+      "row_sha256": "1f5eb749229ba2895609f22bf0d2d5f835fc215cfa3e9265eb5deb199cddeccf"
+    }
+  ],
+  "development": [
+    {
+      "id": "tr_customer_service_000004",
+      "row_sha256": "8453b54d7e48d5727504837c7ba1410e82d8f1002dc4b351dd36be8326e35d70"
+    },
+    {
+      "id": "tr_customer_service_000023",
+      "row_sha256": "2dbb029bd6c79e12560620dc9a33d05f04c719f4d91d756fbaeb3865f50d9b17"
+    },
+    {
+      "id": "tr_customer_service_000026",
+      "row_sha256": "e72e07ad8ff6a5d803681a232986b63fc952bbac0a00999ffc7c8126c99b6532"
+    },
+    {
+      "id": "tr_customer_service_000039",
+      "row_sha256": "88b3d55fd3e93c9767b8ebbb650345cc940da00f974796d02426693744cd0680"
+    },
+    {
+      "id": "tr_customer_service_000042",
+      "row_sha256": "9ddd3382b8aad526bcf9ef54b8376520fa9ba9b4edced5b4dd3970821f6def20"
+    },
+    {
+      "id": "tr_customer_service_000049",
+      "row_sha256": "b4fa234fb48375fee9dafaa665f628e42b7df5059d707830fa1c780fa7b490bd"
+    },
+    {
+      "id": "tr_customer_service_000051",
+      "row_sha256": "c171b55a2500b2fc13e369a9d10cc2769fdbbd461f33309828ffd2edc6ba16ba"
+    },
+    {
+      "id": "tr_customer_service_000058",
+      "row_sha256": "a3f2214bfef80b8302163a5d8ce67c1cf4bec2edf26dfdcbf35211e438c292e8"
+    },
+    {
+      "id": "tr_customer_service_000062",
+      "row_sha256": "c11968b768b2b38a5c37aee567e97d3680d75da6aaff4ef8d1532ef1c7e9eabd"
+    },
+    {
+      "id": "tr_customer_service_000065",
+      "row_sha256": "71fcad2037cbf5f4bb6e4f4eedc27c7a136a93d80b8dee58ea52120f71eab373"
+    },
+    {
+      "id": "tr_customer_service_000080",
+      "row_sha256": "88982ac50888b2fba612ec2f3c019fdf0e8b6a0979c1381fa86d11a307b6b983"
+    },
+    {
+      "id": "tr_customer_service_000083",
+      "row_sha256": "d30b47d04d61b1e4f8159968be2daac54385c02cef9571eb7377ff67467fe534"
+    },
+    {
+      "id": "tr_customer_service_000085",
+      "row_sha256": "e433d7380b14ff5be0cbc6ea3b3989ba65aec19defc0a662e10d1bbe19a22f23"
+    },
+    {
+      "id": "tr_customer_service_000095",
+      "row_sha256": "4df8d1fc6eb76c29ad92a32d970aa69f0c169c5223208a47c02c6db392bb55ce"
+    },
+    {
+      "id": "tr_customer_service_000097",
+      "row_sha256": "b3e2e9db18245373f84abe7294b7f6159d91655ece4ebab22a7763a7ac7cb59a"
+    },
+    {
+      "id": "tr_customer_service_000104",
+      "row_sha256": "ef37c28d827ee9ca83c12d4cd7a91e3c453d6a56072aea2af23bcd8715d681f3"
+    },
+    {
+      "id": "tr_customer_service_000105",
+      "row_sha256": "b0e799f41fdd13d57193ab0ffb1b3ae3ab945fd0528892e38d0501e75bd7b64f"
+    },
+    {
+      "id": "tr_customer_service_000110",
+      "row_sha256": "b123e7c14f8e5f27736c10252746ebd0add1bee49015a208bba9d616bc8afa46"
+    },
+    {
+      "id": "tr_customer_service_000112",
+      "row_sha256": "392288e53e4fa825a0dac4ec5d23a615d5f8a8ea0de7a4c853a019efd46d12dc"
+    },
+    {
+      "id": "tr_customer_service_000113",
+      "row_sha256": "c75eb34c293448911b629d8d25ec17e0d59246ca532a290d3aeb68435dde62e2"
+    },
+    {
+      "id": "tr_customer_service_000114",
+      "row_sha256": "389e5fae78828b9a8413531dc4b3f20fd636e31f830ebebc6348c8af7b2621d1"
+    },
+    {
+      "id": "tr_customer_service_000116",
+      "row_sha256": "06490c7325e39a4defb58857031b8e036bf8fe4cb410fb9836efb6f4efe28a73"
+    },
+    {
+      "id": "tr_customer_service_000117",
+      "row_sha256": "8a35884d3d570b0381e2f55a8b485ba43718613c97fb612049a940d342c35107"
+    },
+    {
+      "id": "tr_customer_service_000125",
+      "row_sha256": "406f6cb438e9c54f886b139b5ee7d08ff06e8ee8abe5e8ade1e80078493709a2"
+    },
+    {
+      "id": "tr_customer_service_000129",
+      "row_sha256": "cc54ddfb79cdc888477358271fb893ece9141418c07778c00b989e136dba2fd3"
+    },
+    {
+      "id": "tr_customer_service_000131",
+      "row_sha256": "927f99d83f2aecef289e36636aa120788b0b15f562b17c04ec92fa0c45c4e032"
+    },
+    {
+      "id": "tr_customer_service_000133",
+      "row_sha256": "8952177c12a25e76ec2510e4f3147620a38afef314ed55e33fea823e7466558f"
+    },
+    {
+      "id": "tr_customer_service_000134",
+      "row_sha256": "321f1ee841ae342935fcfe9418c2feed6cc546ef0f27c5d79451b8527684e39d"
+    },
+    {
+      "id": "tr_customer_service_000144",
+      "row_sha256": "332ae48736d97807d9af71e73b188c0b4ccf76dcc40b489c37eb57a844c56134"
+    },
+    {
+      "id": "tr_customer_service_000148",
+      "row_sha256": "e507ee148e3eb963e409b5f7ad24d3d23bd427664d88930a0b6bfe7aefac2047"
+    },
+    {
+      "id": "tr_customer_service_000156",
+      "row_sha256": "79c96bbdc884b5487a7640cdb9c0ba780dff0aed7840e2408ff0d62f1732f5c1"
+    },
+    {
+      "id": "tr_customer_service_000162",
+      "row_sha256": "d027bd49121037e6a2328ff3457fbcd8c59f4292211aee5ad24e28a8ea80d81c"
+    },
+    {
+      "id": "tr_customer_service_000166",
+      "row_sha256": "cbc732954cbee9fd7aea9aff8df7dbf4ad270b1983ed11e239497d5f858a4d32"
+    },
+    {
+      "id": "tr_customer_service_000169",
+      "row_sha256": "a63b05856a1f7e47e4e79ac91cf83c8502f1287f0abfb7205e6810d5e9cc7e7c"
+    },
+    {
+      "id": "tr_customer_service_000173",
+      "row_sha256": "e5102498bc9e670789ebdb9b10b73a64600219f82295a911daf5636c02d8ea3e"
+    },
+    {
+      "id": "tr_customer_service_000186",
+      "row_sha256": "a3105ab40062a39dd4c3d3c371bf28b5306a7f47b1b71cf02c501d88ba7982b6"
+    },
+    {
+      "id": "tr_customer_service_000188",
+      "row_sha256": "bec97a995a888efaea760f1f57c985116d8f1a49428046e8b832a35e7dfe317f"
+    },
+    {
+      "id": "tr_customer_service_000210",
+      "row_sha256": "1437ff819f9d4eb5e4a95fa77f88a35c268b40e5acf4a2bda10c2b102badcfdb"
+    },
+    {
+      "id": "tr_customer_service_000211",
+      "row_sha256": "911ec98b7a0542c1578df85bd57719a3f684478606ae417fa5057dc0cbb8fe96"
+    },
+    {
+      "id": "tr_customer_service_000220",
+      "row_sha256": "b1337e828903313c811e13069a68784248ba7227640d13dd8494433b1aab6a58"
+    },
+    {
+      "id": "tr_customer_service_000223",
+      "row_sha256": "5b5cef1f0a6e044a1b366df1ee5dc7fb44151f20be08d5f6c44acdbe9a6bd997"
+    },
+    {
+      "id": "tr_customer_service_000227",
+      "row_sha256": "2a70ad01bf18eb1f67f68fd0918ce07566b02a01ad75980ec706d43511840ad6"
+    },
+    {
+      "id": "tr_customer_service_000238",
+      "row_sha256": "10f7dba57103ac3388e905903d4ea57c7b65f72f21235192abde801235f98fcd"
+    },
+    {
+      "id": "tr_customer_service_000044",
+      "row_sha256": "9be6cb808b28ef502291484045b37d3086bbfb27451d2b44ade13a94f224e675"
+    },
+    {
+      "id": "tr_customer_service_000047",
+      "row_sha256": "080553d2fbbd42ed4cb45427b5ce5d73c37174024f695d9702fd385d6d946144"
+    },
+    {
+      "id": "tr_customer_service_000071",
+      "row_sha256": "34ca8d4a837a6998bb3688c3291f459fcf9d1126ce5c6ca9de3de7fce0dcc7d6"
+    },
+    {
+      "id": "tr_customer_service_000203",
+      "row_sha256": "3ff5810169f52eed90b66a75cbd7aea6d40f2ecb0d1d3152680fa3d1ca257c4e"
+    },
+    {
+      "id": "tr_customer_service_000206",
+      "row_sha256": "d8655d1a7a2228e39ff3b66d0de44db450c3c0817faeea7e2fa4ac3727a810b1"
+    },
+    {
+      "id": "tr_customer_service_000243",
+      "row_sha256": "5221cd886a7eed1ffe439430c3b787c006955789be15a212516d5b29bee0af64"
+    },
+    {
+      "id": "tr_customer_service_000246",
+      "row_sha256": "5011269ca2254d1953d5b537696798588176278a4770d3f741ab546f9e206006"
+    },
+    {
+      "id": "tr_customer_service_000252",
+      "row_sha256": "9dadc8811f7945fd2066437b7598f1bbcbb4956bd773aef295c7abeb98fcf8a4"
+    },
+    {
+      "id": "tr_customer_service_000259",
+      "row_sha256": "c60566a3835faab526d0acf8f1978f0b04ad607db286954ffb881ec4d151aa76"
+    },
+    {
+      "id": "tr_customer_service_000261",
+      "row_sha256": "4ac0eb733461aba8cfc88f2fdc703f835922881408a1297f2fff8a6f025661c1"
+    },
+    {
+      "id": "tr_customer_service_000262",
+      "row_sha256": "324fd6b5b70a1fcdf3cf62b1fb445f32598e361284916e24dabdd48191f066c4"
+    },
+    {
+      "id": "tr_customer_service_000278",
+      "row_sha256": "8d80f75360029e0eb4ca5fd869ab2f45477335626b9b671e0f2adf450bd152df"
+    },
+    {
+      "id": "tr_customer_service_000280",
+      "row_sha256": "0597374c4f38fde312e93adbe0aaa8562bcfb2aada2e321252d6294e03bd38d6"
+    },
+    {
+      "id": "tr_customer_service_000281",
+      "row_sha256": "f69dca7622e0eb47598575ccb6d208557571e39d95ace3211c8b05b47a3d3b07"
+    },
+    {
+      "id": "tr_customer_service_000286",
+      "row_sha256": "1370f8033351b1b0c4a179d104128988595b442daaa6dddacbac8eccfeae760e"
+    },
+    {
+      "id": "tr_customer_service_000292",
+      "row_sha256": "5b1db447ed33e6cc8bbf1e961966abea0373908a534f2da46458f4f273021792"
+    },
+    {
+      "id": "tr_customer_service_000299",
+      "row_sha256": "0f782850e737fc8dce1df7468481791b0272f1c9f3ced6dbffd0ddf2f3609059"
+    }
+  ],
+  "filename": "all/train-00000-of-00001.parquet",
+  "workflow": "customer_service",
+  "sha256": {
+    "train.jsonl": "86acfc585a2af6a95c331cf2135b34aea11ef909045b8566132370ab3b75636a",
+    "development.jsonl": "c1d790663a46b0f3cf24d87687715c1247daac0648f668ac9fe559f56f596bfa",
+    "sft.jsonl": "dee48aac36b6354e577a2a2976b13567db02dc40fda4625ab1b9ba0a4129bd67"
+  }
+}

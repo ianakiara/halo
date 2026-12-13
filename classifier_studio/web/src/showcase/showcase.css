@@ -1,0 +1,426 @@
+/* Classifier Studio case study. Keep route styles local to this page. */
+.cs-case {
+  --pine: #155945;
+  --mint: #e8f2e9;
+  --body: #50564f;
+  --stroke: #ccd8cc;
+  --case-gap: clamp(36px, 6vw, 92px);
+  color: var(--ink);
+  background: var(--paper);
+}
+.cs-case main { max-width: none; width: 100%; padding-bottom: 0 }
+.cs-case .cs-wrap { width: min(89%, 1140px); margin-inline: auto }
+.cs-case .cs-split {
+  display: grid;
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.1fr);
+  gap: var(--case-gap);
+  padding-block: clamp(48px, 5.8vw, 88px);
+}
+.cs-case p {
+  color: var(--body);
+  font-size: 16px;
+  line-height: 1.58;
+  text-wrap: pretty;
+}
+.cs-case strong { color: var(--ink) }
+.cs-case h1 {
+  font-size: clamp(42px, 4.35vw, 60px);
+  line-height: 1.04;
+  text-wrap: balance;
+  margin-bottom: 23px;
+}
+.cs-case h2 { font-size: clamp(28px, 2.6vw, 38px); line-height: 1.12; letter-spacing: -.04em; text-wrap: balance }
+.cs-case h2 + p, .cs-case .cs-intro p + p, .cs-case .cs-decision > p + p { margin-top: 16px }
+.cs-case nav, .cs-case footer { display: flex; align-items: center; gap: 8px 24px; flex-wrap: wrap }
+.cs-case nav { margin-top: 24px }
+.cs-case .cs-link {
+  color: var(--accent);
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 15px;
+  min-height: 44px;
+  font-weight: 590;
+  letter-spacing: -.015em;
+}
+.cs-case .cs-link:hover, .cs-case .quiet:hover { text-decoration: underline; text-underline-offset: 4px }
+.cs-case .key.primary { background: #cb3e09 }
+.cs-case .key.primary:hover { background: var(--accent) }
+.cs-case .cs-hero { align-items: center }
+.cs-case .cs-intro p { font-size: clamp(16px, 1.3vw, 18px) }
+
+/* The sample uses one speech bubble for each actual check conversation. */
+.cs-case .cs-sample {
+  padding: clamp(22px, 2.25vw, 36px);
+  border-radius: 20px;
+  background: white;
+  border: 1px solid #d4d9d0;
+  box-shadow: 0 7px 0 -2px #c6e3d4, 0 13px 0 -4px #87beaa, 0 16px 20px -14px #254c3526;
+  font-variant-numeric: tabular-nums;
+}
+.cs-case .cs-sample-top, .cs-case .cs-total, .cs-case .cs-mean > div:first-child,
+.cs-case .cs-paired, .cs-case .cs-gpu li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.cs-case .cs-sample h2 { font-size: 17px; letter-spacing: -.025em; display: flex; gap: 8px; align-items: center }
+.cs-case .cs-sample h2 svg { color: var(--pine); width: 20px; height: 20px }
+.cs-case .cs-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #f1f1ec;
+}
+.cs-case .cs-switch button {
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 580;
+  padding: 6px 12px;
+  color: var(--body);
+}
+.cs-case .cs-switch button:hover { color: var(--accent) }
+.cs-case .cs-switch button[aria-pressed="true"] {
+  background: white;
+  color: var(--pine);
+  box-shadow: 0 1px 3px #2338252d;
+}
+.cs-case .cs-total { margin: 24px 0; align-items: baseline; color: var(--body); gap: 4px 10px }
+.cs-case .cs-total strong { color: var(--pine); font-size: 44px; line-height: 1; font-weight: 640; letter-spacing: -.055em }
+.cs-case .cs-total > span:first-child { font-size: 19px; font-weight: 520; letter-spacing: -.03em }
+.cs-case .cs-total > span:last-child { font-size: 14px }
+.cs-case .cs-topic-list { display: grid; gap: 13px }
+.cs-case .cs-topic-list li {
+  display: grid;
+  grid-template-columns: 72px 1fr 43px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 520;
+}
+.cs-case .cs-topic-list strong { text-align: right; font-size: 13px }
+.cs-case .cs-line { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); column-gap: 1px }
+.cs-case .cs-bubble { width: 100%; max-width: 23px; transition: color .2s }
+.cs-case .cs-correct { color: #b3e1cf; stroke: #1b5c49 }
+.cs-case .cs-fix { color: #137458; stroke: white }
+.cs-case .cs-loss { color: #d6450d; stroke: white }
+.cs-case .cs-bubble path:first-child { stroke: none }
+.cs-case .cs-miss { color: #e4e6df; fill: #666c62 }
+.cs-case .cs-sample figcaption {
+  border-top: 1px dashed var(--stroke);
+  margin-top: 23px;
+  padding-top: 16px;
+}
+.cs-case .cs-legend { display: flex; flex-wrap: wrap; gap: 7px 16px; color: var(--body); font-size: 13px }
+.cs-case .cs-legend span { display: flex; align-items: center; gap: 5px }
+.cs-case .cs-legend svg { width: 15px; height: 16px }
+.cs-case .cs-sample p { margin-top: 12px; color: #454c46; font-size: 14px; line-height: 1.5 }
+
+.cs-case .cs-comparison { background: var(--mint); border-block: 1px solid #d6e4d8; color: #183d34 }
+.cs-case .cs-decision p, .cs-case .cs-results p { color: #43584d }
+.cs-case .cs-decision details { margin-top: 12px }
+.cs-case .cs-decision details p, .cs-case .cs-results p { font-size: 14px; margin-top: 9px }
+.cs-case summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+  font-weight: 610;
+  color: var(--pine);
+  cursor: pointer;
+  list-style: none;
+}
+.cs-case summary::-webkit-details-marker { display: none }
+.cs-case details[open] > summary svg { transform: rotate(180deg) }
+.cs-case summary:hover { text-decoration: underline; text-underline-offset: 4px }
+.cs-case .cs-budget { font-variant-numeric: tabular-nums }
+.cs-case .cs-budget legend { font-weight: 590; font-size: 15px }
+.cs-case .cs-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin: 10px 0 24px }
+.cs-case .cs-options button {
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 590;
+  border: 1px solid #b4cabd;
+  color: var(--pine);
+  background: #f9fcf8;
+  border-radius: 10px;
+}
+.cs-case .cs-options button:hover { border-color: var(--pine) }
+.cs-case .cs-options button[aria-pressed="true"] { color: white; background: var(--pine); border-color: var(--pine) }
+.cs-case .cs-mean + .cs-mean { margin-top: 17px }
+.cs-case .cs-mean > div:first-child { flex-wrap: nowrap; font-weight: 540; line-height: 1.4 }
+.cs-case .cs-mean strong { white-space: nowrap; font-size: 18px; letter-spacing: -.02em }
+.cs-case .cs-mean strong span { color: #4e6359; font-weight: 460; font-size: 14px }
+.cs-case .cs-track { background: #cedfd3; margin-top: 8px; border-radius: 4px; overflow: hidden }
+.cs-case .cs-track > div { height: 13px; transition: width .25s ease; border-radius: inherit }
+.cs-case .cs-direct-bar { background: #c64614 }
+.cs-case .cs-studio-bar { background: var(--pine) }
+.cs-case .cs-results .cs-caption { font-size: 13px }
+.cs-case .cs-paired { margin-top: 22px; padding-top: 18px; border-top: 1px solid #bbd4c4; gap: 5px 12px }
+.cs-case .cs-paired h3 { font-size: 16px }
+.cs-case .cs-paired strong { font-size: 18px; color: var(--pine); letter-spacing: -.025em }
+
+/* The live batch is a single receipt. The count column follows the same
+   five drafts through screening, blind review and the simulated decision. */
+.cs-case .cs-split > *, .cs-case .cs-traces > * { min-width: 0 }
+.cs-case .cs-lead { padding-block: clamp(38px, 4.4vw, 66px) }
+.cs-case .cs-lead h1 { max-width: 16ch }
+.cs-case .cs-platforms { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line) }
+.cs-case .cs-platforms h2 { font-size: 16px; letter-spacing: -.02em; margin-bottom: 12px }
+.cs-case .cs-platforms ul { display: grid; gap: 6px }
+.cs-case .cs-platforms li {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr);
+  gap: 10px;
+  font-size: 14px;
+  color: var(--body);
+}
+.cs-case .cs-platforms strong { color: var(--pine); font-weight: 580; letter-spacing: -.02em }
+.cs-case .cs-batch {
+  background: #fff;
+  border: 1px solid #d6dcd2;
+  border-radius: 20px;
+  padding: clamp(22px, 2.4vw, 34px);
+  box-shadow: 0 6px 0 -2px #d7e8dc, 0 13px 22px -18px #254c3526;
+}
+.cs-case .cs-batch h2 { font-size: clamp(22px, 2vw, 28px); letter-spacing: -.03em }
+.cs-case .cs-batch ol { margin-block: 23px 17px }
+.cs-case .cs-batch li { position: relative; display: grid; align-items: start; grid-template-columns: 38px minmax(0, 1fr); gap: 15px }
+.cs-case .cs-batch li + li { padding-top: 16px }
+.cs-case .cs-batch li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 28px auto -18px 18px;
+  border-left: 2px dotted #add0bc;
+}
+.cs-case .cs-batch li > span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 37px;
+  font-size: 21px;
+  font-weight: 635;
+  color: var(--pine);
+  background: #d7eee1;
+  border-radius: 11px 11px 11px 2px;
+  position: relative;
+}
+.cs-case .cs-batch li:last-child > span { background: var(--pine); color: white }
+.cs-case .cs-batch p, .cs-case .cs-models p { font-size: 15px; line-height: 1.5 }
+.cs-case .cs-batch details { background: #fff2e6; border-radius: 12px; padding: 4px 15px }
+.cs-case .cs-batch summary { color: var(--accent); font-size: 15px; justify-content: space-between }
+.cs-case .cs-batch details p { color: #604533; margin-bottom: 11px; font-size: 14px }
+.cs-case .cs-batch .cs-cost {
+  display: flex;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  gap: 5px 16px;
+  margin-top: 16px;
+  border-top: 1px dashed var(--stroke);
+  padding-top: 14px;
+}
+
+.cs-case .cs-models { background: white; border-block: 1px solid var(--line); padding-block: clamp(36px, 4vw, 62px) }
+.cs-case .cs-models h2 + p { margin-top: 10px; max-width: 76ch }
+.cs-case .cs-models .cs-split { padding-block: 30px 15px; align-items: start }
+.cs-case .cs-models h3 { font-size: clamp(19px, 1.6vw, 22px); line-height: 1.25 }
+.cs-case .cs-export { padding: clamp(20px, 2.1vw, 32px); border-radius: 16px; background: var(--mint); color: var(--pine) }
+.cs-case .cs-export p { color: #3f594c }
+.cs-case .cs-export p + p { margin-top: 10px }
+.cs-case .cs-export .cs-link { margin-top: 10px }
+.cs-case .cs-main-score { margin: 18px 0 14px; font-variant-numeric: tabular-nums }
+.cs-case .cs-main-score strong { font-size: clamp(38px, 3.8vw, 50px); line-height: 1; letter-spacing: -.05em; color: var(--pine) }
+.cs-case .cs-main-score strong span { font-size: 24px; letter-spacing: -.04em }
+.cs-case .cs-pending { color: #686c62; font-size: 14px; font-weight: 480 }
+.cs-case .cs-main-score .cs-pending { color: var(--pine); font-size: 19px; font-weight: 580 }
+.cs-case .cs-gpu { margin: 13px 0 18px; font-variant-numeric: tabular-nums }
+.cs-case .cs-gpu li { padding-block: 11px; font-size: 15px; border-bottom: 1px solid var(--line) }
+.cs-case .cs-gpu li > strong { font-weight: 620; color: var(--pine); font-size: 17px; white-space: nowrap }
+.cs-case .cs-gpu li > strong span { color: #545b52; font-size: 14px; font-weight: 450 }
+.cs-case .cs-matched p + p { margin-top: 8px }
+.cs-case .cs-models .cs-note { margin-block: 10px; max-width: 84ch }
+.cs-case .cs-earlier summary { font-size: 14px }
+.cs-case .cs-earlier p { max-width: 76ch; font-size: 14px }
+.cs-case .cs-traces { align-items: center; border-bottom: 1px solid var(--line) }
+.cs-case .cs-traces h2 { font-size: clamp(27px, 2.65vw, 36px) }
+.cs-case .cs-traces p { margin-top: 14px; max-width: 66ch }
+.cs-case .cs-traces .key { width: fit-content; margin-top: 21px }
+.cs-case .cs-traces nav { margin-top: 8px; gap: 2px 20px }
+.cs-case .cs-trace-chart {
+  padding: clamp(20px, 2.25vw, 32px);
+  background: #fff;
+  border: 1px solid #d4d9d0;
+  border-radius: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.cs-case .cs-trace-head, .cs-case .cs-trace-chart li, .cs-case .cs-trace-key, .cs-case .cs-trace-key span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cs-case .cs-trace-chart h3 { font-size: 19px; line-height: 1.25; text-wrap: balance }
+.cs-case .cs-trace-head h3 { flex: 1 1 185px }
+.cs-case .cs-trace-head select {
+  background: #edf5ee;
+  border: 1px solid #bfd5c5;
+  color: var(--pine);
+  border-radius: 9px;
+  font-weight: 580;
+  font-size: 14px;
+  min-height: 42px;
+  padding: 6px 9px;
+  max-width: 100%;
+  cursor: pointer;
+}
+.cs-case .cs-trace-head select:hover { border-color: var(--pine) }
+.cs-case .cs-trace-axis, .cs-case .cs-check-row {
+  flex: 0 0 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  text-align: center;
+}
+.cs-case .cs-trace-axis { margin-top: 20px; font-size: 13px; color: #47574f; font-weight: 570 }
+.cs-case .cs-trace-chart li { padding: 11px 0 14px; border-bottom: 1px solid #e6e9e3; font-size: 14px }
+.cs-case .cs-trace-chart li:first-child { margin-top: 7px; border-top: 1px solid #e6e9e3 }
+.cs-case .cs-trace-chart li > strong { color: var(--pine); white-space: nowrap; font-size: 15px }
+.cs-case .cs-check-row > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5%;
+}
+.cs-case .cs-check-row > span + span { border-left: 1px solid #dce6dd }
+.cs-case .cs-trace-chart i {
+  display: block;
+  width: min(22%, 17px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #a74620;
+  background: #fff;
+}
+.cs-case .cs-trace-chart i.hit { background: #15735a; border-color: #15735a }
+.cs-case .cs-trace-chart[data-single=true] :is(.cs-check-row, .cs-trace-axis) { grid-template-columns: 1fr }
+.cs-case .cs-trace-chart[data-single=true] .cs-check-row > span { gap: 16px }
+.cs-case .cs-trace-chart .cs-trace-key { justify-content: flex-start; margin: 14px 0 7px; gap: 18px }
+.cs-case .cs-trace-key span { gap: 6px; font-size: 13px; font-weight: 560; color: #465048 }
+.cs-case .cs-trace-key i { width: 12px }
+.cs-case .cs-trace-chart small { color: #536058; line-height: 1.5 }
+.cs-case .cs-trace-pending p { font-size: 15px; margin: 10px 0 18px }
+.cs-case .cs-trace-pending li { padding-block: 12px }
+@media (max-width: 520px) {
+  .cs-case .cs-trace-chart { padding: 18px 14px }
+  .cs-case .cs-trace-chart h3 { font-size: 17px }
+  .cs-case .cs-trace-head h3 { flex-basis: 130px }
+  .cs-case .cs-trace-axis { font-size: clamp(10.5px, 3.1vw, 13px); letter-spacing: -.03em }
+  .cs-case .cs-trace-chart li { font-size: 13px; gap: 8px 6px }
+  .cs-case .cs-trace-chart li > strong { font-size: 14px }
+  .cs-case .cs-trace-chart .cs-trace-key { gap: 12px }
+  .cs-case .cs-trace-key span { font-size: 12px }
+  .cs-case .cs-traces nav { column-gap: 15px }
+}
+@media (forced-colors: active) {
+  .cs-case .cs-trace-chart i.hit { forced-color-adjust: none; border-color: CanvasText; background: CanvasText }
+}
+.cs-case .key:not(.primary):hover { border-color: #959e90; background: #fffdfa }
+.cs-case footer span a { color: var(--accent); font-weight: 560 }
+.cs-case footer {
+  padding: 23px 0 32px;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  color: var(--body);
+  font-size: 14px;
+}
+
+@media (max-width: 1080px) {
+  .cs-case .cs-wrap { width: 94% }
+  .cs-case .cs-split { gap: 32px }
+  .cs-case .cs-hero nav { gap: 8px 16px }
+  .cs-case .cs-topic-list li { gap: 8px; grid-template-columns: 66px 1fr 40px; font-size: 13px }
+  .cs-case .cs-sample { padding: 20px }
+  .cs-case .cs-switch button { padding-inline: 9px }
+}
+@media (max-width: 880px) {
+  .cs-case .cs-wrap { width: min(100% - 40px, 610px) }
+  .cs-case .cs-split { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 44px }
+  .cs-case .cs-hero { padding-bottom: 56px }
+  .cs-case .cs-intro h1 { max-width: 18ch; margin-bottom: 16px }
+  .cs-case .cs-intro p + p { margin-top: 12px }
+  .cs-case nav { margin-top: 18px }
+}
+@media (max-width: 520px) {
+  .cs-case .cs-wrap { width: calc(100% - 32px) }
+  .cs-case .cs-split { padding-block: 34px }
+  .cs-case .cs-hero { padding-bottom: 48px; gap: 22px }
+  .cs-case .cs-intro h1 { font-size: clamp(34px, 9.6vw, 42px) }
+  .cs-case .cs-hero nav { gap: 4px 14px }
+  .cs-case .key.primary { min-width: 0; padding-inline: 13px; gap: 8px; font-size: 15px }
+  .cs-case .cs-link { font-size: 14px }
+  .cs-case .cs-sample { padding: 18px 16px }
+  .cs-case .cs-switch { width: 100% }
+  .cs-case .cs-switch button { flex: 1 1 auto; min-height: 40px }
+  .cs-case .cs-total { margin: 18px 0; align-items: center }
+  .cs-case .cs-total strong { font-size: 34px }
+  .cs-case .cs-total > span:first-child { font-size: 16px }
+  .cs-case .cs-total > span:last-child { font-size: 13px }
+  .cs-case .cs-legend { display: grid; grid-template-columns: 1fr 1fr }
+  .cs-case .cs-mean > div:first-child { font-size: 14px }
+  .cs-case .cs-options { gap: 5px }
+  .cs-case .cs-options button { font-size: 15px }
+}
+@media (max-width: 453px) {
+  .cs-case .cs-topic-list { gap: 10px }
+  .cs-case .cs-topic-list li { grid-template-columns: 1fr auto; gap: 3px 8px }
+  .cs-case .cs-line { grid-column: 1 / -1; grid-row: 2 }
+  .cs-case .cs-sample figcaption { margin-top: 17px; padding-top: 13px }
+  .cs-case .cs-legend { gap: 7px 6px }
+}
+
+@media (max-width: 880px) {
+  .cs-case .cs-lead { padding-bottom: 40px }
+  .cs-case .cs-traces { align-items: start; gap: 20px }
+  .cs-case .cs-models .cs-split { gap: 28px; padding-top: 22px }
+}
+@media (max-width: 520px) {
+  .cs-case .cs-batch { padding: 19px 16px }
+  .cs-case .cs-batch li { grid-template-columns: 31px minmax(0, 1fr); gap: 11px }
+  .cs-case .cs-batch li > span { width: 31px; height: 31px; font-size: 18px }
+  .cs-case .cs-batch li:not(:last-child)::before { left: 15px }
+  .cs-case .cs-batch ol { margin-top: 19px }
+  .cs-case .cs-batch .cs-cost { column-gap: 10px; font-size: 12px }
+  .cs-case .cs-batch details { padding-inline: 12px }
+  .cs-case .cs-batch summary, .cs-case .cs-batch li p { font-size: 14px }
+  .cs-case .cs-platforms { margin-top: 18px; padding-top: 15px }
+  .cs-case .cs-platforms li { font-size: 13px; grid-template-columns: 8.8em minmax(0, 1fr) }
+  .cs-case .cs-models .cs-split { padding-bottom: 10px }
+  .cs-case .cs-models .cs-gpu li { font-size: 14px; gap: 6px }
+  .cs-case .cs-models .cs-gpu li strong { font-size: 16px }
+  .cs-case .cs-traces .key { max-width: 100% }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-case .cs-track > div, .cs-case .cs-bubble, .cs-case button { transition: none }
+}
+
+.cs-case .cs-changes {margin-top:10px;font-size:14px}
+.cs-case .cs-changes summary {cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:16px;min-height:44px;font-weight:620}
+.cs-case .cs-change {padding:13px 0;border-top:1px solid var(--line)}
+.cs-case .cs-change p {font-size:15px;color:var(--ink)}
+.cs-case .cs-change dl {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.cs-case .cs-change dl div {display:block}
+.cs-case .cs-change dt {font-size:13px;color:var(--soft-ink)}
+.cs-case .cs-change dd {font:inherit;margin:4px 0 0;text-align:left;font-weight:650;overflow-wrap:anywhere}
+.cs-case .cs-change dd[data-match=true] {color:var(--pine)}
+.cs-case .cs-change dd[data-match=false] {color:var(--accent)}
+.cs-case .cs-recipe { width: fit-content; margin-top: 18px; border: 1px solid var(--line) }
+.cs-case .cs-trace-chart .cs-recipe { margin: 10px 0 6px }
+.cs-case .cs-recipe button { padding: 9px 15px; font-size: 14px; line-height: 1.25; white-space: normal }
+@media (max-width: 580px) {
+  .cs-case .cs-recipe { display: grid; grid-template-columns: 1fr 1fr; max-width: 100% }
+  .cs-case .cs-recipe button { padding-inline: 9px; font-size: 13px }
+}

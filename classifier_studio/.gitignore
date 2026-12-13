@@ -1,0 +1,11 @@
+web/src/inbox/sample.json
+web/src/traceExample.json
+web/src/reviewExample.json
+web/node_modules/
+web/dist/
+typed/**/live/
+typed/v5/work/
+__pycache__/
+.pytest_cache/
+.venv/
+.env*
