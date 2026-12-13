@@ -11,6 +11,7 @@ from torch.nn.modules.module import register_module_forward_hook
 from torch.utils._python_dispatch import TorchDispatchMode
 from torch.utils.checkpoint import checkpoint
 
+from halo.kernels import lora_addmm as lora_mod
 from halo.kernels.lora_addmm import (
     _apply_lora_b_slices,
     _grad_h_and_wb,
@@ -507,6 +508,7 @@ def test_philox_incremental_dx_bit_identity_and_fused_split_sum():
 
 
 def test_public_helper_exports(monkeypatch):
+    assert lora_mod.peft_lora_reference is LoraLinear.forward
     assert apply_lora_b_slices is _apply_lora_b_slices
     assert grad_h_and_wb is _grad_h_and_wb
     mat = torch.randn(4, 6).t()

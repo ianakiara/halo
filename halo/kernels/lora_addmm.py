@@ -25,7 +25,7 @@ from halo.kernels.lora_philox import (
 _LINEAR_FORWARD = nn.Linear.forward
 _DROPOUT_FORWARD = nn.Dropout.forward
 _IDENTITY_FORWARD = nn.Identity.forward
-_PEFT_FORWARD = LoraLinear.forward
+peft_lora_reference = LoraLinear.forward
 _ALPHA_LIMITS = torch.finfo(torch.float32)
 _ADDMM_DTYPES = (torch.bfloat16, torch.float16, torch.float32)
 _zero_scalar_cache: dict[tuple[torch.device, torch.dtype], torch.Tensor] = {}
@@ -351,7 +351,7 @@ def add_lora_adapter(module: LoraLinear, name: str, x: torch.Tensor, base: torch
 def peft_lora_forward(self, x, *args, **kwargs):
     """Run a single opted-in vanilla adapter with the native LoRA epilogue."""
     if args or kwargs or torch.compiler.is_compiling() or (name := find_lora_addmm_adapter(self)) is None:
-        return _PEFT_FORWARD(self, x, *args, **kwargs)
+        return peft_lora_reference(self, x, *args, **kwargs)
     fused = _try_single_philox_lora(self, name, x)
     if fused is not None:
         return fused
@@ -361,12 +361,12 @@ def peft_lora_forward(self, x, *args, **kwargs):
 def install_fast_peft_lora(model: nn.Module) -> None:
     """Enable the guarded addmm epilogue on the model's standard PEFT linears."""
     forward = LoraLinear.forward
-    if forward not in (_PEFT_FORWARD, peft_lora_forward):
+    if forward not in (peft_lora_reference, peft_lora_forward):
         return
     for module in model.modules():
         if type(module) is LoraLinear and "forward" not in vars(module) and module._compiled_call_impl is None:
             module.lora_addmm_enabled = True
-            if forward is _PEFT_FORWARD:
+            if forward is peft_lora_reference:
                 module.forward = MethodType(peft_lora_forward, module)
 
 

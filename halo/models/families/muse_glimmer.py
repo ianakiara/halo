@@ -69,6 +69,7 @@ from halo.kernels.lora_addmm import (
     is_philox_dropout,
     packed_lora_linear,
     peft_lora_forward,
+    peft_lora_reference,
 )
 from halo.kernels.lora_philox import supports_philox_lora
 from halo.kernels.rounded_swiglu import rounded_swiglu, rounded_swiglu_packed
@@ -361,8 +362,7 @@ def _fp8_single_forward(state: _FP8SingleState, x: torch.Tensor, *args, **kwargs
         )
         if out is not None:
             return out
-    base = fp8_linear_fallback(x, state.fp8_weight)
-    return add_lora_adapter(state.module, state.name, x, base)
+    return peft_lora_reference(state.module, x, *args, **kwargs)
 
 
 def _quantize_packed_group_fp8(owner, names, *, use_fast_accum: bool) -> _FP8PackedGroupState | None:

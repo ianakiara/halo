@@ -649,6 +649,71 @@ def test_fp8_autograd_grad_input_only_warmup_path():
     assert g_wb.shape == q_wb.lora_B["default"].weight.shape and torch.isfinite(g_wb).all()
 
 
+@pytest.fixture
+def fp8_single_proj():
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(306)
+        owner = nn.Module()
+        proj = owner.o_proj = _make_lora(32, 16, dropout=0.25)
+        proj.update_layer("other", r=8, lora_alpha=16, config=LoraConfig(r=8, lora_alpha=16))
+        nn.init.normal_(proj.lora_B["other"].weight, std=0.1)
+        proj.set_adapter("default")
+        proj.base_layer.lora_addmm_enabled = True
+        reference = LoraLinear.forward
+        with patch.object(LoraLinear, "forward", peft_lora_forward):
+            state = _quantize_single_proj_fp8(owner, "o_proj", use_fast_accum=False)
+            assert state is not None
+            yield proj, state, reference
+
+
+@pytest.mark.parametrize("case", ["strided", "dropout", "disabled", "switched", "multiple", "empty", "merged"])
+def test_fp8_single_decline_matches_peft(fp8_single_proj, case):
+    proj, state, reference = fp8_single_proj
+    proj.train(case == "dropout")
+    x = torch.randn(2, 16, 32, dtype=torch.bfloat16)
+    if case == "strided":
+        x = x.transpose(0, 1)
+    elif case == "disabled":
+        proj.enable_adapters(False)
+    elif case == "switched":
+        proj.set_adapter("other")
+    elif case == "multiple":
+        proj.set_adapter(["default", "other"])
+    elif case == "empty":
+        proj.set_adapter([])
+    elif case == "merged":
+        # Simulate PEFT's merged flag without attempting an in-place merge into FP8.
+        proj.merged_adapters.append("default")
+
+    assert fp8_lora_linear(x, state.fp8_weight, ((proj, state.name),)) is None
+    # Replay the same mask in the small training batch that cannot fuse dropout.
+    rng = torch.get_rng_state()
+    expected = reference(proj, x)
+    torch.set_rng_state(rng)
+    torch.testing.assert_close(proj(x), expected, rtol=0, atol=0)
+
+
+@pytest.mark.parametrize("shape", [(4, 32), (4, 3, 32)])
+def test_fp8_single_mixed_adapter_gradients(fp8_single_proj, shape):
+    proj, state, reference = fp8_single_proj
+    proj.set_adapter(["default", "other"])
+    proj.eval()
+    x = torch.randn(shape, dtype=torch.bfloat16, requires_grad=True)
+    names = ["default", "other", "__base__", "other"]
+    inputs = [x, *(p for p in proj.parameters() if p.requires_grad)]
+    assert len(inputs) == 5  # x and both A/B pairs
+    # Ordinary PEFT may update selected rows in place. Use a plain BF16 linear as its independent base.
+    w = state.fp8_weight
+    weight = (w.w_fwd.float() * w.scale_fwd.t()).to(x.dtype)
+    with patch.object(proj.base_layer, "forward", lambda inp: F.linear(inp, weight)):
+        expected = reference(proj, x, adapter_names=names)
+    actual = proj(x, adapter_names=names)
+    torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+    dy = torch.randn_like(expected)
+    grads = torch.autograd.grad(actual, inputs, dy)
+    torch.testing.assert_close(grads, torch.autograd.grad(expected, inputs, dy), rtol=0, atol=0)
+
+
 def test_fp8_packed_group_direct_base_forward_and_eval_fallback():
     torch.manual_seed(303)
 

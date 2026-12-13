@@ -733,7 +733,7 @@ def fp8_lora_linear(
 
 
 def _fp8_chunked_linear_fwd(
-    x: torch.Tensor,
+    x_2d: torch.Tensor,
     w_fwd: torch.Tensor,
     scale_fwd: torch.Tensor,
     bias: torch.Tensor | None = None,
@@ -741,18 +741,17 @@ def _fp8_chunked_linear_fwd(
     """Transient chunked-dequant linear forward ``x @ W.T + bias`` with bounded temporary memory."""
     _require_fp8_weight(w_fwd)
     n_dim, k_dim = w_fwd.shape
-    x_2d = x.reshape(-1, k_dim) if x.is_contiguous() else x.contiguous().reshape(-1, k_dim)
     out_dtype = x_2d.dtype
     scale_col = scale_fwd.t()
     step = _dequant_chunk_rows(n_dim, k_dim)
     if n_dim == 0 or x_2d.size(0) == 0:
-        return x_2d.new_empty((*x.shape[:-1], n_dim))
+        return x_2d.new_empty((x_2d.size(0), n_dim))
     if n_dim <= step:
         w_chunk = w_fwd.float().mul_(scale_col).to(out_dtype)
         b_cast = None if bias is None else (bias if bias.dtype == out_dtype else bias.to(out_dtype))
         out_2d = F.linear(x_2d, w_chunk, b_cast)
         del w_chunk
-        return out_2d.view(*x.shape[:-1], n_dim)
+        return out_2d
     out_2d = torch.empty((x_2d.size(0), n_dim), device=x_2d.device, dtype=out_dtype)
     for r0 in range(0, n_dim, step):
         r1 = min(r0 + step, n_dim)
@@ -762,7 +761,7 @@ def _fp8_chunked_linear_fwd(
             b_chunk = b_chunk.to(out_dtype)
         out_2d[:, r0:r1].copy_(F.linear(x_2d, w_chunk, b_chunk))
         del w_chunk
-    return out_2d.view(*x.shape[:-1], n_dim)
+    return out_2d
 
 
 def _fp8_chunked_linear_bwd_x(
@@ -845,5 +844,11 @@ def fp8_linear_fallback(
                 fp8_weight.scale_fwd,
                 use_fast_accum=fp8_weight.use_fast_accum,
             ).view(*x.shape[:-1], fp8_weight.w_fwd.size(0))
-        return _fp8_chunked_linear_fwd(x, fp8_weight.w_fwd, fp8_weight.scale_fwd, bias)
-    return _FP8FrozenLinearFallback.apply(x, fp8_weight.w_fwd, fp8_weight.scale_fwd, bias)
+        linear = _fp8_chunked_linear_fwd
+    else:
+        linear = _FP8FrozenLinearFallback.apply
+    # PEFT updates mixed-adapter rows in place. Restore the leading dimensions
+    # outside the custom Function so autograd can track the writable view.
+    x_2d = x.contiguous().view(-1, fp8_weight.w_fwd.size(1))
+    out = linear(x_2d, fp8_weight.w_fwd, fp8_weight.scale_fwd, bias)
+    return out.view(*x.shape[:-1], fp8_weight.w_fwd.size(0))
