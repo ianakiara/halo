@@ -7,9 +7,9 @@ import {labels,type Row,type Predictor} from "./fit"
 export const title=(tag:string)=>tag?tag[0].toUpperCase()+tag.slice(1):"Needs review"
 export const plural=(n:number,noun:string)=>n+" "+noun+(n===1?"":"s")
 export type Change={row:Row;before:string;after:string}
-export function ImportPanel({close,load}:{close:()=>void;load:(p:Project,saved:boolean)=>void}){
+export function ImportPanel({close,load,initialMode="new"}:{initialMode?:"new"|"open";close:()=>void;load:(p:Project,saved:boolean)=>void}){
   const [files,setFiles]=useState<Record<string,File|undefined>>({})
-  const [mode,setMode]=useState<"new"|"open">("new")
+  const [mode,setMode]=useState<"new"|"open">(initialMode)
   const [add,setAdd]=useState(false), [error,fail]=useState(""), [busy,work]=useState(false)
   const select=(id:string,name:string,required=false)=><label className="ib-file">
     <strong>{name}</strong>{!required&&<small>Optional</small>}
@@ -32,11 +32,11 @@ export function ImportPanel({close,load}:{close:()=>void;load:(p:Project,saved:b
   return <Drawer title="Your project" open onClose={close} busy={busy} footer={<>
     {error&&<Notice>{error}</Notice>}
     <small>Opening a project replaces this tab’s work. Save a copy first if you want to return to it.</small>
-    <button className="key primary" disabled={busy||!files[mode==="open"?"project":"start"]} onClick={submit}>{busy?"Working…":mode==="open"?"Open project":"Build preview"}<ArrowRight/></button>
+    <button className="key primary" disabled={busy||!files[mode==="open"?"project":"start"]} onClick={submit}>{busy?"Working…":mode==="open"?"Open project":"Review examples"}<ArrowRight/></button>
   </>}>
     <div className="ib-tabs">{(["new","open"] as const).map(k=><button key={k} disabled={busy} onClick={()=>{if(k!==mode){setMode(k);setFiles({});setAdd(false);fail("")}}} aria-pressed={mode===k}>
       {k==="new"?<><Upload/>New data</>:<><FolderOpen/>Saved project</>}</button>)}</div>
-    {mode==="open"?<><p>Choose a project saved from the tagger. Studio rebuilds the classifier locally from your examples and decisions.</p>{select("project","Studio project",true)}</>:<>
+    {mode==="open"?<><p>Choose a Studio project saved as JSON. Studio rebuilds the classifier locally from your examples and decisions.</p>{select("project","Studio project",true)}</>:<>
       <p>Start with a few examples of each tag. Use a CSV or JSONL file with <b>text</b> and <b>label</b>. Add a <b>group</b> column to identify related conversations.</p>
       <div className="ib-template"><code>text,label<br/>My invoice is wrong,billing<br/>Where is my order?,delivery</code>
         <button className="quiet" onClick={()=>download('text,label\n"My invoice is wrong",billing\n"Where is my order?",delivery\n',"example.csv")}><Download/>Example CSV</button></div>
@@ -151,7 +151,7 @@ export function Review({project,apply,close}:{project:Project;apply:(p:Project)=
   return <Drawer title="Review practice examples" open onClose={finish} footer={<>
     <small>{rows.filter(r=>r.reviewed).length} reviewed · {count} available{pending?" · "+pending+" awaiting approval":""}. {project.include?"Labeled practice rows stay in training unless excluded.":"Practice is off. Turn it on after applying to train with these rows."}</small>
     {error&&<Notice>{error}</Notice>}
-    <button className="key primary" disabled={changed||!dirty} onClick={()=>{try{apply({...project,extras:rows})}catch(e){fail(message(e))}}}>Apply to preview<ArrowRight/></button></>}>
+    <button className="key primary" disabled={changed||!dirty} onClick={()=>{try{apply({...project,extras:rows})}catch(e){fail(message(e))}}}>Apply changes<ArrowRight/></button></>}>
     <div className="between"><button aria-label="Previous conversation" className="key" disabled={!idx||changed} onClick={()=>go(idx-1)}><ChevronLeft/></button>
       <strong>{idx+1} of {rows.length} · {row.pending?"Awaiting approval":row.excluded?"Excluded":row.reviewed?"Reviewed":"Labeled"}</strong>
       <button aria-label="Next conversation" className="key" disabled={idx===rows.length-1||changed} onClick={()=>go(idx+1)}><ChevronRight/></button></div>

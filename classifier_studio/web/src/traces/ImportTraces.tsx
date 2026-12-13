@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from "react"
 import {ArrowRight,Download,FileText,LockKeyhole,RefreshCw,Upload} from "lucide-react"
+import {StudioHeader,OpenProject} from "../StudioFrame"
 import {hasStudy} from "../examples"
 import {download,readFile,type Project} from "../inbox/data"
 import {labels} from "../inbox/fit"
@@ -11,18 +12,18 @@ import "./traces.css"
 export {validateTraceReport,type TraceReport} from "./split"
 export {TraceComparison} from "./TraceComparison"
 
-type Props={onReady:(project:Project,report:TraceReport)=>void;exampleRows?:unknown[];exampleTitle?:string}
+type Props={openPanel:(mode:"new"|"open")=>void;onReady:(project:Project,report:TraceReport)=>void;exampleRows?:unknown[];exampleTitle?:string}
 type Source={name:string;file:TraceFile;map:Mapping}
 const fields:[keyof Mapping,string,string][]=[
   ["id","Task ID","Missing task ID"],["input","Original request","Missing request"],
-  ["prediction","Previous model decision","No previous decisions"],["reference","Independent reference","None · measure agreement"],
+  ["prediction","Previous prediction","No previous decisions"],["reference","Reference label","None (compare predictions)"],
 ]
 const errorText=(e:unknown)=>e instanceof Error?e.message:"Could not read that file. Try exporting CSV or JSONL again."
 
 function FieldMap({source,onChange}:{source:Source;onChange:(map:Mapping)=>void}){
   return <div className="tr-fields">{fields.map(([key,title,empty])=>{
     const options=source.file.choices[key],required=key==="id"||key==="input"
-    return <label key={key}>{key==="reference"&&source.file.synthetic?"Generated target":title}
+    return <label key={key}>{key==="reference"&&source.file.synthetic?"Fictional label":title}
       <select value={source.map[key]} disabled={!options.length} onChange={event=>{
         const map={...source.map,[key]:event.target.value}
         if(map.reference&&map.reference===map.prediction)map[key==="reference"?"prediction":"reference"]=""
@@ -61,7 +62,7 @@ function Split({project}:{project:Project}){
   </>
 }
 
-export default function ImportTraces({onReady,exampleRows,exampleTitle}:Props){
+export default function ImportTraces({onReady,exampleRows,exampleTitle,openPanel}:Props){
   const picker=useRef<HTMLInputElement>(null)
   const [source,setSource]=useState<Source|null>(null),[error,setError]=useState("")
   const [confirmed,confirm]=useState(false),[busy,setBusy]=useState(false),[over,hover]=useState(false)
@@ -80,40 +81,27 @@ export default function ImportTraces({onReady,exampleRows,exampleTitle}:Props){
       const parsed=parseTraces(data,file?.name??(replay?"demo.jsonl":"demo.csv"),!file)
       setSource({name:file?.name??(replay?exampleTitle||"Example model decisions":"Fictional support requests"),file:parsed,map:parsed.defaults})
     }catch(e){setError(errorText(e))}
-    finally{setBusy(false)}
+    finally{setBusy(false);window.scrollTo(0,0)}
   }
   function open(){
     if(!project||!report||verify&&!confirmed)return
     try{onReady(project,report)}catch(e){setError(errorText(e))}
   }
   return <div className="tr-route">
-    <header className="masthead"><div className="between">
-      <a className="brand" href="./" aria-label="Classifier Studio home">
-        <svg className="studio-logo" aria-hidden="true" viewBox="0 0 38 38" fill="none">
-          <path d="M2 22.4 19 30l17-7.6v5.2L19 35 2 27.6Z" fill="#bc370d"/>
-          <path d="m2 14 17 7.5L36 14v5.4L19 27 2 19.4Z" fill="#fa6223"/>
-          <path d="m2 10.4 17-7.5 17 7.5L19 18Z" fill="#ff9950"/>
-          <path d="m19 2.9 17 7.5L36 10.4 19 18Z" fill="#ff752b"/>
-        </svg><strong>Classifier Studio</strong><span>Built on Halo</span>
-      </a>
-      <div className="mast-controls">
-        {hasStudy&&<a className="quiet" href="?study=inbox">Tagger</a>}
-        <a className="quiet" href="?study=case">Results</a>
-      </div>
-    </div></header>
+    <StudioHeader><OpenProject open={()=>openPanel("open")}/></StudioHeader>
     <main>
       <div className="tr-intro">
-        <div className="tr-local"><LockKeyhole/>Import runs in your browser</div>
-        <h1>Train a model from past decisions</h1>
-        <p>Classifier Studio is a local app that teaches a small model to label new requests. For example, it can suggest <strong>Billing</strong> for a duplicate charge or <strong>Delivery</strong> for a missing parcel.</p>
-        <p>Review the split, then choose <strong>Open in Studio</strong> for a browser preview. To train, select <strong>Open Qwen</strong> → <strong>Train on my project</strong>. With the local service running, save a kit or train with Halo on a configured GPU.</p>
+        <a className="quiet" href={location.pathname}>← Back to start</a>
+        <h1>{source?"Check your data":"Import labeled messages"}</h1>
+        <p>{source?"Check which column holds each part of a message. Studio will keep some messages separate to test your model.":
+          "For an automatic split, include a task ID, the original message and either a reference label or a previous prediction."}</p>
       </div>
       <input type="file" hidden ref={picker} accept=".csv,.jsonl,.ndjson" aria-label="Decision trace file"
         onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file)}}/>
       <div className="tr-grid">
         <section className="tr-card">
           {!source?<div className="tr-choose">
-            <h2>Bring at least 30 tagged requests</h2>
+            <h2>Choose 30 or more requests</h2>
             <div className={"tr-drop"+(over?" over":"")} onDragOver={e=>{e.preventDefault();hover(true)}}
               onDragLeave={()=>hover(false)} onDrop={e=>{
                 e.preventDefault();hover(false)
@@ -122,20 +110,22 @@ export default function ImportTraces({onReady,exampleRows,exampleTitle}:Props){
               }}>
               <Upload aria-hidden="true"/>
               <strong>Drop a CSV or JSONL file here</strong>
-              <small>Up to 1,000 records · 3 MB</small>
+              <small>Up to 1,000 rows and 3 MB. The file opens in this browser.</small>
               <button className="key primary" disabled={busy} onClick={()=>picker.current?.click()}>{busy?"Reading file…":"Choose a file"}</button>
             </div>
-            <div className="tr-replay">
+            <button className="quiet tr-small-file" onClick={()=>openPanel("new")}>Fewer rows, no IDs or a separate test file? <ArrowRight/></button>
+            {hasStudy&&<div className="tr-replay">
               <div><strong>{exampleTitle||"Fictional support requests"}</strong>
-                <small>{exampleRows?.length||50} example tasks · Provisional targets</small></div>
-              <button className="key" disabled={busy} onClick={()=>void load()}>Try example<ArrowRight/></button>
-            </div>
+                <small>{exampleRows?.length||50} example tasks · Generated labels</small></div>
+              <button className="key" disabled={busy} onClick={()=>void load()}>Use recorded example<ArrowRight/></button>
+            </div>}
+            {hasStudy&&<a href="?study=inbox" className="quiet">Open the study’s tagger</a>}
           </div>:<>
             <div className="tr-source">
               <div><strong><FileText/>{source.name}</strong><small>{source.file.rows.length} records read</small></div>
               <button className="quiet" onClick={()=>picker.current?.click()}><RefreshCw/>Import another file</button>
             </div>
-            <h2>Check your fields</h2>
+            <h2>Match the columns</h2>
             <FieldMap source={source} onChange={map=>{setSource({...source,map});confirm(false);setError("")}}/>
             {source.map.input.endsWith("messages")&&<small>Only the first user request is used as input. Assistant reasoning and other turns are ignored.</small>}
             {project&&<details className="tr-preview"><summary>Preview one training task</summary>
@@ -155,25 +145,26 @@ export default function ImportTraces({onReady,exampleRows,exampleTitle}:Props){
             <h2>{result.count} independent tasks</h2>
             {project&&report?<><Split project={project}/>
               {result.count<50&&<p className="tr-warn">Small sample. Aim for at least 50 independent tasks for a steadier comparison.</p>}
-              {report.synthetic&&<p><b>Provisional targets.</b> These are generated examples. A match to the intended label does not establish accuracy on real requests.</p>}
+              {report.synthetic&&<p><b>Fictional examples.</b> The score shows how often the model matches the intended label. Test on real messages before relying on it.</p>}
               {agreement?<p>Studio will learn from the old decisions. Without an independent reference, the score measures agreement only.</p>:
                 <p>{report.check.some(r=>r.previous!==null)?
-                  "Both models will be compared on the same "+report.check.filter(r=>r.previous!==null).length+" held-out tasks with a prior prediction.":
-                  "No paired predictions in the evaluation set. Studio can still score its own decisions against your references."}</p>}
+                  "Compare the browser model with earlier predictions on "+report.check.filter(r=>r.previous!==null).length+" test messages.":
+                  "There are no earlier predictions for these test messages. Studio can still compare its suggestions with the supplied labels."}</p>}
               {verify&&<label className="tr-confirm">
                 <input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>
-                {agreement?"Use model predictions as training labels and measure agreement only.":"I confirm these labels are independent of the previous model’s decisions."}
+                {agreement?"Use model predictions as training labels and measure agreement only.":report.synthetic?"Use the supplied labels as fictional targets.":"I confirm these labels are independent of the previous model’s decisions."}
               </label>}
-              <small><LockKeyhole/>Evaluation tasks stay out of training. Add and review extra examples in Studio.</small>
-              <button className="key primary" disabled={!!verify&&!confirmed} onClick={open}>Open in Studio<ArrowRight/></button>
+              <small><LockKeyhole/>Test messages stay out of training. You can review the training labels next.</small>
+              <button className="key primary" disabled={!!verify&&!confirmed} onClick={open}>Review examples<ArrowRight/></button>
             </>:<><p className="tr-warn" role="alert">{result.error}</p>
-              <p>Keep one original per related group. Correct missing or conflicting fields before importing again.</p></>}
+              <p>Keep one original per related group. Correct missing or conflicting fields before importing again.</p>
+              {(!source.map.id||result.count<30)&&<button className="key" onClick={()=>openPanel("new")}>Open a small labeled file</button>}</>}
           </>:<>
             <h2>How the split works</h2>
             <ol>
-              <li><strong>Start with 30 tasks or more</strong><p>We recommend 50. Related cases, traces and duplicate inputs count once.</p></li>
+              <li><strong>Start with 30 independent requests</strong><p>We recommend 50. Studio counts related or duplicate requests once.</p></li>
               <li><strong>Set aside about a quarter</strong><p>Studio balances labels across the two sets. Extra examples go into training only.</p></li>
-              <li><strong>Compare the same tasks</strong><p>Supply independent answers for accuracy. With prior decisions alone, you can measure agreement.</p></li>
+              <li><strong>Check the model’s suggestions</strong><p>Use independent labels to check accuracy. Previous predictions alone can only show agreement.</p></li>
             </ol>
           </>}
         </aside>

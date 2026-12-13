@@ -1,0 +1,243 @@
+/* The training app is independent of the public study pages. */
+.studio {
+  --paper: #fbf8f0;
+  --ink: #24251f;
+  --muted: #606259;
+  --edge: #dcd9ce;
+  --signal: #c94412;
+  --pine: #18634a;
+  background: var(--paper);
+  min-height: 100vh;
+  color: var(--ink);
+}
+.studio h1 { padding: 0; text-wrap: balance; letter-spacing: -.033em }
+.studio .masthead { background: transparent }
+.studio.ib .masthead > div, .studio .tr-route .masthead > div { max-width: 1080px; padding-inline: 0 }
+.studio .masthead > div { max-width: 1152px; width: 89%; padding-inline: 0 }
+.studio .mast-controls .quiet { font-size: 14px }
+.studio .brand .studio-logo { width: 35px; height: 35px }
+.studio a.key { text-decoration: none }
+.studio a.key:hover { border-color: var(--signal) }
+.studio a.primary:hover { background: var(--accent) }
+.studio .quiet { font-weight: 560 }
+.studio.ib select { appearance: auto; background-image: none; padding-right: 10px }
+.studio .ib-output .ib-write { align-items: flex-start }
+.studio .key { min-height: 44px }
+.studio .key.primary { min-height: 49px }
+.studio .key, .studio .quiet { white-space: normal }
+.studio :where(.key,.quiet,select,textarea):focus-visible { outline-offset: 3px }
+.studio :is(p, small) { text-wrap: pretty }
+
+.welcome { max-width: 1152px }
+.welcome-start {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: center;
+  gap: clamp(32px,6vw,90px);
+  padding: clamp(65px,11vh,136px) 0;
+}
+.welcome h1 { font-size: clamp(46px,5.25vw,72px); line-height: 1.02; letter-spacing: -.035em }
+.welcome-start p { max-width: 47ch; font-size: clamp(17px,1.45vw,20px); margin: 24px 0 30px; color: #515249; letter-spacing: -.012em }
+.welcome-actions, .welcome-actions + small, .route-line, .route-result, .route-result :is(b,span) {
+  display: flex; align-items: center; gap: 12px;
+}
+.welcome-actions { flex-wrap: wrap }
+.welcome-actions .key { min-height: 51px; padding-inline: 22px; font-size: 16px }
+.welcome-actions + small { margin-top: 16px; gap: 7px; line-height: 1.45 }
+.welcome-actions + small svg { color: var(--pine); width: 15px }
+.route-paper {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(22px,2.7vw,36px);
+  margin-right: 9px;
+}
+.route-paper::before, .route-paper::after {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background: white;
+  border: 1px solid #ded9ce;
+  border-radius: 22px;
+  box-shadow: 0 5px 18px #593b180b;
+}
+.route-paper::before {
+  transform: rotate(3deg) translate(5px,5px);
+  background: #ffd8af;
+  border-color: #f1b888;
+  box-shadow: 0 12px 32px #6430110d;
+}
+.route-paper .between { flex-wrap: wrap; gap: 0 10px; border-bottom: 1px solid var(--edge); padding-bottom: 10px }
+.route-paper .quiet { font-size: 13px; color: var(--accent) }
+.route-paper blockquote { font-size: clamp(21px,2vw,27px); font-weight: 530; letter-spacing: -.025em; line-height: 1.3; margin: 23px 0 17px; min-height: 2.6em }
+.route-line { font-size: 14px; font-weight: 520; gap: 6px; color: var(--muted) }
+.route-line svg { color: var(--signal) }
+.route-result { padding: 11px 0 20px; flex-wrap: wrap; gap: 12px; font-size: clamp(15px,1.25vw,18px) }
+.route-result :is(b,span) { gap: 8px; line-height: 1.25; font-weight: 620 }
+.route-result span { border-radius: 8px; padding: 11px 14px; color: #9e3209; background: #fff0df }
+.route-result b { color: var(--pine) }
+.route-result > .lucide { color: #888677; width: 24px; height: 24px }
+.welcome-path {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 6%;
+  border-top: 1px solid #d7d4c7;
+  padding: 32px 0 28px;
+  counter-reset: guide;
+}
+.welcome-path li { position: relative; padding-left: 38px; counter-increment: guide }
+.welcome-path li::before {
+  content: counter(guide);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 640;
+  width: 26px;
+  height: 26px;
+  border: 1px solid #d1cabb;
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 14px;
+}
+.welcome-path strong { display: block; margin-bottom: 7px; font-size: 18px; letter-spacing: -.024em }
+.welcome > .quiet { width: fit-content; color: var(--accent); font-size: 14px }
+.studio .tr-intro { margin-top: 24px }
+.studio .tr-intro .quiet, .studio .tr-small-file { width: fit-content; font-size: 14px; color: var(--accent); text-align: left }
+.studio .tr-replay { margin-top: 12px }
+.studio .tr-plan { background: #f2f5ec }
+.studio .tr-drop { background: #fffaf3 }
+
+.project-steps, .project-steps a, .project-heading, .studio-queue, .q-service {
+  display: flex; align-items: center;
+}
+.project-steps { padding-top: 18px; border-bottom: 1px solid #d7d4c7; gap: 32px }
+.project-steps a { padding: 13px 0; gap: 9px; font-size: 15px; font-weight: 570; color: var(--muted); border-bottom: 3px solid transparent }
+.project-steps span { display: grid; place-items: center; border-radius: 50%; background: #ece9e0; width: 24px; height: 24px; font-size: 13px }
+.project-steps a:hover { color: var(--accent) }
+.project-steps a[aria-current] { color: var(--accent); border-color: var(--signal) }
+.project-steps a[aria-current] span { background: var(--signal); color: white }
+.project-heading, .studio-queue, .q-service { justify-content: space-between; gap: 12px }
+.project-heading { margin: 34px 0 24px }
+.project-heading h1 { font-size: clamp(32px,3.4vw,43px); letter-spacing: -.032em }
+.project-heading h1:focus { outline: none }
+.project-heading p { margin-top: 10px; max-width: 64ch; font-size: 16px }
+.project-heading .key { flex: none }
+.studio-queue { padding: 12px 20px; background: #ffecd5; border-radius: 12px; margin-bottom: 16px; flex-wrap: wrap }
+.studio .ib-done { margin: 0 0 18px; flex-wrap: wrap }
+.studio .ib-done button { min-height: 24px; color: var(--pine); margin-left: auto }
+.review-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1.65fr) minmax(290px,1fr);
+  align-items: start;
+  gap: 22px;
+}
+.review-list, .split-note {
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--edge);
+  padding: 24px 26px;
+}
+.review-list { padding-bottom: 12px }
+.review-list .between { flex-wrap: wrap }
+.review-list .between:first-child { margin-bottom: 16px }
+.review-list .between:last-child { padding-top: 5px; border-top: 1px solid var(--edge) }
+.review-grid h2 { font-size: 21px; letter-spacing: -.03em }
+.review-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(124px,28%);
+  align-items: center;
+  gap: 16px;
+  font-size: 15px;
+  line-height: 1.42;
+  padding: 13px 0;
+  border-top: 1px solid #e9e6dd;
+  font-weight: 440;
+}
+.review-row span { white-space: pre-wrap; max-height: 130px; overflow: auto }
+.review-row select { min-width: 0; width: 100%; padding-block: 9px; font-size: 14px; background-color: #fbfaf6; text-overflow: ellipsis }
+.split-note { display: grid; gap: 16px; background: #f2f5ec; border-color: #d6decd; color: #163f30 }
+.split-note p { color: #445c50 }
+.split-note details { padding: 0; border: 0 }
+.split-note summary { padding: 8px 0; font-size: 15px }
+.split-note details .between { border-top: 1px solid #d6decd; padding: 7px 0 }
+.studio .split-note .key { width: 100% }
+.preview-details { margin: 24px 0 }
+.preview-details > summary { font-size: 16px }
+.studio .ib-sources { margin-top: 24px }
+.studio .ib-links { flex-wrap: wrap }
+.studio .q-work { background: white; margin-bottom: 18px }
+.studio .q-optional { margin-top: 18px }
+.studio .q-service { padding: 12px 0; margin-bottom: 24px; min-height: 62px; border-bottom: 1px solid var(--edge); flex-wrap: wrap }
+.q-service strong { font-size: 17px }
+.q-service .quiet { color: var(--accent) }
+.studio .q-notice { margin: 0 0 18px }
+.studio .q-split { gap: 30px; align-items: start }
+.studio .q-split .q-aside { padding: 22px; border-radius: 14px; background: #f2f5ec }
+.studio .q-split :is(p,small) { color: #51584e }
+.studio .q-split .key { max-width: 100% }
+.studio .q-restore { margin-top: 14px }
+.studio .q-restore code, .studio-offline pre { overflow-wrap: anywhere; white-space: pre-wrap; margin-top: 8px }
+.studio .q-split .q-aside .quiet { text-align: left }
+.studio .q-split .q-form { padding-block: 6px }
+.studio .q-notice[role="alert"] { background: #ffeee3; color: #8d310c }
+
+@media(max-width:940px) {
+  .studio .masthead > div { width: 94% }
+  .welcome-start { grid-template-columns: 1.05fr 1fr; gap: 28px }
+  .welcome-actions .key { padding-inline: 14px; font-size: 15px }
+  .welcome-path { gap: 4% }
+  .route-result { gap: 8px }
+  .route-result > .lucide { width: 18px }
+  .route-result :is(b,span) { gap: 5px }
+  .route-result span { padding: 10px }
+  .review-list, .split-note { padding-inline: 18px }
+}
+@media(max-width:760px) {
+  .studio .masthead > div { width: calc(100% - 32px) }
+  .studio .brand span { display: none }
+  .studio .brand .studio-logo { width: 28px; height: 28px }
+  .studio .mast-controls .quiet { font-size: 13px }
+  .studio main { width: calc(100% - 32px); max-width: 560px }
+  .welcome-start, .welcome-path, .review-grid { grid-template-columns: minmax(0,1fr) }
+  .welcome-start { padding: 44px 0 48px; gap: 34px }
+  .welcome h1 { font-size: clamp(38px,10.6vw,55px); max-width: 16ch; text-wrap: balance }
+  .welcome-start p { margin: 18px 0 22px; font-size: 17px }
+  .welcome-actions { gap: 9px }
+  .welcome-actions .key { flex: 1 1 auto; min-width: 0; padding-inline: 12px; gap: 8px }
+  .welcome-actions + small { align-items: flex-start; font-size: 13px; margin-top: 13px }
+  .route-paper { padding: 18px 20px; margin-right: 5px }
+  .route-paper::before { transform: rotate(2deg) translate(3px,5px) }
+  .route-paper blockquote { margin: 19px 0 14px; font-size: 21px }
+  .route-paper .between { padding-bottom: 5px }
+  .route-paper .quiet { font-size: 12px; gap: 4px }
+  .welcome-path { gap: 24px; padding-top: 26px }
+  .project-steps { gap: 0; justify-content: space-between; padding-top: 8px }
+  .project-steps a { flex: 1; flex-direction: column; font-size: 13px; gap: 5px; padding: 9px 0 }
+  .project-heading { margin: 24px 0 18px; gap: 12px; flex-wrap: wrap }
+  .project-heading h1 { font-size: 31px }
+  .project-heading p { font-size: 15px }
+  .project-heading .key { min-height: 40px; font-size: 14px }
+  .split-note { order: -1; padding: 18px; gap: 12px }
+  .split-note :is(p,summary) { font-size: 14px }
+  .review-grid { gap: 16px }
+  .review-row { grid-template-columns: minmax(0,1fr); gap: 7px }
+  .review-row select { font-size: 16px }
+  .review-list { padding-top: 18px }
+  .review-list .between:first-child { gap: 4px }
+  .review-grid h2 { font-size: 19px }
+  .studio .q-service { gap: 4px; margin-bottom: 16px }
+  .studio .q-split { grid-template-columns: minmax(0,1fr); gap: 18px }
+  .studio .q-split .q-aside { padding: 16px }
+  .studio .ib-line .ib-actions { flex-wrap: wrap }
+  .studio .q-optional { padding-inline: 14px }
+}
+@media(max-width:380px){
+  .studio .brand strong, .studio .tr-route .brand strong { font-size: 16px }
+  .studio .mast-controls .quiet { font-size: 12px; white-space: nowrap }
+  .route-result { gap: 6px; font-size: 14px }
+  .route-result span { padding: 7px }
+  .route-result b svg { display: none }
+  .welcome-actions .key { font-size: 14px; padding-inline: 8px }
+}

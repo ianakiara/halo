@@ -132,7 +132,7 @@ function Settings({service,plan,edit}:{service:Service;plan:Plan;edit:(p:Plan)=>
       <small>{profile.name} · {plural(remaining.chat,"call")} and {money(remaining.usd)} left</small>
     </div>
     <details>
-      <summary>Choose topics and models <ChevronDown/></summary>
+      <summary>Choose topics, writers and judges <ChevronDown/></summary>
       <div className="tw-topics">
         {topics.map(t=><button key={t} type="button" aria-pressed={plan.topics.includes(t)}
           disabled={plan.topics.length===1&&plan.topics.includes(t)} onClick={()=>toggle(t)}>{plan.topics.includes(t)&&<Check/>}{title(t)}</button>)}
@@ -176,7 +176,7 @@ function Batch({batch,project,apply}:Props & {batch:Result}){
       </article>)}
     </details>}
     {skipped>0&&<small>{skipped} already reviewed, duplicated or overlapping check data.</small>}
-    {queued>0&&<small role="status">{queued} awaiting approval. Open Review under Training examples to keep, retag or exclude them.</small>}
+    {queued>0&&<small role="status">{queued} awaiting approval. Choose Review drafts to keep, relabel or exclude them.</small>}
     <div className="tw-row">
       {fresh.length>0&&<button type="button" className="key primary" onClick={queue}>Add to review <ArrowRight/></button>}
       <small>{!drafts.length?"Try another batch with a different writer.":fresh.length?
@@ -194,7 +194,8 @@ function lastJob(){
 
 export default function TopicWriter({project,apply}:Props){
   const names=labels(project.start)
-  if(names.length!==topics.length||!topics.every(t=>names.includes(t)))return null
+  if(names.length!==topics.length||!topics.every(t=>names.includes(t)))
+    return <small>The optional OpenRouter writer only supports projects with the five example labels. You can still rewrite a message locally.</small>
   return <Writer project={project} apply={apply}/>
 }
 
@@ -263,7 +264,7 @@ function Writer(props:Props){
   return <section className="tw" aria-label="Practice chat writer">
     <div className="tw-head">
       <PenLine/><div>
-        <h2>Write practice chats</h2>
+        <h2>Generate fictional chats</h2>
         <small>OpenRouter can write and check fictional chats for the five support topics. Each new chat requires at least two calls. Check the allowance first or open a saved batch. Your files and messages stay here.</small>
       </div>
       {!plan&&!job&&<div className="ib-actions">
