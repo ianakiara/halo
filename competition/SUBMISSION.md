@@ -20,7 +20,7 @@ The Muse Glimmer trainer selects paths by model, hardware, layout and memory. A 
 
 ## Result
 
-Steady tokens/s/GPU over seven paired points, base **1378.9**, this branch **4118.3** = **2.9868x (+198.68%)**. All seven points cleared the noise margin and passed all seven checks. The reference kit compared `db5cca3f2f529557a50dc9c76d116469dfbbdb32` with `3472e64d7d73fdf23a780071479b7799192efbff` on one RTX 6000 PRO for 25 steps with one discarded warm-up and three interleaved repeats per side. The two 8k labels count once.
+Headline: tokens/s/GPU, geometric mean over the 7 points both sides fit, higher is better: base **1378.9**, this branch **4118.3** = **2.9868x (+198.68%)**, 7 of 7 paired points outside noise, all seven kit checks passed at each paired point. Conditions: official reference kit (`scripts/benchmarks/reference/compare.py`), row `muse-glimmer-30b-sft-lora-1gpu`, 1x RTX 6000 PRO, 25 steps, one discarded warm-up + 3 interleaved repeats per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, measured commit `3472e64d7d73fdf23a780071479b7799192efbff` (tree changes since and environment: [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md)). Points, base -> this branch, tokens/s/GPU:
 
 - seq 1k, batch 1: 1443.2 -> 3934.5
 - seq 1k, largest base batch the kit found (8): 1367.8 -> 4448.4
@@ -31,7 +31,7 @@ Steady tokens/s/GPU over seven paired points, base **1378.9**, this branch **411
 - seq 8k, batch 1: 1309.1 -> 3558.1
 - seq 8k, largest base batch the kit found (1): 1309.1 -> 3558.1
 - seq 16k / 32k, batch 1: the base does not fit; this branch 3025.1 / 2076.9 (head only: no paired checks, largest batch not probed)
-- Randomness: both sides use training seed 42 for LoRA A initialization and dropout. Eligible fused calls use CUDA-seeded Philox. Data seed 42 leaves sequential row order unchanged. AdamW rounds stochastically using a fixed key, step and parameter name. No eval sampling, exam generator or bootstrap. See [seed sources](SUBMISSION_DETAILS.md#randomness-sources). All results are measured outputs. Point rates come from `results/muse-glimmer-30b-sft-lora-1gpu/result.json`. The kit derives geomeans and gain from them. See [rounding](SUBMISSION_DETAILS.md#rounding).
+- Randomness: the reference row's training seed (the same on both sides) controls the LoRA `A` initialization and dropout (eligible fused calls on this branch use CUDA-seeded Philox); its data seed does not change the row order (rows are read in order; at paired points the kit matched each repeat's trained micro-batches to the base's); bf16 AdamW's stochastic rounding uses a fixed key with the step and parameter name on both sides. Eval sampling, exam generator, bootstrap: none (a timed benchmark; noise is a margin over the repeats). Values and sources by file and line: [`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md#randomness-sources). All results are measured outputs: the point rates in result come from a receipt at `results/muse-glimmer-30b-sft-lora-1gpu/result.json`, and the kit derives the headline geomeans, gain and per-point speedups from them (labelled in the detail file).
 
 ## How to reproduce
 
