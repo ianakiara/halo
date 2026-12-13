@@ -42,22 +42,22 @@ Halo's 16-CPU dataset preparation. The reference kit's measured runs matched the
 repeats (`batch_digests ok`, below), and the test fixtures give the same packed `input_ids` and `seq_lengths` with the
 native module present and removed (`tests/cpu/data/test_native_bpe_and_fast_text_prep.py:337-363`). The changed files:
 
-- `halo/data/pipeline/native_bpe/` (`engine.py`, `unicode_lut.py`, 14 modular C99 translation units listed in
-  `engine.py:341-356`, and headers under `csrc/`): compiles a self-contained C99 + pthreads shared library in parallel
-  across 14 translation units per launch into a PID-owned temporary directory (`_OwnedTempDir`, removed on normal
-  exit, best effort, by the creating PID only, `engine.py:98-107`, `engine.py:430-431`; fork handlers reset the lock
+- `halo/data/pipeline/native_bpe/` (`engine.py`, `unicode_lut.py`, 15 modular C99 translation units listed in
+  `engine.py:341-357`, and headers under `csrc/`): compiles a self-contained C99 + pthreads shared library in parallel
+  across 15 translation units per launch into a PID-owned temporary directory (`_OwnedTempDir`, removed on normal
+  exit, best effort, by the creating PID only, `engine.py:98-107`, `engine.py:431-432`; fork handlers reset the lock
   and prewarm-thread state and keep a finished library load, `engine.py:118-146`; if `dlopen` fails on a `noexec`
   mount, `_relocate_and_load_from_noexec` relocates the built `.so` at most once to an exec-capable alternate parent
-  excluding interpreter directories and the Halo checkout, `engine.py:434-445`, `1443-1480`, and warns and falls back
+  excluding interpreter directories and the Halo checkout, `engine.py:435-446`, `1444-1481`, and warns and falls back
   only if relocation fails). Includes a C99
   `tokenizer.json` parser that reads the whole file (`hbpe_json_build.c:345`) and can resolve merges in parallel
-  (`hbpe_json_build.c:429-470`), verified direct vocabulary lookup (`hbpe_direct_verify.c`, `hbpe_bpe_core.c`),
+  (`hbpe_json_build.c:429-470`), verified direct vocabulary lookup (`hbpe_direct_verify.c`, `hbpe_piece_inl.h`),
   SWAR/ASCII fast-path pre-tokenization fused into hot-TU encoding (`hbpe_ascii_inl.h`, `hbpe_pretok.c`,
   `hbpe_bpe_merge.c`), an embedded compressed Unicode 16.0 two-level lookup table
   (`halo/data/pipeline/native_bpe/unicode_lut.py:3`; 4352 + 36864 bytes once expanded,
   `halo/data/pipeline/native_bpe/engine.py:332`) for UTF-8 pre-tokenization (`hbpe_pretok_utf8.c`) and the NFC safety
-  check (`hbpe_pretok.c:214`), ByteLevel encoding (`hbpe_bpe_core.c:7`) and `<0xNN>` byte fallback
-  (`hbpe_bpe_gemma.c:182`), high-bit short-piece cache-slot mixing (`hbpe_common.h`, `hbpe_bpe_core.c`), stack-local
+  check (`hbpe_pretok.c:214`), ByteLevel encoding (`hbpe_piece_inl.h:5`) and `<0xNN>` byte fallback
+  (`hbpe_bpe_gemma.c:182`), high-bit short-piece cache-slot mixing (`hbpe_common.h`, `hbpe_piece_inl.h`), stack-local
   per-worker output headers (`hbpe_parquet.c`, `hbpe_bpe_batch.c`), fused multithreaded Snappy + scatter-free Parquet
   V1 Thrift decoding with LPT worker scheduling (`hbpe_snappy.c`, `hbpe_parquet.c:1190-1194`; the C code can use fewer
   workers than the 16 pinned CPUs, `hbpe_parquet.c:1188`), a Best-Fit-Decreasing (BFD) packer over a two-level bitset
@@ -65,8 +65,8 @@ native module present and removed (`tests/cpu/data/test_native_bpe_and_fast_text
   (`test_pack_bfd_arrow_matches_trl_exact_across_multi_batch_and_overflow`), and zero-flat-ids streaming Arrow IPC
   shard emission with error-path partial shard unlink (`pq_unlink_shard_range` in `hbpe_parquet.c`). Parquet metadata
   declines for an unsupported schema, codec or encoding warn once per key via `_warn_fallback_once`, while the
-  row-group, missing-column and dictionary-offset checks decline silently (`engine.py:994-1039`); the in-memory
-  readers warn once on page-layout status `10` (`engine.py:1113,1204`).
+  row-group, missing-column and dictionary-offset checks decline silently (`engine.py:995-1040`); the in-memory
+  readers warn once on page-layout status `10` (`engine.py:1114,1205`).
 - `halo/data/pipeline/fast_text_prep.py`: orchestrates the in-process fast text path (`FastTextTokenizer`, lazy local
   Parquet read with column projection, fused C99 tokenization + BFD packing, fork-safe ref-counted Rayon thread-pool
   env scoping that preserves idle-fork env vars and clamps active-scope child forks to single-threaded mode,
@@ -96,11 +96,11 @@ Halo's standard dispatch, which gates each text split again (`tokenization.py:23
 standard path (`tokenization.py:230-245`, `preparation.py:133-152`); chat and VLM preparation are outside this text
 fast path. Which declines warn once per key and which are silent is listed above; a streaming `ValueError` or
 `OSError` propagates after cleanup (`fast_text_prep.py:1192-1199`). On a run that passes the gate, a host without a C
-compiler logs one warning (`native_bpe/engine.py:421-428`) and stays in process: it encodes with the Hugging Face
+compiler logs one warning (`native_bpe/engine.py:422-429`) and stays in process: it encodes with the Hugging Face
 `tokenizers` Rust library via `_untruncated_backend` (`fast_text_prep.py:71-87`) and, when packing is on, packs with
 TRL's packer (`fast_text_prep.py:930-953`; for BFD, `pack_bfd_arrow` hands off to TRL when the C library is missing,
-`native_bpe/engine.py:1316-1317`), not with stock Halo. A `tokenizer.json` the C99 loader rejects at load time logs a
-warning (`native_bpe/engine.py:608-624`; an exception while loading is dropped without one,
+`native_bpe/engine.py:1317-1318`), not with stock Halo. A `tokenizer.json` the C99 loader rejects at load time logs a
+warning (`native_bpe/engine.py:609-625`; an exception while loading is dropped without one,
 `fast_text_prep.py:265-269`); the tool then uses the Rust `tokenizers` tokenizer, or `AutoTokenizer` when that one
 fails to load or is declined for its token metadata (`fast_text_prep.py:241-323`, `prepare_dataset_tool.py:90-98`).
 Test suites under `tests/cpu/data/` (`test_native_bpe_and_fast_text_prep.py`, `test_native_bpe_pretok_and_snappy.py`,
@@ -128,8 +128,8 @@ single-thread clamp, staged split-dir swap with a best-effort restore and `BaseE
 module state names, plus unit tests), giving lock trees `halo/` `fca8e3a3d1acae8aba885e690c586542bf262f66`, `native_bpe`
 `7ecd5293a5856aa54053939ac5d17dd23c26a11c`, `native_bpe/csrc` `f579cfb86832198c3675fe24c964a6acc3764ae6` (the same git
 tree as measured, so byte-identical C sources), and `tests/` `54a71f5100f94c339319a5652ec01d5b56f32cb6`. This candidate
-adds verified direct-vocab C99 support for `ignore_merges=false` (`hbpe_direct_verify.c`, 14 TUs) and Python
-load-triggered `noexec` relocation in `native_bpe/engine.py`; candidate timing is not yet measured (the 33.1502x
+adds verified direct-vocab C99 support for `ignore_merges=false` (`hbpe_direct_verify.c`, 15 C files in the split build) and Python
+load-triggered `noexec` relocation in `native_bpe/engine.py`; the following timings are historical (the 33.1502x
 receipt belongs to `d455e0e6` and the 3-repeat and cold-launch timings belong to lock `3cfa2fc4` / checkout
 `5ba61108e90b`). Prose rounds against the entry (this branch's rates
 and ratios down, the base's rates up, noise margins up, the base's launch seconds down and this branch's up); the
@@ -151,8 +151,8 @@ structured `result:` YAML block in `competition/submission.yaml` is the print of
 - Same-runtime whole-commit comparison against parent lock `45adc052b0ca7a0f66f2f27971f8b2222e3990f5` on Colab x86_64
   host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) (runtime
   `33d4e98388da`): a paired 10-repeat A/B comparing `native_bpe` tree `e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7`
-  against measured `66c12d394f3de578bce178c380b6f8c7d25f9a82` (final `csrc`
-  `f579cfb86832198c3675fe24c964a6acc3764ae6`, the same git tree; `receipts/source_trees.json`) measured
+  against measured `66c12d394f3de578bce178c380b6f8c7d25f9a82` (the measured version and prior lock share
+  `csrc` tree `f579cfb86832198c3675fe24c964a6acc3764ae6` per `receipts/source_trees.json`) measured
   `52659.9 -> 63152.0 rows/s` = **`1.1992x (+19.92%)`**, noise `+/-7.06%`, `10/10` `batch_digests ok`, `0/10`
   native-engine load/shard-path fallbacks logged. Its kit receipt:
   `results/qwen3-4b-data-processing-cpu16/ab_vs_lock_33d4e983.json`.

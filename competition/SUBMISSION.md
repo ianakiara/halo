@@ -12,10 +12,15 @@
 - Shared-code disclosure: lock `3cfa2fc4` (`halo/` `fca8e3a3`,
   `results/qwen3-4b-data-processing-cpu16/receipts/source_trees.json`) matched `submit/opt-nemotron`,
   `submit/opt-gemma`, `submit/opt-gpt-oss`, `submit/opt-inkling` and `submit/opt-mistral`; this candidate adds verified
-  direct-vocab C99 (`hbpe_direct_verify.c`, 14 TUs) and Python `noexec` relocation, so its `halo/` and `csrc/` trees
+  direct-vocab C99 (`hbpe_direct_verify.c`, 15 C files in the split build) and Python `noexec` relocation, so its `halo/` and `csrc/` trees
   differ. This entry reports `qwen3-4b-data-processing-cpu16`.
 
 ## What changed and why
+
+Each launch compiles a tokenizer library. One source file used to contain
+two scanners. The compiler can now build the CL100K scanner (`hbpe_cl100k.c`) alongside the other ByteLevel
+scanners (`hbpe_bpe_core.c`). Both use the same piece encoder (`hbpe_piece_inl.h`). For Qwen3 with `ignore_merges=false`,
+the direct lookup still requires the byte-pair merges to produce the expected token ID.
 
 The change speeds up text tokenization, Parquet reading, best-fit-decreasing packing and Arrow dataset writing in
 Halo's 16-CPU dataset preparation. `halo/data/pipeline/native_bpe/` compiles a C99 + pthreads engine per launch into a
@@ -34,11 +39,11 @@ library tokenizes the text, and lazy local Parquet can go through native Parquet
 (`fast_text_prep.py:1258-1292`, `fast_text_prep.py:903-913`). If the combined gate fails, splits are dispatched one by
 one through Halo's standard path, which gates each text split again (`preparation.py:133-152`,
 `tokenization.py:230-245`). A multi-process launch is refused (`prepare_dataset_tool.py:319-325`). Without a C
-compiler, a gated run warns (`native_bpe/engine.py:421-428`), encodes with the Rust library
+compiler, a gated run warns (`native_bpe/engine.py:422-429`), encodes with the Rust library
 (`fast_text_prep.py:71-87`) and, when packing, uses TRL's packer (`fast_text_prep.py:930-953`,
-`native_bpe/engine.py:1316-1317`). If `dlopen` fails on a `noexec` temporary mount, the loader relocates the built
-`.so` at most once to an exec-capable directory outside interpreter/checkout trees (`native_bpe/engine.py:434-445`,
-`1443-1480`) and warns and falls back only if relocation fails. Which declines warn and which are silent:
+`native_bpe/engine.py:1317-1318`). If `dlopen` fails on a `noexec` temporary mount, the loader relocates the built
+`.so` at most once to an exec-capable directory outside interpreter/checkout trees (`native_bpe/engine.py:435-446`,
+`1444-1481`) and warns and falls back only if relocation fails. Which declines warn and which are silent:
 [details](SUBMISSION_DETAILS.md#general-workload-guarantee); CPU tests check parity, fork safety and these fallbacks.
 
 ## Result
@@ -52,8 +57,8 @@ launches per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, Colab x86_64
 - Headline and lock runs: the 33.1502x receipt belongs to Colab commit `d455e0e6fa3660bdd09ae3d15189869cccfb6191`
   (`receipts/source_trees.json`); lock `3cfa2fc4` (`halo/` `fca8e3a3`, `5ba61108e90b`) vs `d455e0e6` (3 repeats/side):
   ratio 1.0227x, within noise ±8.28%, kit checks passed
-  ([receipt](../results/qwen3-4b-data-processing-cpu16/receipts/final_tree_x3_result.json)). Candidate timing not yet
-  measured.
+  ([receipt](../results/qwen3-4b-data-processing-cpu16/receipts/final_tree_x3_result.json)). These figures describe the earlier
+  measured builds. They give no estimate of the split scanner’s incremental gain.
 - Against parent lock `45adc052b0ca7a0f66f2f27971f8b2222e3990f5`, measured head `d455e0e6`, same host: 52659.9 ->
   63152.0 rows/s = 1.1992x (+19.92%), noise ±7.06%, 10/10 batch digests matched.
 - `run.minutes` 2: one cold `run.command` launch on CPUs 0-15, including download and data build, took 91.7 s on lock

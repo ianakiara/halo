@@ -1,6 +1,6 @@
 """Per-launch C99 + pthreads native BPE tokenizer, Parquet V1 Snappy decoder, and exact BFD packer.
 
-Compiles 14 standalone C99 translation units into a temporary directory per launch (never persisting ``.so`` files).
+Compiles 15 standalone C99 translation units into a temporary directory per launch (never persisting ``.so`` files).
 """
 
 from __future__ import annotations
