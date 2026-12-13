@@ -5,7 +5,7 @@
 - Track: `ft-mistral`
 - Model: `mistralai/Ministral-3-14B-Instruct-2512-BF16` (`rev e4cc03482199411cf0051723b3303e2c6a93c8b6`)
 - Best-use tracks: `none` (the shipped adapter used no White Circle pairs; the ablation `unified_mopd_wc`: `competition/DETAILS.md`)
-- Team lead: <!-- @github-handle -->
+- Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `ft/mistral-mopd` (from `whitecircle/halo` base `f872dce7b4711790923f7981f4140d48be60b4d3`, zero edits to `halo/`)
 
 ## What changed and why
@@ -93,4 +93,4 @@ Licences and roles: `competition/DETAILS.md`.
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @ianakiara, 2026-12-12; @anispiderman, 2026-12-12

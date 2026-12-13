@@ -51,10 +51,10 @@ optimization:
   post: ""
 
 finetune:
-  checkpoint: ""
+  checkpoint: "ianakiaradavid/ft-mistral-mopd"
   recipe: "configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml"
   command: "PYTHONPATH=. python -m scripts.ft_mistral_mopd.corpus_mopd --out-dir data/ft_mistral_mopd && PYTHONPATH=. python -m scripts.ft_mistral_mopd.build_mopd_datasets --train-tasks data/ft_mistral_mopd/train.jsonl --out-dir data/ft_mistral_mopd/mopd && PYTHONPATH=. torchrun --standalone --nproc_per_node=1 scripts/training/distillation/self_distill.py configs/ft_mistral_mopd/ministral3_14b_unified_mopd_bal_opd.yaml"
-  dataset: ""
+  dataset: "ianakiaradavid/ft-mistral-mopd-data"
   dataset_code: "scripts/ft_mistral_mopd/build_mopd_datasets.py"
   generated_with:
     - "clean-room procedural SQLite/filesystem/HTTP sandbox generator (scripts/ft_mistral_mopd/corpus_mopd.py, Apache-2.0, zero external LLM teachers)"
@@ -68,7 +68,7 @@ partner:
   video: ""
 
 final_review: false
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/ft-mistral.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
   - "https://github.com/whitecircle/halo"
   - "https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512-BF16"
@@ -76,7 +76,7 @@ builds_on:
   - "https://huggingface.co/datasets/deepmind/aqua_rat"
   - "https://huggingface.co/datasets/NousResearch/hermes-function-calling-v1"
   - "https://huggingface.co/datasets/Paul/XSTest"
-writeup: ""
+writeup: "https://huggingface.co/spaces/ianakiaradavid/ft-mistral-mopd"
 artifacts:
   - "competition/receipts/ft_mistral_mopd/sealed_compare_4way.json"
   - "competition/receipts/ft_mistral_mopd/compare_unified_bal.json"
