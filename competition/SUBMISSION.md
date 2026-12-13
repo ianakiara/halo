@@ -6,14 +6,11 @@
 - Model: `Qwen/Qwen3-4B-Instruct-2507` (`rev cdbee75f17c01a7cc42f958dc650907174af0554`)
 - Category (optimization tracks): `data-processing`
 - Reference row (optimization tracks): `qwen3-4b-data-processing-cpu16`
-- Best-use tracks: none (no partner API used; `partner_tracks: []`)
+- Best-use tracks: `lovable`
 - Team lead: @ianakiara
+- Contributors: @ianakiara, @anispiderman
 - Branch of the public fork that holds the final code: `submit/opt-hf`
-- Shared-code disclosure: lock `3cfa2fc4` (`halo/` `fca8e3a3`,
-  `results/qwen3-4b-data-processing-cpu16/receipts/source_trees.json`) matched `submit/opt-nemotron`,
-  `submit/opt-gemma`, `submit/opt-gpt-oss`, `submit/opt-inkling` and `submit/opt-mistral`; this candidate adds verified
-  direct-vocab C99 (`hbpe_direct_verify.c`, 15 C files in the split build) and Python `noexec` relocation, so its `halo/` and `csrc/` trees
-  differ. This entry reports `qwen3-4b-data-processing-cpu16`.
+- Shared-code disclosure: the six CPU16 entries share one `native_bpe` engine (`halo/` `fca8e3a3`, unchanged in `submit/opt-nemotron`, `submit/opt-inkling` and `submit/opt-mistral`); the same engine serves the Nemotron, Qwen, gpt-oss, Gemma, Inkling and Mistral tokenizers, each timed on its own reference row ([source trees](../results/qwen3-4b-data-processing-cpu16/receipts/source_trees.json)). This branch adds verified direct-vocab C99 (`hbpe_direct_verify.c`) and Python `noexec` relocation. It ships exactly the `halo/` (`b14e20ec`) and `tests/` (`8cf37aab`) trees that [`result.json`](../results/qwen3-4b-data-processing-cpu16/result.json) timed at `99fbc2ec`. This entry reports the `qwen3-4b-data-processing-cpu16` reference row.
 
 ## What changed and why
 
@@ -48,14 +45,17 @@ compiler, a gated run warns (`native_bpe/engine.py:422-429`), encodes with the R
 
 ## Result
 
-Headline: rows/s over the whole pinned text sample on 16 pinned CPUs: base **1910.6**, measured head **63334.8** =
-**33.1502x (+3215.02%)**, noise ±15.43%, 1 of 1 points outside noise, all four kit checks passed (batch digests on
+Headline, measured on this branch's head `99fbc2ec` in the kit's clock (the whole bake; imports and config parse run
+before it): rows/s over the whole pinned text sample on 16 pinned CPUs: base **4476.7**, head **113895.3** =
+**25.4418x (+2444.18%)**, noise ±5.77%, 1 of 1 points outside noise, all four kit checks passed (batch digests on
 every repeat). Conditions: row `qwen3-4b-data-processing-cpu16`, one discarded warm-up and 10 interleaved cold
-launches per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, Colab x86_64 host `33d4e98388da` (AMD EPYC 7B13,
-16 pinned vCPUs 0-15; `receipts/host_info.txt`). Median seconds from launch to exit: base 61.15, measured head 10.4.
+launches per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, x86_64 host (AMD EPYC 9555, 16 pinned CPUs 0-15;
+`receipts/epyc9555_host_info.txt`). Median seconds from launch to exit: base 30.95, head 9.7 (3.19x).
 
-- Headline and lock runs: the 33.1502x receipt belongs to Colab commit `d455e0e6fa3660bdd09ae3d15189869cccfb6191`
-  (`receipts/source_trees.json`); lock `3cfa2fc4` (`halo/` `fca8e3a3`, `5ba61108e90b`) vs `d455e0e6` (3 repeats/side):
+- Superseded first measurement: Colab commit `d455e0e6fa3660bdd09ae3d15189869cccfb6191` (`receipts/source_trees.json`)
+  on Colab x86_64 host `33d4e98388da` (AMD EPYC 7B13, 16 pinned vCPUs 0-15): 1910.6 -> 63334.8 rows/s = 33.1502x,
+  launch to exit 61.15 -> 10.4 s ([receipt](../results/qwen3-4b-data-processing-cpu16/receipts/superseded_colab_result.json)).
+- Colab lock runs: lock `3cfa2fc4` (`halo/` `fca8e3a3`, `5ba61108e90b`) vs `d455e0e6` (3 repeats/side):
   ratio 1.0227x, within noise ±8.28%, kit checks passed
   ([receipt](../results/qwen3-4b-data-processing-cpu16/receipts/final_tree_x3_result.json)). These figures describe the earlier
   measured builds. They give no estimate of the split scanner’s incremental gain.
@@ -90,6 +90,7 @@ python scripts/benchmarks/reference/compare.py run qwen3-4b-data-processing-cpu1
   files at the pinned revision.
 - Unicode 16.0 character data (Unicode License V3), compressed into
   `halo/data/pipeline/native_bpe/unicode_lut.py:1-7`.
+- Teammate work: `halo/data/pipeline/native_bpe/csrc/hbpe_direct_verify.c` is byte-identical to @anispiderman's commit `55404ad4`, and the `noexec` relocation follows @anispiderman's `c0923035` and `55404ad4`.
 
 ## Limits
 
@@ -99,6 +100,17 @@ python scripts/benchmarks/reference/compare.py run qwen3-4b-data-processing-cpu1
   falls back as above.
 - One existing test helper also stubs both fast text entry points
   ([`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md#limits)).
+- Known issue, not fixed here: the native tokenize path loads `tokenizer.json` without the added-token check that
+  `try_load_fast_text_tokenizer` runs (`fast_text_prep.py:740-760` against `fast_text_prep.py:284`), so rows with
+  tokens added only by the tokenizer config can get different IDs.
+- Known issue, not fixed here: for local Parquet, the column hint narrows the lazy schema to the text column
+  (`fast_text_prep.py:518-521`) before the image-column check runs (`preparation.py:100-110`, called at `:204`), so
+  an image column can go unreported and the bake keeps only the text.
+
+## Platforms used
+
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment
 

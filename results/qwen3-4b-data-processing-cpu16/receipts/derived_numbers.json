@@ -3,19 +3,19 @@
  "sources_sha256": {
   "receipts/cold_pinned_summary.json": "1316ed8bd5b7a9f9676263e8ac1550e5e07b449e0d7cb9cc2e1d22b9cd4d56ac",
   "ab_vs_lock_33d4e983.json": "b4844b880cea1d440e8a9a68f96ca5bbec600d048d1177274245be49492691b0",
-  "result.json": "2ce576f67a0402defe3eb7d52785b5a9cc92ea5a56447e928862a9f0834b0773",
+  "result.json": "1fe01d7682dbb530f68d0c376e4ec5d8606b4cfc02845a52ea953e845dff4621",
   "receipts/ni_vs_w2_result.json": "30f132235ab5b954b2dcf67b2d869a37988a3a8db7d606f26c8c153b1f97b3d8",
   "receipts/final_tree_x3_result.json": "6732153fe9fdb4c66ff661a9a12f440fb0b03d3fe09520492f43a8bcca630e83"
  },
  "vs_db5cca3f": {
-  "head_commit": "d455e0e6fa3660bdd09ae3d15189869cccfb6191",
-  "base_rate": 1910.538629570353,
-  "head_rate": 63334.8802714054,
-  "gain": 33.150274635194535,
-  "gain_pct": 3215.0274635194537,
-  "noise_pct": 15.423552180956774,
-  "base_launch_seconds": 61.15,
-  "head_launch_seconds": 10.4
+  "head_commit": "99fbc2ec236d45e83765fd13380909ac4a4418c0",
+  "base_rate": 4476.689470300498,
+  "head_rate": 113895.36414734792,
+  "gain": 25.44187281761642,
+  "gain_pct": 2444.187281761642,
+  "noise_pct": 5.769421584696481,
+  "base_launch_seconds": 30.95,
+  "head_launch_seconds": 9.7
  },
  "vs_lock": {
   "base_commit": "45adc052b0ca7a0f66f2f27971f8b2222e3990f5",
@@ -41,13 +41,13 @@
   "pin": "taskset -c 0-15"
  },
  "text": {
-  "B": "1910.6",
-  "H": "63334.8",
-  "G": "33.1502",
-  "PCT": "3215.02",
-  "NZ": "15.43",
-  "BW": "61.15",
-  "HW": "10.4",
+  "B": "4476.7",
+  "H": "113895.3",
+  "G": "25.4418",
+  "PCT": "2444.18",
+  "NZ": "5.77",
+  "BW": "30.95",
+  "HW": "9.7",
   "LB": "52659.9",
   "LH": "63152.0",
   "LR": "1.1992",

@@ -1,0 +1,32 @@
+[compare] scratch root <run>/ref_root (from --root)
+[compare] qwen3-4b-data-processing-cpu16: 20 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 7 files:  14%|█▍        | 1/7 [00:00<00:01,  4.20it/s]Fetching 7 files:  71%|███████▏  | 5/7 [00:00<00:00, 10.56it/s]Fetching 7 files: 100%|██████████| 7/7 [00:01<00:00,  3.14it/s]Fetching 7 files: 100%|██████████| 7/7 [00:01<00:00,  3.70it/s]
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/warm-up-head
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/warm-up-base
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-1
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-1
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-2
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-2
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-3
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-3
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-4
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-4
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-5
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-5
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-6
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-6
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-7
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-7
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-8
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-8
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-9
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-9
+[compare] qwen3-4b-data-processing-cpu16 whole sample head in <run>/out/opt-hf/sample/head-10
+[compare] qwen3-4b-data-processing-cpu16 whole sample base in <run>/out/opt-hf/sample/base-10
+qwen3-4b-data-processing-cpu16: base db5cca3f2f52, head 99fbc2ec236d
+CPU only: 16 map workers on CPUs 0-15
+point                          base rows/s         head rows/s  speedup  checks
+whole sample                       4,476.7           113,895.4   25.442  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 25.442 (+2444.2%, 1 points outside noise)
+[compare] wrote <run>/out/opt-hf/result.json
