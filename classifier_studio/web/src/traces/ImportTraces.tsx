@@ -100,15 +100,16 @@ export default function ImportTraces({onReady,exampleRows,exampleTitle}:Props){
     <main>
       <div className="tr-intro">
         <div className="tr-local"><LockKeyhole/>Import runs in your browser</div>
-        <h1>Import past decisions</h1>
-        <p>Bring tasks and decisions from your current model. Use some to train Qwen and save the rest to compare both models.</p>
+        <h1>Train a model from past decisions</h1>
+        <p>Classifier Studio is a local app that teaches a small model to label new requests. For example, it can suggest <strong>Billing</strong> for a duplicate charge or <strong>Delivery</strong> for a missing parcel.</p>
+        <p>Review the split, then choose <strong>Open in Studio</strong> for a browser preview. To train, select <strong>Open Qwen</strong> → <strong>Train on my project</strong>. With the local service running, save a kit or train with Halo on a configured GPU.</p>
       </div>
       <input type="file" hidden ref={picker} accept=".csv,.jsonl,.ndjson" aria-label="Decision trace file"
         onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file)}}/>
       <div className="tr-grid">
         <section className="tr-card">
           {!source?<div className="tr-choose">
-            <h2>Start with your task history</h2>
+            <h2>Bring at least 30 tagged requests</h2>
             <div className={"tr-drop"+(over?" over":"")} onDragOver={e=>{e.preventDefault();hover(true)}}
               onDragLeave={()=>hover(false)} onDrop={e=>{
                 e.preventDefault();hover(false)

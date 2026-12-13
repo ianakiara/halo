@@ -2,7 +2,8 @@
 .tr-route input[hidden]{display:none}
 .tr-intro{margin:clamp(32px,5vw,62px) 0 28px}
 .tr-intro h1{margin:10px 0 12px;font-size:clamp(34px,4.1vw,49px);text-wrap:balance}
-.tr-intro p{font-size:16px;max-width:620px;color:#565950}
+.tr-intro p{font-size:16px;max-width:76ch;color:#494d47;line-height:1.5;text-wrap:pretty}
+.tr-intro p+p{margin-top:.6em}
 .tr-local,.tr-source,.tr-source strong,.tr-replay,.tr-tools,.tr-plan>small,.tr-key,.tr-confirm{display:flex;align-items:center;gap:8px}
 .tr-local{font-size:13px;font-weight:530;color:#4c6256}
 .tr-local .lucide,.tr-source strong .lucide,.tr-plan>small .lucide{color:#1a7156}
