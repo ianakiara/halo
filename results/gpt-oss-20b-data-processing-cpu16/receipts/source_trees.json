@@ -3,7 +3,7 @@
  "sources": {
   "landing_pack_manifest_sha256": "ad84ed4ffa4e2e48fe09f67404256e4cb7f29043d437f218b650ca237353e8eb",
   "measured_trees": "landing pack MANIFEST.json entries[].measured_*_tree (the measured commit is a Colab build, not in this branch's history); csrc = git rev-parse <native_bpe tree>:csrc",
-  "other_trees": "git rev-parse <commit>:<path> on the landing bundle"
+  "other_trees": "git rev-parse <commit>:<path> on the landing bundle; this_branch and halo_tree_per_branch are the entry heads the release overlay applies to (the overlay adds only competition/ and results/ files, so these trees carry over to the released commit); opt-gemma is its V3 head 53d6b5a6fc3950fde6984f5bb7d71a409f680e48, whose halo/ tree differs from every other track's"
  },
  "entry": "opt-gpt-oss",
  "measured": {
@@ -25,19 +25,19 @@
   }
  },
  "this_branch": {
-  "commit": "111bf8c7a1e4126a7015976595f12a4b94239c42",
+  "commit": "b55ed6b6788215144df0c89fdb03ef0720e23a16",
   "trees": {
-   "halo": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-   "halo/data/pipeline/native_bpe": "7ecd5293a5856aa54053939ac5d17dd23c26a11c",
+   "halo": "c4b5f12bf0128e3daa9ba26deb4e16579a8f4ee7",
+   "halo/data/pipeline/native_bpe": "50a8164dffa51ce9d89b53e562dfa5009cca8633",
    "halo/data/pipeline/native_bpe/csrc": "f579cfb86832198c3675fe24c964a6acc3764ae6",
-   "tests": "54a71f5100f94c339319a5652ec01d5b56f32cb6"
+   "tests": "a55b1ca18f83474c200445395fa07cd23262d489"
   }
  },
  "halo_tree_per_branch": {
   "opt-nemotron": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-  "opt-gemma": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-  "opt-gpt-oss": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-  "opt-hf": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "opt-gemma": "6bade07b01a96a7d18cc4c176df8ad0e2835277d",
+  "opt-gpt-oss": "c4b5f12bf0128e3daa9ba26deb4e16579a8f4ee7",
+  "opt-hf": "b14e20ec3f420855647fc95c01e660307671e150",
   "opt-inkling": "fca8e3a3d1acae8aba885e690c586542bf262f66",
   "opt-mistral": "fca8e3a3d1acae8aba885e690c586542bf262f66"
  }

@@ -6,14 +6,11 @@
 - Model: `openai/gpt-oss-20b` (`rev 6cee5e81ee83917806bbde320786a8fb61efebee`)
 - Category (optimization tracks): `data-processing`
 - Reference row (optimization tracks): `gpt-oss-20b-data-processing-cpu16`
-- Best-use tracks: none (no partner API used; `partner_tracks: []`)
+- Best-use tracks: `lovable`
 - Team lead: @ianakiara
+- Contributors: @ianakiara, @anispiderman
 - Branch of the public fork that holds the final code: `submit/opt-gpt-oss`
-- Shared-code disclosure: lock `77a6cf8a` (`halo/` `fca8e3a3`,
-  `results/gpt-oss-20b-data-processing-cpu16/receipts/source_trees.json`) matched `submit/opt-nemotron`,
-  `submit/opt-gemma`, `submit/opt-hf`, `submit/opt-inkling` and `submit/opt-mistral`; this candidate adds Python
-  `noexec` relocation (`native_bpe/engine.py`), so its `halo/` tree differs (`csrc/` unchanged). This entry reports
-  `gpt-oss-20b-data-processing-cpu16`.
+- Shared-code disclosure: the six CPU16 entries share one `native_bpe` engine (`halo/` `fca8e3a3`, unchanged in `submit/opt-nemotron`, `submit/opt-inkling` and `submit/opt-mistral`); the same engine serves the Nemotron, Qwen, gpt-oss, Gemma, Inkling and Mistral tokenizers, each timed on its own reference row ([source trees](../results/gpt-oss-20b-data-processing-cpu16/receipts/source_trees.json)). This branch adds Python `noexec` relocation in `native_bpe/engine.py` (`csrc/` unchanged). It ships exactly the `halo/` (`c4b5f12b`) and `tests/` (`a55b1ca1`) trees that [`result.json`](../results/gpt-oss-20b-data-processing-cpu16/result.json) timed at `b55ed6b6`. This entry reports the `gpt-oss-20b-data-processing-cpu16` reference row.
 
 ## What changed and why
 
@@ -43,17 +40,20 @@ compiler, a gated run warns (`native_bpe/engine.py:420-427`), encodes with the R
 
 ## Result
 
-Headline: rows/s over the whole pinned text sample on 16 pinned CPUs: base **2458.0**, measured head **115946.7** =
-**47.1726x (+4617.26%)**, noise ±32.85%, 1 of 1 points outside noise, all four kit checks passed (batch digests on
+Headline, measured on this branch's head `b55ed6b6` in the kit's clock (the whole bake; imports and config parse run
+before it): rows/s over the whole pinned text sample on 16 pinned CPUs: base **4895.4**, head **204506.6** =
+**41.7754x (+4077.54%)**, noise ±4.50%, 1 of 1 points outside noise, all four kit checks passed (batch digests on
 every repeat). Conditions: row `gpt-oss-20b-data-processing-cpu16`, one discarded warm-up and 10 interleaved cold
-launches per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, Colab x86_64 host `33d4e98388da` (AMD EPYC 7B13,
-16 pinned vCPUs 0-15; `receipts/host_info.txt`). Median seconds from launch to exit: base 50.3, measured head 10.1.
+launches per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, x86_64 host (AMD EPYC 9555, 16 pinned CPUs 0-15;
+`receipts/epyc9555_host_info.txt`). Median seconds from launch to exit: base 29.4, head 9.6 (3.06x).
 
-- Headline and lock runs: Colab commit `bbac7971b3e69cd173be851288db22977d4c6d14` (`receipts/source_trees.json`);
-  timed checkout `9c68658d8b01` (`halo/` `fca8e3a3`, matching lock `77a6cf8a`; timed `tests/` `54a71f51`, lock
+- Superseded first measurement: Colab commit `bbac7971b3e69cd173be851288db22977d4c6d14` (`receipts/source_trees.json`)
+  on Colab x86_64 host `33d4e98388da` (AMD EPYC 7B13, 16 pinned vCPUs 0-15): 2458.0 -> 115946.7 rows/s = 47.1726x,
+  launch to exit 50.3 -> 10.1 s ([receipt](../results/gpt-oss-20b-data-processing-cpu16/receipts/superseded_colab_result.json)).
+- Colab lock runs: timed checkout `9c68658d8b01` (`halo/` `fca8e3a3`, matching lock `77a6cf8a`; timed `tests/` `54a71f51`, lock
   `tests/` `05fd4338`) vs `bbac7971` (3 repeats/side): ratio 0.9836x, within noise ±9.14%, kit checks passed
   ([receipt](../results/gpt-oss-20b-data-processing-cpu16/receipts/final_tree_x3_result.json)). Candidate keeps `csrc/`
-  unchanged; candidate Colab timing not yet measured.
+  unchanged and is timed in the headline above.
 - Against parent lock `4fb965b7d4454da623d8d7a732a922752732f2f4`, measured head `bbac7971`, same host: 79778.8 ->
   121882.3 rows/s = 1.5277x (+52.77%), noise ±4.63%, 10/10 batch digests matched.
 - `run.minutes` 2: one cold `run.command` launch on CPUs 0-15, including download and data build, took 93.94 s on
@@ -85,6 +85,7 @@ python scripts/benchmarks/reference/compare.py run gpt-oss-20b-data-processing-c
   revision.
 - Unicode 16.0 character data (Unicode License V3), compressed into
   `halo/data/pipeline/native_bpe/unicode_lut.py:1-7`.
+- Teammate work: the `noexec` fallback in `native_bpe/engine.py` follows @anispiderman's commit `c0923035` (fall back to an exec-capable temp dir when `/tmp` is noexec).
 
 ## Limits
 
@@ -94,6 +95,20 @@ python scripts/benchmarks/reference/compare.py run gpt-oss-20b-data-processing-c
   falls back as above.
 - One existing test helper also stubs both fast text entry points
   ([`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md#limits)).
+- Known issue, not fixed here: for tokenizers with the o200k pre-tokenizer pattern, the C pre-tokenizer does not
+  treat `'ſ` (U+017F) as a contraction, unlike Hugging Face `tokenizers` (`native_bpe/csrc/hbpe_ascii_inl.h:6-14`);
+  `opt-hf` carries the fix.
+- Known issue, not fixed here: the native tokenize path loads `tokenizer.json` without the added-token check that
+  `try_load_fast_text_tokenizer` runs (`fast_text_prep.py:740-760` against `fast_text_prep.py:284`), so rows with
+  tokens added only by the tokenizer config can get different IDs.
+- Known issue, not fixed here: for local Parquet, the column hint narrows the lazy schema to the text column
+  (`fast_text_prep.py:518-521`) before the image-column check runs (`preparation.py:100-110`, called at `:204`), so
+  an image column can go unreported and the bake keeps only the text.
+
+## Platforms used
+
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment
 

@@ -1,38 +1,38 @@
 schema: 1
 track: "opt-gpt-oss"
-partner_tracks: []
-title: Native C99 16-CPU Data-Processing Engine for gpt-oss-20b (47.1726x Data-Processing)
-description: 'Speeds up Halo''s 16-CPU text dataset preparation for openai/gpt-oss-20b in halo/data/pipeline/fast_text_prep.py, halo/data/pipeline/native_bpe/, and halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}. The native engine compiles modular C99+pthreads translation units in parallel per launch (with early prewarm before PartialState and a PID-owned temp dir with best-effort cleanup at normal exit), adds SWAR/ASCII fast-path pre-tokenization fused with hot-TU BPE encoding, direct vocabulary lookup, high-bit short-piece cache-slot mixing, stack-local per-worker output headers, an embedded compressed Unicode lookup table for UTF-8 pre-tokenization and NFC fast paths, fused multithreaded Snappy + scatter-free Parquet V1 Thrift decoding with LPT worker load balancing, best-fit-decreasing packing that matches TRL _pack_bfd exactly in the tests, zero-flat-ids streaming K-shard Arrow IPC writes with staged directory publishing (a best-effort restore of the old split on a failed swap) and BaseException cleanup, fork-safe ref-counted Rayon env scoping, Rust fallback, and warn-once fallback logging (some declines are silent). Batch digests match base on every repeat (10/10) with 0/10 native-engine load/shard-path fallbacks logged. Measured end-to-end vs db5cca3f on measured commit bbac7971, on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs; results/gpt-oss-20b-data-processing-cpu16/receipts/host_info.txt, results/gpt-oss-20b-data-processing-cpu16/receipts/lscpu_full.txt), runtime 33d4e98388da: gpt-oss-20b-data-processing-cpu16 runs 47.1726x, +4617.26%, 2458.0 -> 115946.7 rows/s over 10 interleaved repeats (noise +/-32.85%), all checks ok, using Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, and pyarrow 24.0.0. In the same Colab x86_64 runtime 33d4e98388da, a paired 10-repeat A/B against parent lock 4fb965b7 (native_bpe tree e905e09a -> measured 66c12d39; csrc f579cfb8, the same tree on this branch) measures 1.5277x, +52.77%, 79778.8 -> 121882.3 rows/s, noise +/-4.63%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Each comparison was paired within runtime 33d4e98388da without mixing numbers across hosts. This tree (halo fca8e3a3d1acae8aba885e690c586542bf262f66, head 9c68658d8b019ee746df84ff2dd0c548a6fc8204) vs measured head bbac7971b3e69cd173be851288db22977d4c6d14, 3 interleaved repeats per side, runtime 33d4e98388da: median-rate ratio 0.9836x, within noise ±9.14%, all kit checks ok (receipt results/gpt-oss-20b-data-processing-cpu16/receipts/final_tree_x3_result.json). Tokenizer and config files are read at model revision 6cee5e81ee83917806bbde320786a8fb61efebee. Paired 10-repeat check vs prior wave-2 head a4250b4e9078bc67850e455a6fc9cba8876bfdce: noise +/-6.82%. Derived values: results/gpt-oss-20b-data-processing-cpu16/receipts/derived_numbers.json.'
+partner_tracks: ["lovable"]
+title: Native C99 16-CPU Data-Processing Engine for gpt-oss-20b (41.7754x rows/s in the kit's clock on this branch's head b55ed6b6; 3.06x launch to exit)
+description: 'Speeds up Halo''s 16-CPU text dataset preparation for openai/gpt-oss-20b in halo/data/pipeline/fast_text_prep.py, halo/data/pipeline/native_bpe/, and halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}. The native engine compiles modular C99+pthreads translation units in parallel per launch (with early prewarm before PartialState and a PID-owned temp dir with best-effort cleanup at normal exit), adds SWAR/ASCII fast-path pre-tokenization fused with hot-TU BPE encoding, direct vocabulary lookup, high-bit short-piece cache-slot mixing, stack-local per-worker output headers, an embedded compressed Unicode lookup table for UTF-8 pre-tokenization and NFC fast paths, fused multithreaded Snappy + scatter-free Parquet V1 Thrift decoding with LPT worker load balancing, best-fit-decreasing packing that matches TRL _pack_bfd exactly in the tests, zero-flat-ids streaming K-shard Arrow IPC writes with staged directory publishing (a best-effort restore of the old split on a failed swap) and BaseException cleanup, fork-safe ref-counted Rayon env scoping, Rust fallback, and warn-once fallback logging (some declines are silent). Batch digests match base on every repeat (10/10) with 0/10 native-engine load/shard-path fallbacks logged. Measured in the kit''s clock (the whole bake; imports and config parse run before it) vs db5cca3f on this branch''s head b55ed6b6, on an x86_64 host (AMD EPYC 9555, 2 sockets x 64 cores x 2 threads = 256 CPUs, 16 pinned CPUs 0-15 on NUMA node 0; results/gpt-oss-20b-data-processing-cpu16/receipts/epyc9555_host_info.txt, results/gpt-oss-20b-data-processing-cpu16/receipts/epyc9555_lscpu_full.txt): gpt-oss-20b-data-processing-cpu16 runs 41.7754x, +4077.54%, 4895.4 -> 204506.6 rows/s over 10 interleaved repeats (noise +/-4.50%), all checks ok, median launch to exit 29.4 -> 9.6 s (3.06x), using Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, and pyarrow 24.0.0. This supersedes the first measurement, on Colab commit bbac7971 (AMD EPYC 7B13, runtime 33d4e98388da), of 47.1726x, 2458.0 -> 115946.7 rows/s (results/gpt-oss-20b-data-processing-cpu16/receipts/superseded_colab_result.json). In the same Colab x86_64 runtime 33d4e98388da, a paired 10-repeat A/B against parent lock 4fb965b7 (native_bpe tree e905e09a -> measured 66c12d39; csrc f579cfb8, the same tree on this branch) measures 1.5277x, +52.77%, 79778.8 -> 121882.3 rows/s, noise +/-4.63%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Each comparison was paired within runtime 33d4e98388da without mixing numbers across hosts. Lock 77a6cf8a''s tree (halo fca8e3a3d1acae8aba885e690c586542bf262f66, timed checkout 9c68658d8b019ee746df84ff2dd0c548a6fc8204) vs measured head bbac7971b3e69cd173be851288db22977d4c6d14, 3 interleaved repeats per side, runtime 33d4e98388da: median-rate ratio 0.9836x, within noise ±9.14%, all kit checks ok (receipt results/gpt-oss-20b-data-processing-cpu16/receipts/final_tree_x3_result.json). This candidate (halo c4b5f12b) adds load-triggered noexec shared-library relocation in native_bpe/engine.py; the result block times it (branch head b55ed6b6). Tokenizer and config files are read at model revision 6cee5e81ee83917806bbde320786a8fb61efebee. Paired 10-repeat check vs prior wave-2 head a4250b4e9078bc67850e455a6fc9cba8876bfdce: noise +/-6.82%. Derived values: results/gpt-oss-20b-data-processing-cpu16/receipts/derived_numbers.json.'
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 run:
   command: python scripts/benchmarks/reference/compare.py measure gpt-oss-20b-data-processing-cpu16
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
-  hardware: ""
+  hardware: "16 CPUs (AMD EPYC 9555)"
   minutes: 2
 result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
   unit: rows/s
   seed: null
   repeats: 10
-  baseline: 2457.9
-  value: 115946.7
+  baseline: 4895.4
+  value: 204506.7
   conditions: 'reference row gpt-oss-20b-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 10 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 47.1726 (+4617.26%): the geometric mean of the speedups
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 41.7754 (+4077.54%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 50.3/10.1, 10.1. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 39.9/40.2. The head''s warm-up launch in the clock over its measured median: whole sample 0.97. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.65/0.55 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 29.4/9.6, 9.6. Seconds the head''s median saves in the clock and from launch to exit:
+    whole sample 19.9/19.8. The head''s warm-up launch in the clock over its measured median: whole sample 1.00. CPU seconds
+    in the clock per pinned CPU and second, the median base/head: whole sample 0.70/0.56 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 2457.9
-    value: 115946.7
+    baseline: 4895.4
+    value: 204506.7
 optimization:
   category: data-processing
   dataset: HuggingFaceFW/fineweb-edu
-  subset: sample-10BT, revision 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9, as the reference row pins it
+  subset: "sample-10BT"
   dataset_reason: ''
   post: ''
 finetune:
@@ -46,15 +46,20 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: ''
-  url: ''
-  video: ''
+  used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
+  url: ""
+  video: ""
 final_review: false
-trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/opt-gpt-oss.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/opt-gpt-oss.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/openai/gpt-oss-20b
-writeup: "https://huggingface.co/spaces/ianakiaradavid/opt-gpt-oss-cpu16"
+- https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/blob/87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/10BT/000_00000.parquet
+- https://www.unicode.org/Public/16.0.0/ucd/
+- https://pypi.org/project/trl/1.14.2/
+- https://pypi.org/project/tokenizers/0.23.1/
+- https://pypi.org/project/pyarrow/24.0.0/
+writeup: "https://huggingface.co/spaces/Anivashisht/opt-gpt-oss-cpu16"
 artifacts:
 - results/gpt-oss-20b-data-processing-cpu16/result.json
 - results/gpt-oss-20b-data-processing-cpu16/ab_vs_lock_33d4e983.json
@@ -66,6 +71,12 @@ artifacts:
 - results/gpt-oss-20b-data-processing-cpu16/receipts/host_info.txt
 - results/gpt-oss-20b-data-processing-cpu16/receipts/lscpu_full.txt
 - results/gpt-oss-20b-data-processing-cpu16/receipts/source_trees.json
+- results/gpt-oss-20b-data-processing-cpu16/receipts/superseded_colab_result.json
+- results/gpt-oss-20b-data-processing-cpu16/receipts/epyc9555_report.txt
+- results/gpt-oss-20b-data-processing-cpu16/receipts/epyc9555_host_info.txt
+- results/gpt-oss-20b-data-processing-cpu16/receipts/epyc9555_lscpu_full.txt
+- results/gpt-oss-20b-data-processing-cpu16/receipts/epyc9555_venv_identity.txt
+- results/gpt-oss-20b-data-processing-cpu16/receipts/epyc9555_SHA256SUMS
 - results/gpt-oss-20b-data-processing-cpu16/logs/
 agents:
 - name: Claude Code
@@ -78,8 +89,9 @@ agents:
   model: "Hydrogen 4"
 - name: Antigravity
   model: "Gemini"
-notes: 'End-to-end vs db5cca3f receipt results/gpt-oss-20b-data-processing-cpu16/result.json and paired vs parent lock 4fb965b7d4454da623d8d7a732a922752732f2f4 receipt results/gpt-oss-20b-data-processing-cpu16/ab_vs_lock_33d4e983.json, both measured on commit bbac7971b3e69cd173be851288db22977d4c6d14 (code trees per results/gpt-oss-20b-data-processing-cpu16/receipts/source_trees.json: halo/ f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57, halo/data/pipeline/native_bpe 66c12d394f3de578bce178c380b6f8c7d25f9a82, native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6, tests/ 2535c227680e11d2cd45c34299f6ea9bf08a3ac6). Lock commit 77a6cf8a and timed checkout 9c68658d8b019ee746df84ff2dd0c548a6fc8204 folded carry-over hardening deltas in Python only (warn-once logging on more Parquet declines, idle-fork Rayon env preservation and child single-thread clamp, staged split-dir swap with a best-effort restore and BaseException cleanup, lowercase mutable module state names, plus unit tests), sharing halo/ fca8e3a3d1acae8aba885e690c586542bf262f66, halo/data/pipeline/native_bpe 7ecd5293a5856aa54053939ac5d17dd23c26a11c, and native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6 (the same git tree as measured; results/gpt-oss-20b-data-processing-cpu16/receipts/source_trees.json), with timed checkout tests/ 54a71f5100f94c339319a5652ec01d5b56f32cb6 and lock 77a6cf8a tests/ 05fd43386d555bf07511ae30115452cd4d4d29da. This candidate adds load-triggered noexec shared-library relocation in Python only (native_bpe/csrc remains f579cfb86832198c3675fe24c964a6acc3764ae6; candidate Colab timing not yet measured; all timings below belong to recorded checkouts bbac7971 and 9c68658d8b01). Hardware and environment on runtime 33d4e98388da: Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), Linux 6.6.159+, gcc 13.3.0, Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0 (result.json versions; kernel results/gpt-oss-20b-data-processing-cpu16/receipts/lscpu_full.txt; compiler and host name results/gpt-oss-20b-data-processing-cpu16/receipts/host_info.txt), CPU-only, scratch and output under /tmp (results/gpt-oss-20b-data-processing-cpu16/logs/vs_db5cca3f/compare.log). Launch medians vs db5cca3f: base 50.3 s, measured head 10.1 s. run.minutes 2 = ceil(93.94 s / 60): one cold launch of run.command pinned to CPUs 0-15 (cpu_affinity), with the download and data build, on runtime 33d4e98388da, timed checkout 9c68658d8b019ee746df84ff2dd0c548a6fc8204, halo tree fca8e3a3d1acae8aba885e690c586542bf262f66, rc 0, 0 fallback warnings, hf_cache_bytes 27987581, ref_root_bytes 287347101; receipt results/gpt-oss-20b-data-processing-cpu16/receipts/cold_pinned_summary.json, logs results/gpt-oss-20b-data-processing-cpu16/logs/cold_pinned/. Paired 10-repeat A/B vs parent lock 4fb965b7: 79778.8 -> 121882.3 rows/s = 1.5277x (+52.77%), noise +/-4.63%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Paired 10-repeat check of measured head bbac7971 vs prior wave-2 head a4250b4e: median-rate ratio 0.9928x (rounded down), 10/10 batch_digests ok. Prose rounds against the entry (this branch''s rates and ratios down, the base''s rates up, noise margins up, the base''s launch seconds down and this branch''s up); the result: block is the compare.py report print plus the template seed: null line, which README.md says to keep for a data-processing row.'
-limitations: CPU text data processing only; measured on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) with local temporary disk scratch/output. Requires a host C99 compiler for per-launch compilation into a temporary directory (relocates the built shared library at most once after a dlopen failure on a noexec mount, warning and falling back only if relocation fails).
+notes: 'Kit-clock (whole bake) vs db5cca3f receipt results/gpt-oss-20b-data-processing-cpu16/result.json (41.7754x) measured on this branch''s head b55ed6b6 on an x86_64 host (AMD EPYC 9555, 16 pinned CPUs 0-15; results/gpt-oss-20b-data-processing-cpu16/receipts/epyc9555_host_info.txt), median launch to exit 29.4 -> 9.6 s. The superseded first receipt results/gpt-oss-20b-data-processing-cpu16/receipts/superseded_colab_result.json (47.1726x) and the paired vs parent lock 4fb965b7d4454da623d8d7a732a922752732f2f4 receipt results/gpt-oss-20b-data-processing-cpu16/ab_vs_lock_33d4e983.json, both measured on commit bbac7971b3e69cd173be851288db22977d4c6d14 (code trees per results/gpt-oss-20b-data-processing-cpu16/receipts/source_trees.json: halo/ f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57, halo/data/pipeline/native_bpe 66c12d394f3de578bce178c380b6f8c7d25f9a82, native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6, tests/ 2535c227680e11d2cd45c34299f6ea9bf08a3ac6). Lock commit 77a6cf8a and timed checkout 9c68658d8b019ee746df84ff2dd0c548a6fc8204 folded carry-over hardening deltas in Python only (warn-once logging on more Parquet declines, idle-fork Rayon env preservation and child single-thread clamp, staged split-dir swap with a best-effort restore and BaseException cleanup, lowercase mutable module state names, plus unit tests), sharing halo/ fca8e3a3d1acae8aba885e690c586542bf262f66, halo/data/pipeline/native_bpe 7ecd5293a5856aa54053939ac5d17dd23c26a11c, and native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6 (the same git tree as measured; results/gpt-oss-20b-data-processing-cpu16/receipts/source_trees.json), with timed checkout tests/ 54a71f5100f94c339319a5652ec01d5b56f32cb6 and lock 77a6cf8a tests/ 05fd43386d555bf07511ae30115452cd4d4d29da. This candidate adds load-triggered noexec shared-library relocation in Python only (native_bpe/csrc remains f579cfb86832198c3675fe24c964a6acc3764ae6; the result block times this candidate; the Colab timings below belong to recorded checkouts bbac7971 and 9c68658d8b01). Hardware and environment on runtime 33d4e98388da: Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), Linux 6.6.159+, gcc 13.3.0, Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0 (superseded_colab_result.json versions; kernel results/gpt-oss-20b-data-processing-cpu16/receipts/lscpu_full.txt; compiler and host name results/gpt-oss-20b-data-processing-cpu16/receipts/host_info.txt), CPU-only, scratch and output under /tmp (results/gpt-oss-20b-data-processing-cpu16/logs/vs_db5cca3f/compare.log). Colab launch medians vs db5cca3f (superseded): base 50.3 s, measured head 10.1 s. run.minutes 2 = ceil(93.94 s / 60): one cold launch of run.command pinned to CPUs 0-15 (cpu_affinity), with the download and data build, on runtime 33d4e98388da, timed checkout 9c68658d8b019ee746df84ff2dd0c548a6fc8204, halo tree fca8e3a3d1acae8aba885e690c586542bf262f66, rc 0, 0 fallback warnings, hf_cache_bytes 27987581, ref_root_bytes 287347101; receipt results/gpt-oss-20b-data-processing-cpu16/receipts/cold_pinned_summary.json, logs results/gpt-oss-20b-data-processing-cpu16/logs/cold_pinned/. Paired 10-repeat A/B vs parent lock 4fb965b7: 79778.8 -> 121882.3 rows/s = 1.5277x (+52.77%), noise +/-4.63%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Paired 10-repeat check of measured head bbac7971 vs prior wave-2 head a4250b4e: median-rate ratio 0.9928x (rounded down), 10/10 batch_digests ok. Prose rounds against the entry (this branch''s rates and ratios down, the base''s rates up, noise margins up, the base''s launch seconds down and this branch''s up); the result: block is the compare.py report print plus the template seed: null line, which README.md says to keep for a data-processing row.'
+limitations: CPU text data processing only; result measured on an x86_64 host (AMD EPYC 9555, 16 pinned CPUs 0-15 on NUMA node 0) and the other comparisons on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), both with local temporary disk scratch/output. Requires a host C99 compiler for per-launch compilation into a temporary directory (relocates the built shared library at most once after a dlopen failure on a noexec mount, warning and falling back only if relocation fails).
 extra:
   model: "openai/gpt-oss-20b"
   reference_row: "gpt-oss-20b-data-processing-cpu16"
+  dataset_revision: "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9"
