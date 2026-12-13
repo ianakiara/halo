@@ -1,14 +1,13 @@
-# LOCAL DRAFT. GPU run measured. Publication fields and participant acknowledgments remain open.
+# GPU run measured. Participant acknowledgments recorded; post URL and final_review are filled at release.
 schema: 1
 track: ft-hf
-partner_tracks:
-- openrouter
+partner_tracks: ["openrouter", "lovable"]
 title: Classifier Studio teaches Qwen3-0.6B five support tags from 20 conversations
 description: Four examples per topic improved agreement from 20 to 53 of 60 synthetic development conversations.
   A separate synthetic first-message challenge improved from 17 to 35 of 60.
 base_commit: db5cca3f2f529557a50dc9c76d116469dfbbdb32
 run:
-  command: python -B reproduce_studio.py
+  command: "if [ -f reproduce_studio.py ]; then python -B reproduce_studio.py; else echo 'base_commit db5cca3f has no ft-hf studio recipe; compare via finetune.eval_command'; fi"
   config: public20/recipe.yaml
   gpus: 1
   hardware: RTX 6000 PRO
@@ -49,28 +48,27 @@ optimization:
   dataset_reason: ''
   post: ''
 finetune:
-  checkpoint: "ianakiaradavid/ft-hf-classifier-studio-qwen3-0.6b"
+  checkpoint: "Anivashisht/ft-hf-classifier-studio-qwen3-0.6b"
   recipe: public20/recipe.yaml
   command: python -B public20/train.py --online --out "$RUNS/public20"
-  dataset: "ianakiaradavid/ft-hf-classifier-studio-data"
+  dataset: "Anivashisht/ft-hf-classifier-studio-data"
   dataset_code: public20/extract.py
   generated_with: []
-  eval_command: python -B public20/evaluate.py --online --model base --seed 17
+  eval_command: "python -B public20/evaluate.py --online --model \"${MODEL:-base}\" ${REVISION:+--revision \"$REVISION\"} --seed \"${SEED:-17}\""
   eval_data: https://huggingface.co/datasets/LocalLLaMA/typed-decisions/tree/fa01e869d676b3098f6d1546f3c6594fa1230ea2
     (all/train, fixed development subset in public20/source.json)
   post: ""
 partner:
-  used: OpenRouter supplied 11 draft/review calls and 7 fictional import calls for $0.001649226 total. The
-    20-example model uses public data only. See evidence/OPENROUTER.md.
-  url: "https://huggingface.co/spaces/ianakiaradavid/ft-hf-classifier-studio/resolve/main/writeup.html"
-  video: ''
+  used: "OpenRouter supplied 11 draft/review calls and 7 fictional import calls for $0.001649226 total. The 20-example model uses public data only. See evidence/OPENROUTER.md. Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
+  url: "https://huggingface.co/spaces/Anivashisht/ft-hf-classifier-studio"
+  video: ""
 final_review: false
-trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/ft-hf.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/ft-hf.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
 - https://github.com/whitecircle/halo/tree/db5cca3f2f529557a50dc9c76d116469dfbbdb32
 - https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca
 - https://huggingface.co/datasets/LocalLLaMA/typed-decisions/tree/fa01e869d676b3098f6d1546f3c6594fa1230ea2
-writeup: "https://huggingface.co/spaces/ianakiaradavid/ft-hf-classifier-studio"
+writeup: "https://huggingface.co/spaces/Anivashisht/ft-hf-classifier-studio"
 artifacts:
 - evidence/study.json
 - evidence/measurements.json
@@ -81,26 +79,28 @@ artifacts:
 agents:
 - name: Codex
   model: GPT-6
+- name: Claude Code
+  model: "Claude Opus 5.5, Claude Sonnet 5.5"
 notes: Local candidate. Original 20-chat training phase took 134.846 seconds in a 624-second four-arm run.
   The same-seed rerun took 494.936 seconds with cold model and data caches. It matched 52/60 development cases
   and 39/60 first messages (separate CPU check). The selected checkpoint matched 53 and 35. Set RUNS to fresh
-  scratch. Supply --model and --seed to evaluate each checkpoint.
+  scratch. Supply --model and --seed to evaluate each checkpoint. Judges score the published adapter by running `finetune.eval_command` with `MODEL=Anivashisht/ft-hf-classifier-studio-qwen3-0.6b` and `REVISION` set to that repository's commit (the evaluator requires a revision for a Hub adapter); the default `MODEL=base` scores the base model. Comparison-arm models, all through OpenRouter, were `deepseek/deepseek-v4.1-flash-1017` (writer, 5 calls), `tencent/hy4-flash` and `nvidia/nemotron-3.5-super-vl:free` (reviewers, 3 calls each) and 7 import calls; the published adapter used no teacher model and 0 OpenRouter rows.
 limitations: Two fits of the 20-chat recipe at the same seed produced different weights. Three scoring orders
   per fit. The synthetic development pool informed model selection. 51 of 60 chats included replies. First-message
   targets came from AI reviewers. Human labels, operational impact and general regressions remain open.
 extra:
-  model: Qwen/Qwen3-0.6B
-  model_revision: c1899de289a04d12100db370d81485cdf75e47ca
-  source_revision: fa01e869d676b3098f6d1546f3c6594fa1230ea2
-  adapter_sha256: 1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3
-  retrained_adapter_sha256: 0776b2c8df171568581ee2f54e21cf9577bf2720638cd4497f2667aaaefc741f
-  retrained_first_message_matches: 39/60
+  model: "Qwen/Qwen3-0.6B"
+  model_revision: "c1899de289a04d12100db370d81485cdf75e47ca"
+  source_revision: "fa01e869d676b3098f6d1546f3c6594fa1230ea2"
+  adapter_sha256: "1045448c11bb02c5f93a153797a2c5b7500ee1f46d5cb32de1579f09c158c5e3"
+  retrained_adapter_sha256: "0776b2c8df171568581ee2f54e21cf9577bf2720638cd4497f2667aaaefc741f"
+  retrained_first_message_matches: "39/60"
   team_lead: "@ianakiara"
-  training_arm: public20
-  first_message_study: 60 synthetic Codex cases, 17 base to 35 adapter, blind Codex agreement 60/60
-  stock_fit_seconds: '134.846'
+  training_arm: "public20"
+  first_message_study: "60 synthetic Codex cases, 17 base to 35 adapter, blind Codex agreement 60/60"
+  stock_fit_seconds: "134.846"
   data_revision: "b39973ae4a674553567e6e1d206ee6b4fa9d2268"
   public_model_revision: "1391d286432e634892fbe82b4c09207408ad7728"
-  openrouter_proof: evidence/OPENROUTER.md
+  openrouter_proof: "evidence/OPENROUTER.md"
   branch_proposal: "codex/ft-hf-studio-public20"
-  topic_study_sha256: 98544a76f5f455ba5cdd562d1956b2494f8a621917501195aab3779a51091fcb
+  topic_study_sha256: "98544a76f5f455ba5cdd562d1956b2494f8a621917501195aab3779a51091fcb"

@@ -6,8 +6,9 @@
 - Model: Qwen/Qwen3-0.6B
 - Category (optimization tracks): N/A
 - Reference row (optimization tracks): N/A
-- Best-use tracks: openrouter
+- Best-use tracks: `openrouter`, `lovable`
 - Team lead: @ianakiara
+- Contributors: @ianakiara, @anispiderman
 - Branch of the public fork that holds the final code: codex/ft-hf-studio-public20
 
 ## What changed and why
@@ -39,15 +40,25 @@ python -B public20/evaluate.py --online --model "$RUNS/public20/model/checkpoint
 
 Repeat scoring with seeds 29 and 43. See [the guide](../public20/CLI.md) and [results](../evidence/study.json).
 
+To score the published adapter with `finetune.eval_command`, set `MODEL=Anivashisht/ft-hf-classifier-studio-qwen3-0.6b` and `REVISION=1391d286432e634892fbe82b4c09207408ad7728` (`extra.public_model_revision`): the evaluator requires `--revision` for a Hub adapter.
+
 ## What it builds on
 
 [Halo](https://github.com/whitecircle/halo/tree/db5cca3f2f529557a50dc9c76d116469dfbbdb32) · [Qwen](https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca) · [Typed Decisions](https://huggingface.co/datasets/LocalLLaMA/typed-decisions/tree/fa01e869d676b3098f6d1546f3c6594fa1230ea2)
 
 OpenRouter supported comparisons of practice drafts and imported decisions. The 20-row adapter used only the public source. See [partner methods](../evidence/OPENROUTER.md).
 
+- Comparison arms and model IDs (all through OpenRouter; [usage](../evidence/openrouter.json)): practice drafts by `deepseek/deepseek-v4.1-flash-1017` (5 calls), reviewed by `tencent/hy4-flash` and `nvidia/nemotron-3.5-super-vl:free` (3 calls each); the fictional import made 7 more calls, and `tencent/hy4-flash` agreed with the requested topics on 59 of 59. The first-message study used a Codex author and a separate blind Codex reviewer (model ID not recorded). The published adapter used no teacher model: its 20 training rows come only from `LocalLLaMA/typed-decisions`, with 0 OpenRouter rows. Raw provider outputs are not published.
+
 ## Limits
 
 Development informed model selection. Most chats contained replies. The separate first-message study uses AI labels. Training-seed variation, broader regressions and real-world routing remain open.
+
+## Platforms used
+
+- OpenRouter: OpenRouter supplied 11 draft/review calls and 7 fictional import calls for $0.001649226 total. The 20-example model uses public data only. See evidence/OPENROUTER.md.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI).
 
 ## Acknowledgment
 
