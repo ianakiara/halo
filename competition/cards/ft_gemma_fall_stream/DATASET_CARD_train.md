@@ -11,14 +11,14 @@ tags:
 # UP-Fall Streaming Fall Detection Training Dataset (v2)
 
 This training dataset was created for the **White Circle Halo Competition** (`ft-gemma` track).
-It provides subject-disjoint window manifests and clip annotations for training fall alert models on video and does not provide medical advice.
+It provides subject-disjoint window manifests and clip annotations for training fall alert models on video. All three splits share one staged lab and the same two cameras.
 
 ## Contents and Split Isolation
 
 - **Train subjects (`11`):** `1, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14` (`690` clips, `1,965` balanced `2 s` / `4`-frame windows: `945` `fall`, `1,020` `not_fall`).
 - **Held-out Dev subjects (`2`):** `11, 17` (`132` clips, `4,836` dense `0.25 s` looks).
 - **Held-out Sealed subjects (`4`):** `2, 4, 15, 16` (`262` clips, `9,590` dense `0.25 s` looks).
-- **Zero-leakage verification:** `0` subject overlap, `0` clip overlap, and `0` frame overlap across all three splits (`manifest.json`), replacing OmniFall's overlapping `splits/cs/up_fall/` files. Static `60 s` ADL trials are capped at `12.0 s`; fall trials remain full duration.
+- `manifest.json` reports zero shared subjects, clips, or frame paths across the splits. Static `60 s` activity trials are capped at `12.0 s`.
 
 ## Upstream Sources and Attribution
 

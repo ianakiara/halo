@@ -1,5 +1,5 @@
 {
-  "note": "Frozen DEV-selected pick for ft-gemma v2 on UP-Fall (google/gemma-4-E2B + sparse RT-DETR/ViTPose pose text). Both rule (trained) and rule_base (bare) were tuned strictly on subject-disjoint DEV (Subjects 11, 17; 132 clips, 4,836 dense looks) before any access to SEALED (Subjects 2, 4, 15, 16).",
+  "note": "Reported DEV selection for ft-gemma v2 on UP-Fall (subjects 11 and 17, 132 clips, 4,836 dense looks). The lock chronology is not independently verifiable.",
   "arm": "upfall_v2_r16_lm_s42_ckpt246",
   "window_s": 2,
   "frames": 4,

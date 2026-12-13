@@ -24,11 +24,11 @@ It is intended for video fall detection benchmarks and does not provide medical 
 - **Adapter weight SHA-256:** `a73aa4aeb38c8e6f64cade7bcc014370c8387d1a99bfb12be8b3e6a8abd932df`
 - **Adapter config SHA-256:** `881da3f9c5b99eaeb1d77322744123bd2e3719f82bce972fc24db9c2b61326ad`
 - **Training recipe:** Stock Halo SFT (`scripts/training/sft.py`, `scripts/fall_stream_v2/configs/e2b_sft_v2.yaml.tmpl`) with LoRA `r=16`, `alpha=32`, dropout `0.05` across language-model attention + MLP projections (`q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj`), `lr=1.5e-4` cosine, effective batch size `16`, `2` epochs (`246` steps) on `1,965` balanced UP-Fall windows (`945` fall / `1,020` non-fall across 11 training subjects).
-- **Streaming interface:** Every `0.25 s`, the model scores a `2 s` look (`4` JPG frames, vision budget `70`) plus sparse RT-DETR + ViTPose-base pose text lines, and computes the fp32 logit margin between `" true"` and `" false"` answer tokens. Frozen dev-tuned alert rule: `0.25 s`, `1-of-1`, `margin >= +4.375` (base model dev rule: `margin >= +0.875`).
+- **Streaming interface.** Every `0.25 s`, the model scores a `2 s` look (`4` JPEG frames, vision budget `70`) plus sparse RT-DETR and ViTPose-base pose text. It computes the fp32 logit margin between `" true"` and `" false"` answer tokens. Reported DEV selection chose margin thresholds of `+4.375` for the adapter and `+0.875` for bare Gemma. Both use `0.25 s` and `1-of-1`. The lock chronology is not independently verifiable.
 
 ## Sealed Evaluation (262 Unseen Clips, Subjects 2, 4, 15, 16)
 
-Strict subject-disjoint evaluation across `9,590` dense looks (`3` deterministic repeats per side, `1,000`-draw clip bootstrap 95% CIs):
+The subject-disjoint evaluation used `9,590` dense looks. The three paired repeats used the same seed-42 adapter. The 95% confidence intervals use `1,000` clip bootstrap draws.
 
 | Metric | Bare `google/gemma-4-E2B` | Trained LoRA (`arm_g1_s42` ckpt-246) |
 | --- | ---: | ---: |
@@ -45,11 +45,15 @@ Strict subject-disjoint evaluation across `9,590` dense looks (`3` deterministic
 
 ```bash
 bash scripts/fall_stream_v2/train_v2.sh
-EVAL_DATA=/path/to/upfall_data SPLIT=sealed SEED=42 ADAPTER=/path/to/checkpoint-246 bash scripts/fall_stream_v2/eval_v2.sh
+export EVAL_DATA=Anivashisht/halo-upfall-stream-v2-eval
+export EVAL_DATA_REVISION=0684b32b1299aa0aacedd4185c58174f96c78c6f
+SPLIT=sealed SEED=42 ADAPTER='' bash scripts/fall_stream_v2/eval_v2.sh
+SPLIT=sealed SEED=42 ADAPTER=Anivashisht/halo-gemma-4-e2b-upfall-v2-lora \
+  ADAPTER_REVISION=7673ab02339ad14691576649ce05daedca9b6dc4 bash scripts/fall_stream_v2/eval_v2.sh
 ```
 
 ## Limitations
 
-- Trained on UP-Fall lab recordings (healthy volunteers, staged falls, `12.0 s` clipped ADL sequences); false-alarm rate (`15.1904 FA/hr`) does not calibrate unconstrained multi-hour home deployment.
-- Upstream UP-Fall / OmniFall labels are governed by CC BY-NC 4.0 (non-commercial research).
+- TRAIN, DEV, and SEALED share one staged lab and the same two cameras. The `15.1904 FA/hr` measurement applies to these short clips of healthy volunteers. Unconstrained home performance is unmeasured.
+- OmniFall temporal annotations carry a CC BY-NC 4.0 license. UP-Fall frames carry the dataset's research terms.
 - Slightly slower median time to alert than always-alert bare (`1.4089 s` vs `1.3432 s`).

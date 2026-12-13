@@ -4,18 +4,17 @@
 
 - Track: `ft-gemma`
 - Model: `google/gemma-4-E2B` (rev `433813a669639fd7eaa83155828e9000ed357d53`, Apache 2.0)
-- Category / Reference row (optimization tracks): not applicable
 - Best-use tracks: none
 - Team lead: `@ianakiara`
-- Branch holding this code: `member/ani/ft-gemma-fall-v2` (from `whitecircle/halo` base `f46dfdbb0bd1217101ed308fd449485d0602d01e`)
+- Intended public branch `ft/gemma-fall-stream` (Halo base `f46dfdbb0bd1217101ed308fd449485d0602d01e`).
 
 ## What changed and why
 
-This upgrade keeps Closeby's v1 streaming scorer, prompt format (`p0`, budget 70, fp32 logit margin), and zero `halo/` edits while fixing the v1 data bottleneck and prior collapse (`scripts/fall_stream_v2/`). It replaces the 57-fall-window training split with a strictly subject-disjoint UP-Fall benchmark (`hanhutdev/UP_fall_dataset` + `simplexsigil2/omnifall` `labels/up_fall.csv`: 1,084 clips across 17 subjects, 0/0/0 subject/clip/frame overlap, `48.1% / 51.9%` balanced 1,965 training windows) and trains LoRA (`r=16`, `alpha=32`, `lr=1.5e-4`, 2 epochs = 246 steps) across all language-model attention and MLP projections with stock Halo `scripts/training/sft.py`. See [DETAILS.md](DETAILS.md) for full provenance and receipts (`competition/receipts_v2/`).
+Closeby v2 keeps the v1 streaming scorer and prompt format (`p0`, vision budget 70, fp32 logit margin). It uses 1,965 UP-Fall training windows with 945 positive examples and runs stock Halo SFT with LoRA across the language model's attention and MLP projections. The split audit found zero shared subjects, clips, or frame paths. [Dataset and training details](DETAILS.md)
 
 ## Result
 
-SEALED UP-Fall evaluation across 4 unseen subjects (`Subjects 2, 4, 15, 16`: 262 clips, 114 fall-span clips and 148 zero-span clips, 9,590 dense 0.25 s looks), read 3 deterministic times per side on `1x NVIDIA H200` (seed 0 scoring/bootstrap). Alert rules frozen on unseen DEV (`Subjects 11, 17`: 132 clips, 4,836 looks): adapter `0.25 s, 1-of-1, thr >= +4.375`; bare `0.25 s, 1-of-1, thr >= +0.875`. Catch = alert inside `[fall_start, fall_end + 2.0s]`; numbers rounded conservatively to 4 decimals against our entry.
+SEALED UP-Fall includes 262 clips and 9,590 looks from subjects 2, 4, 15, and 16. The three paired repeats on one H200 used the same seed-42 adapter and scoring seed 0. Reported DEV selection on subjects 11 and 17 chose margin thresholds of `+4.375` for the adapter and `+0.875` for bare Gemma. Both rules use `0.25 s` and `1-of-1`. The lock chronology is not independently verifiable. A catch is an alert in `[fall_start, fall_end + 2.0 s]`.
 
 | SEALED metric (262 clips, 9,590 looks, 3x repeats) | Bare Gemma 4 E2B | Trained (`arm_g1_s42` ckpt-246) |
 | --- | ---: | ---: |
@@ -31,17 +30,18 @@ SEALED UP-Fall evaluation across 4 unseen subjects (`Subjects 2, 4, 15, 16`: 262
 | Activities 01-04 caught of 24 / Act 05 labeled of 18 (zero-span FA of 6) | 24 / 18 (6 FA) | **24 / 18** (6 FA) |
 | ADL FAs: Act 06Walk (`/22`), 07-10 (`/24` ea), 11Lay (`/24`) | 22.0 / 24.0 / 24.0 | **1.0 / 0.0 / 5.0** |
 
-Always-alerting on every clip achieves F1 `0.6064` (matched by bare's `148/148` false alarms). Trained catches `114/114` annotated falls while cutting false alarms by `91.9%` (`148 -> 12` clips; `0` FAs across standing, sitting, picking up an object, and jumping) at a `+0.0657 s` median TTA cost vs always-alert bare.
+Bare Gemma alerts on every clip. The trained adapter cuts false alarms by `91.9%` and adds `0.0657 s` to median alert time.
 
 ## How to reproduce
 
-```bash
-# Train from pinned UP-Fall sources with stock Halo SFT (run.command)
-bash scripts/fall_stream_v2/train_v2.sh
+Run `bash scripts/fall_stream_v2/train_v2.sh` on the submission checkout to train from the pinned UP-Fall sources. The 25-minute estimate comes from component timings. End-to-end runtime is unmeasured.
 
-# Cold SEALED evaluation (default picks frozen dev rule per arm)
-EVAL_DATA=/data/upfall_eval ADAPTER=/ckpt/checkpoint-246 SEED=42 bash scripts/fall_stream_v2/eval_v2.sh
-EVAL_DATA=/data/upfall_eval ADAPTER="" SEED=42 bash scripts/fall_stream_v2/eval_v2.sh
+```bash
+export EVAL_DATA=Anivashisht/halo-upfall-stream-v2-eval
+export EVAL_DATA_REVISION=0684b32b1299aa0aacedd4185c58174f96c78c6f
+SPLIT=sealed SEED=42 ADAPTER='' bash scripts/fall_stream_v2/eval_v2.sh
+SPLIT=sealed SEED=42 ADAPTER=Anivashisht/halo-gemma-4-e2b-upfall-v2-lora \
+  ADAPTER_REVISION=7673ab02339ad14691576649ce05daedca9b6dc4 bash scripts/fall_stream_v2/eval_v2.sh
 ```
 
 ## What it builds on
@@ -53,8 +53,9 @@ EVAL_DATA=/data/upfall_eval ADAPTER="" SEED=42 bash scripts/fall_stream_v2/eval_
 
 ## Limits
 
-- Fall detection only; margin classifier over fixed answer tokens, not a chat model. Staged lab clips (`max_adl_duration=12 s`, healthy volunteers) rather than unconstrained long-horizon home video.
-- Upstream UP-Fall/OmniFall labels carry a CC BY-NC 4.0 non-commercial license; `activity_05` contains 6 zero-span clips alerted by both arms (`6` of trained's `12` FAs).
+- TRAIN, DEV, and SEALED share one staged lab and the same two cameras. Healthy volunteers perform falls and daily activities for the benchmark. Long activity clips are capped at 12 s.
+- V1 and v2 use different cohorts and LoRA recipes. Their scores are not directly comparable.
+- OmniFall temporal annotations carry a CC BY-NC 4.0 license. The 6 zero-span `activity_05` clips account for 6 of the trained arm's 12 false-alarm clips.
 
 ## Acknowledgment
 

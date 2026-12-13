@@ -18,10 +18,13 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -38,6 +41,8 @@ STRIDE = 0.25
 EPS = 1e-3
 MAX_SIDE = 1280
 JPEG_Q = 92
+DEFAULT_MAX_ADL_DURATION = 12.0
+SOURCE_INDICES_NAME = "frame_source_indices.json"
 
 TRAIN_SUBJECTS = frozenset({1, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14})
 DEV_SUBJECTS = frozenset({11, 17})
@@ -153,7 +158,7 @@ def parse_up_fall_csv(
     csv_text: str,
     dir_frame_counts: dict[str, int],
     *,
-    max_adl_duration: float = 12.0,
+    max_adl_duration: float = DEFAULT_MAX_ADL_DURATION,
 ) -> list[ClipSpec]:
     """Build deterministic ClipSpecs from pinned labels/up_fall.csv and HF dir frame counts."""
     _check_split_partition()
@@ -313,22 +318,42 @@ def _window_row(
     }
 
 
+def require_window_frame_indices(row: dict[str, Any], n_frames: int) -> list[int]:
+    """Return the window's indices after verifying bounds and frame paths."""
+    cid = row["clip_id"]
+    indices = row.get("frame_idx")
+    if (
+        not isinstance(cid, str)
+        or re.fullmatch(r"[A-Za-z0-9_-]+", cid) is None
+        or not isinstance(indices, list)
+        or len(indices) != FRAMES_PER_LOOK
+        or any(type(k) is not int or not 0 <= k < n_frames for k in indices)
+        or row.get("frames") != [f"frames/{cid}/{k:06d}.jpg" for k in indices]
+    ):
+        raise ValueError(f"Invalid frame indices or paths for window {row.get('id', cid)}")
+    return indices
+
+
+def _collect_required_indices(
+    clip_sizes: Mapping[str, int],
+    window_lists: list[list[dict[str, Any]]],
+) -> dict[str, list[int]]:
+    needed_k: dict[str, set[int]] = collections.defaultdict(set)
+    for wlist in window_lists:
+        for row in wlist:
+            cid = row["clip_id"]
+            needed_k[cid].update(require_window_frame_indices(row, clip_sizes[cid]))
+    return {cid: sorted(ks) for cid, ks in sorted(needed_k.items())}
+
+
 def collect_required_frames(
     clips: list[ClipSpec],
     window_lists: list[list[dict[str, Any]]],
 ) -> dict[str, list[tuple[int, int]]]:
-    """Map clip_id -> sorted list of (k_8fps, src_idx_0based) pairs actually needed by windows."""
+    """Map clip ID to (stored frame index, upstream index) pairs needed by windows."""
     by_id = {c.clip_id: c for c in clips}
-    needed_k: dict[str, set[int]] = collections.defaultdict(set)
-    for wlist in window_lists:
-        for row in wlist:
-            for k in row["frame_idx"]:
-                needed_k[row["clip_id"]].add(int(k))
-    result: dict[str, list[tuple[int, int]]] = {}
-    for cid, ks in sorted(needed_k.items()):
-        c = by_id[cid]
-        result[cid] = [(k, c.src_indices[k]) for k in sorted(ks)]
-    return result
+    required = _collect_required_indices({cid: c.n_frames for cid, c in by_id.items()}, window_lists)
+    return {cid: [(k, by_id[cid].src_indices[k]) for k in ks] for cid, ks in required.items()}
 
 
 def verify_zero_leakage(
@@ -383,6 +408,12 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _load_omnifall_csv() -> str:
+    url = f"https://huggingface.co/datasets/{OMNIFALL_REPO}/resolve/{OMNIFALL_REV}/labels/up_fall.csv"
+    with urllib.request.urlopen(url, timeout=30) as response:
+        return response.read().decode("utf-8")
+
+
 def _resize_and_save_jpg(src_path: Path, dst_path: Path) -> None:
     pil = importlib.import_module("PIL.Image")
     dst_path.parent.mkdir(parents=True, exist_ok=True)
@@ -432,55 +463,91 @@ def _load_upfall_tree_counts(files_txt: Path | None, tmp_dir: Path) -> dict[str,
     return dict(counts)
 
 
+def _verify_frame_digest(path: Path, rel: str, expected: Mapping[str, str] | None) -> str:
+    digest = _sha256_file(path)
+    if expected is not None and digest != expected[rel]:
+        raise RuntimeError(f"Frame sha256 mismatch for {rel}: expected {expected[rel]}, got {digest}")
+    return digest
+
+
 def download_required_frames(
-    clips: list[ClipSpec],
-    required: dict[str, list[tuple[int, int]]],
+    required: Mapping[str, list[int]],
     out_dir: Path,
     *,
+    load_clips: Callable[[], list[ClipSpec]],
     workers: int = 12,
+    expected: Mapping[str, str] | None = None,
 ) -> list[tuple[str, str]]:
-    """Download required frame_XXXX.jpg files at pinned revision and normalize into frames/<clip_id>/<k:06d>.jpg."""
-    hf_hub = importlib.import_module("huggingface_hub")
-    by_id = {c.clip_id: c for c in clips}
-    tasks: list[tuple[str, str, Path]] = []
-    for cid, pairs in required.items():
-        c = by_id[cid]
-        for k, s_idx in pairs:
-            rel_out = f"frames/{cid}/{k:06d}.jpg"
-            dst = out_dir / rel_out
-            if not dst.is_file():
-                hf_rel = f"{c.hf_dir}/frame_{s_idx + 1:04d}.jpg"
-                tasks.append((hf_rel, rel_out, dst))
-
-    def _fetch(item: tuple[str, str, Path]) -> tuple[str, str]:
-        hf_rel, rel_out, dst = item
-        local = hf_hub.hf_hub_download(
-            repo_id=UPFALL_REPO,
-            repo_type="dataset",
-            revision=UPFALL_REV,
-            filename=hf_rel,
-            token=False,
-        )
-        _resize_and_save_jpg(Path(local), dst)
-        return rel_out, _sha256_file(dst)
-
-    if tasks:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-            list(ex.map(_fetch, tasks))
-
-    sums: list[tuple[str, str]] = []
-    for cid, pairs in sorted(required.items()):
-        for k, _ in pairs:
+    """Fetch missing frames from pinned UP-Fall and verify all required JPEGs when given hashes."""
+    sums: dict[str, str] = {}
+    missing: list[tuple[str, int, str]] = []
+    for cid, indices in required.items():
+        for k in indices:
             rel = f"frames/{cid}/{k:06d}.jpg"
-            sums.append((_sha256_file(out_dir / rel), rel))
-    return sums
+            if expected is not None and rel not in expected:
+                raise RuntimeError(f"Missing SHA-256 checksum for {rel}")
+            dst = out_dir / rel
+            if dst.is_file():
+                sums[rel] = _verify_frame_digest(dst, rel, expected)
+            else:
+                missing.append((cid, k, rel))
+
+    if missing:
+        by_id = {c.clip_id: c for c in load_clips()}
+        hf_hub = importlib.import_module("huggingface_hub")
+
+        def _fetch(item: tuple[str, int, str]) -> tuple[str, str]:
+            cid, k, rel = item
+            clip = by_id[cid]
+            hf_rel = f"{clip.hf_dir}/frame_{clip.src_indices[k] + 1:04d}.jpg"
+            dst = out_dir / rel
+            local = hf_hub.hf_hub_download(
+                repo_id=UPFALL_REPO,
+                repo_type="dataset",
+                revision=UPFALL_REV,
+                filename=hf_rel,
+                token=False,
+            )
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=dst.parent, delete=False) as tmp:
+                tmp_path = Path(tmp.name)
+            try:
+                _resize_and_save_jpg(Path(local), tmp_path)
+                digest = _verify_frame_digest(tmp_path, rel, expected)
+                tmp_path.replace(dst)
+            finally:
+                tmp_path.unlink(missing_ok=True)
+            return rel, digest
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            sums.update(ex.map(_fetch, missing))
+
+    return [(digest, rel) for rel, digest in sorted(sums.items())]
+
+
+def _clip_record(c: ClipSpec) -> dict[str, Any]:
+    return {
+        "clip_id": c.clip_id,
+        "split": c.split,
+        "subject": c.subject,
+        "activity": c.activity,
+        "trial": c.trial,
+        "cam": c.cam,
+        "duration": c.duration,
+        "n_frames": c.n_frames,
+        "fps": BASE_FPS,
+        "raw_n_frames": c.raw_n_frames,
+        "raw_fps": c.raw_fps,
+        "fall_spans": [list(sp) for sp in c.fall_spans],
+        "hf_dir": c.hf_dir,
+    }
 
 
 def build_upfall_dataset(
     out_dir: Path,
     *,
     seed: int = 42,
-    max_adl_duration: float = 12.0,
+    max_adl_duration: float = DEFAULT_MAX_ADL_DURATION,
     files_txt: Path | None = None,
     workers: int = 12,
     metadata_only: bool = False,
@@ -488,9 +555,7 @@ def build_upfall_dataset(
     """End-to-end deterministic builder for UP-Fall train/dev/sealed datasets."""
     out_dir = out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    url = f"https://huggingface.co/datasets/{OMNIFALL_REPO}/resolve/{OMNIFALL_REV}/labels/up_fall.csv"
-    csv_text = urllib.request.urlopen(url, timeout=30).read().decode("utf-8")
-
+    csv_text = _load_omnifall_csv()
     dir_counts = _load_upfall_tree_counts(files_txt, out_dir)
     clips = parse_up_fall_csv(csv_text, dir_counts, max_adl_duration=max_adl_duration)
 
@@ -499,25 +564,10 @@ def build_upfall_dataset(
     sealed_rows = [r for c in clips if c.split == "sealed" for r in dense_looks(c)]
     leakage = verify_zero_leakage(clips, train_rows, dev_rows, sealed_rows)
 
-    all_required = collect_required_frames(clips, [train_rows, dev_rows, sealed_rows])
-    clip_records = [
-        {
-            "clip_id": c.clip_id,
-            "split": c.split,
-            "subject": c.subject,
-            "activity": c.activity,
-            "trial": c.trial,
-            "cam": c.cam,
-            "duration": c.duration,
-            "n_frames": c.n_frames,
-            "fps": BASE_FPS,
-            "raw_n_frames": c.raw_n_frames,
-            "raw_fps": c.raw_fps,
-            "fall_spans": [list(sp) for sp in c.fall_spans],
-            "hf_dir": c.hf_dir,
-        }
-        for c in clips
-    ]
+    all_required = _collect_required_indices(
+        {c.clip_id: c.n_frames for c in clips}, [train_rows, dev_rows, sealed_rows]
+    )
+    clip_records = [_clip_record(c) for c in clips]
 
     def _write_jsonl(path: Path, rows: list[dict[str, Any]]) -> str:
         path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows), encoding="utf-8")
@@ -535,9 +585,16 @@ def build_upfall_dataset(
     }
 
     if not metadata_only:
-        sums = download_required_frames(clips, all_required, out_dir, workers=workers)
+        sums = download_required_frames(all_required, out_dir, load_clips=lambda: clips, workers=workers)
         (out_dir / "SHA256SUMS").write_text("".join(f"{h}  {rel}\n" for h, rel in sums), encoding="utf-8")
         hashes["SHA256SUMS"] = _sha256_file(out_dir / "SHA256SUMS")
+
+    indices_path = out_dir / SOURCE_INDICES_NAME
+    indices_path.write_text(
+        json.dumps({c.clip_id: c.src_indices for c in clips}, sort_keys=True, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    hashes[SOURCE_INDICES_NAME] = _sha256_file(indices_path)
 
     train_fall = sum(1 for r in train_rows if r["label"] == "fall")
     dev_fall = sum(1 for r in dev_rows if r["label"] == "fall")
@@ -568,32 +625,85 @@ def build_upfall_dataset(
     return manifest
 
 
-def _load_clip_specs(clips_path: Path) -> list[ClipSpec]:
-    specs: list[ClipSpec] = []
-    for ln in clips_path.read_text(encoding="utf-8").splitlines():
-        if not ln.strip():
-            continue
-        row = json.loads(ln)
-        raw_n = int(row["raw_n_frames"])
-        raw_fps = float(row["raw_fps"])
-        n_frames = int(row["n_frames"])
-        src_idx = tuple(min(raw_n - 1, int(math.floor(k / BASE_FPS * raw_fps + 0.5))) for k in range(n_frames))
+def split_window_name(split: str) -> str:
+    if split not in {"train", "dev", "sealed"}:
+        raise ValueError(f"Unknown UP-Fall split: {split}")
+    return "windows_W2_F4_train_balanced.jsonl" if split == "train" else f"windows_W2_F4_dense_{split}.jsonl"
+
+
+def _verify_file_digest(path: Path, expected: str) -> str:
+    digest = _sha256_file(path)
+    if digest != expected:
+        raise RuntimeError(f"Metadata sha256 mismatch for {path.name}: expected {expected}, got {digest}")
+    return digest
+
+
+def verify_split_metadata(
+    data_dir: Path,
+    split: str,
+    expected_sha256: Mapping[str, str],
+) -> dict[str, str]:
+    """Verify clip, window, and checksum metadata against trusted digests."""
+    files = ["clips.jsonl", split_window_name(split), "SHA256SUMS"]
+    if SOURCE_INDICES_NAME in expected_sha256:
+        files.append(SOURCE_INDICES_NAME)
+    digests = {}
+    for name in files:
+        if name not in expected_sha256:
+            raise RuntimeError(f"Missing trusted metadata SHA-256 for {name}")
+        digests[name] = _verify_file_digest(data_dir / name, expected_sha256[name])
+
+    name = f"clips_{split}.jsonl"
+    if split != "train" and (data_dir / name).is_file():
+        if name not in expected_sha256:
+            raise RuntimeError(f"Missing trusted metadata SHA-256 for {name}")
+        digests[name] = _verify_file_digest(data_dir / name, expected_sha256[name])
+    return digests
+
+
+def _load_clip_specs(
+    by_id: Mapping[str, dict[str, Any]],
+    data_dir: Path,
+    metadata_sha256: Mapping[str, str],
+    max_adl_duration: float,
+) -> list[ClipSpec]:
+    if SOURCE_INDICES_NAME not in metadata_sha256:
+        counts = {row["hf_dir"]: row["raw_n_frames"] for row in by_id.values()}
+        specs = parse_up_fall_csv(_load_omnifall_csv(), counts, max_adl_duration=max_adl_duration)
+        if {c.clip_id: _clip_record(c) for c in specs} != by_id:
+            raise RuntimeError("Pinned UP-Fall labels and raw frame counts do not reproduce the legacy clip metadata")
+        return specs
+
+    indices_path = data_dir / SOURCE_INDICES_NAME
+    _verify_file_digest(indices_path, metadata_sha256[SOURCE_INDICES_NAME])
+    indices = json.loads(indices_path.read_bytes())
+    if not isinstance(indices, dict) or set(indices) != set(by_id):
+        raise RuntimeError("Source index map does not cover exactly the recorded clips")
+    specs = []
+    for cid, row in by_id.items():
+        src_idx = indices[cid]
+        if (
+            not isinstance(src_idx, list)
+            or len(src_idx) != row["n_frames"]
+            or any(type(k) is not int or not 0 <= k < row["raw_n_frames"] for k in src_idx)
+        ):
+            raise RuntimeError(f"Invalid source indices for {cid}")
         specs.append(
             ClipSpec(
-                clip_id=str(row["clip_id"]),
+                clip_id=cid,
                 split=str(row["split"]),
                 subject=int(row["subject"]),
                 activity=int(row["activity"]),
                 trial=int(row["trial"]),
                 cam=int(row["cam"]),
                 hf_dir=str(row["hf_dir"]),
-                raw_n_frames=raw_n,
-                raw_fps=raw_fps,
+                raw_n_frames=int(row["raw_n_frames"]),
+                raw_fps=float(row["raw_fps"]),
                 raw_duration=float(row.get("raw_duration", row["duration"])),
                 duration=float(row["duration"]),
-                n_frames=n_frames,
+                n_frames=int(row["n_frames"]),
                 fall_spans=tuple((float(a), float(b)) for a, b in row["fall_spans"]),
-                src_indices=src_idx,
+                src_indices=tuple(src_idx),
             )
         )
     return specs
@@ -603,10 +713,29 @@ def _link_or_copy(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if dst.is_file():
         return
+    src = src.resolve(strict=True)
     try:
         os.link(src, dst)
+    except FileExistsError:
+        return
     except OSError:
-        shutil.copy2(src, dst)
+        with tempfile.TemporaryDirectory(dir=dst.parent) as tmp:
+            copy = Path(tmp) / dst.name
+            shutil.copy2(src, copy)
+            copy.replace(dst)
+
+
+def _load_frame_checksums(path: Path) -> dict[str, str]:
+    expected = {}
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        entry = re.fullmatch(r"([0-9a-f]{64}) [ *](frames/[A-Za-z0-9_-]+/[0-9]{6}\.jpg)", line)
+        if entry is None:
+            raise RuntimeError(f"Invalid SHA256SUMS entry on line {line_no}")
+        digest, rel = entry.groups()
+        if rel in expected:
+            raise RuntimeError(f"Duplicate SHA-256 checksum for {rel}")
+        expected[rel] = digest
+    return expected
 
 
 def ensure_split_frames(
@@ -615,67 +744,69 @@ def ensure_split_frames(
     out_dir: Path,
     *,
     workers: int = 12,
+    reuse_complete_source: bool = False,
+    metadata_sha256: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Ensure all frames referenced by `split` windows exist under `out_dir`, fetching missing ones from pinned HF UP-Fall."""
+    """Verify every requested JPEG and fetch missing frames from pinned UP-Fall."""
     src_dir = data_dir.resolve()
     dst_dir = out_dir.resolve()
-    dst_dir.mkdir(parents=True, exist_ok=True)
-
-    win_name = "windows_W2_F4_train_balanced.jsonl" if split == "train" else f"windows_W2_F4_dense_{split}.jsonl"
+    win_name = split_window_name(split)
     win_path = src_dir / win_name
-    clips_path = src_dir / "clips.jsonl"
-    if not clips_path.is_file() or not win_path.is_file():
-        raise FileNotFoundError(f"Expected clips.jsonl and {win_name} in {src_dir}")
+    max_adl_duration = DEFAULT_MAX_ADL_DURATION
+    if metadata_sha256 is None:
+        manifest_path = src_dir / "manifest.json"
+        manifest = json.loads(manifest_path.read_bytes()) if manifest_path.is_file() else {}
+        metadata_sha256 = verify_split_metadata(src_dir, split, manifest["sha256"]) if "sha256" in manifest else {}
+        max_adl_duration = manifest.get("max_adl_duration", DEFAULT_MAX_ADL_DURATION)
+
+    expected = _load_frame_checksums(src_dir / "SHA256SUMS")
+    clip_rows = [
+        json.loads(line) for line in (src_dir / "clips.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+    by_id = {row["clip_id"]: row for row in clip_rows}
+    if len(by_id) != len(clip_rows):
+        raise RuntimeError("Duplicate clip ID in clips metadata")
+    win_rows = [json.loads(line) for line in win_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    required = _collect_required_indices({cid: row["n_frames"] for cid, row in by_id.items()}, [win_rows])
+    paths = [f"frames/{cid}/{k:06d}.jpg" for cid, indices in required.items() for k in indices]
+    if reuse_complete_source and all((src_dir / rel).is_file() for rel in paths):
+        dst_dir = src_dir
 
     if dst_dir != src_dir:
-        for fn in (
+        metadata_names = (
             "clips.jsonl",
-            "clips_train.jsonl",
-            "clips_dev.jsonl",
-            "clips_sealed.jsonl",
+            f"clips_{split}.jsonl",
             win_name,
             "manifest.json",
             "SHA256SUMS",
-        ):
-            s = src_dir / fn
-            if s.is_file():
-                _link_or_copy(s, dst_dir / fn)
+        )
+        if SOURCE_INDICES_NAME in metadata_sha256:
+            metadata_names += (SOURCE_INDICES_NAME,)
+        for name in metadata_names:
+            src, dst = src_dir / name, dst_dir / name
+            if src.is_file():
+                _link_or_copy(src, dst)
+                if not src.samefile(dst):
+                    _verify_file_digest(dst, metadata_sha256.get(name) or _sha256_file(src))
 
-    clips = _load_clip_specs(dst_dir / "clips.jsonl")
-    win_rows = [json.loads(ln) for ln in (dst_dir / win_name).read_text(encoding="utf-8").splitlines() if ln.strip()]
-    required = collect_required_frames(clips, [win_rows])
+        for rel in paths:
+            existing = src_dir / rel
+            if existing.is_file():
+                _link_or_copy(existing, dst_dir / rel)
 
-    if dst_dir != src_dir:
-        for cid, pairs in required.items():
-            for k, _ in pairs:
-                rel = f"frames/{cid}/{k:06d}.jpg"
-                existing = src_dir / rel
-                if existing.is_file():
-                    _link_or_copy(existing, dst_dir / rel)
-
-    sums = download_required_frames(clips, required, dst_dir, workers=workers)
-
-    sums_file = dst_dir / "SHA256SUMS"
-    verified = 0
-    if sums_file.is_file():
-        expected: dict[str, str] = {}
-        for ln in sums_file.read_text(encoding="utf-8").splitlines():
-            parts = ln.strip().split()
-            if len(parts) >= 2:
-                expected[parts[-1]] = parts[0]
-        for digest, rel in sums:
-            want = expected.get(rel)
-            if want is not None:
-                if digest != want:
-                    raise RuntimeError(f"Frame sha256 mismatch for {rel}: expected {want}, got {digest}")
-                verified += 1
-
+    sums = download_required_frames(
+        required,
+        dst_dir,
+        load_clips=lambda: _load_clip_specs(by_id, src_dir, metadata_sha256, max_adl_duration),
+        workers=workers,
+        expected=expected,
+    )
     return {
         "split": split,
         "out_dir": str(dst_dir),
         "windows": len(win_rows),
         "frames_ready": len(sums),
-        "sha256_verified": verified,
+        "sha256_verified": len(sums),
     }
 
 
@@ -690,7 +821,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Populate missing frames/<clip_id>/<k>.jpg only for the requested split",
     )
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--max-adl-duration", type=float, default=12.0)
+    ap.add_argument("--max-adl-duration", type=float, default=DEFAULT_MAX_ADL_DURATION)
     ap.add_argument("--files-txt", type=Path, default=None, help="Optional cached git ls-tree file list")
     ap.add_argument("--workers", type=int, default=12)
     ap.add_argument("--metadata-only", action="store_true")

@@ -93,98 +93,277 @@ def test_eval_v2_guards_and_activity_breakdown(tmp_path: Path) -> None:
     assert bd["activity_09"]["fa_rate"] == 0.5
 
 
-def test_ensure_split_frames_downloads_only_missing_and_verifies_sha256(tmp_path: Path, monkeypatch) -> None:
-    data_dir = tmp_path / "hf_meta"
-    out_dir = tmp_path / "staged"
-    data_dir.mkdir()
-
-    clips = bud.parse_up_fall_csv(SAMPLE_CSV, DIR_COUNTS, max_adl_duration=12.0)
-    sealed_clips = [c for c in clips if c.split == "sealed"]
-    sealed_rows = [r for c in sealed_clips for r in bud.dense_looks(c)][:2]
-    needed_pairs = bud.collect_required_frames(sealed_clips, [sealed_rows])
-
-    (data_dir / "clips.jsonl").write_text(
-        "".join(
-            json.dumps(
-                {
-                    "clip_id": c.clip_id,
-                    "split": c.split,
-                    "subject": c.subject,
-                    "activity": c.activity,
-                    "trial": c.trial,
-                    "cam": c.cam,
-                    "duration": c.duration,
-                    "n_frames": c.n_frames,
-                    "fps": bud.BASE_FPS,
-                    "raw_n_frames": c.raw_n_frames,
-                    "raw_fps": c.raw_fps,
-                    "fall_spans": [list(sp) for sp in c.fall_spans],
-                    "hf_dir": c.hf_dir,
-                }
-            )
-            + "\n"
-            for c in sealed_clips
-        ),
-        encoding="utf-8",
+def test_frame_replay_checks_exact_source_indices_and_jpeg_digests(tmp_path: Path, monkeypatch) -> None:
+    source_dir = tmp_path / "data"
+    staged = tmp_path / "staged"
+    raw_dir = tmp_path / "source_jpegs"
+    raw_dir.mkdir()
+    csv_text = (
+        "path,label,start,end,subject,cam,dataset\n"
+        "Subject2/Activity5/Trial1/Subject2Activity5Trial1Camera1,1,0,2.0073,2,1,up_fall\n"
     )
-    (data_dir / "windows_W2_F4_dense_sealed.jsonl").write_text(
-        "".join(json.dumps(r) + "\n" for r in sealed_rows),
-        encoding="utf-8",
-    )
+    camera = "Subject2/Activity5/Trial1/Camera1"
+    monkeypatch.setattr(bud, "_load_omnifall_csv", lambda: csv_text)
+    monkeypatch.setattr(bud, "_load_upfall_tree_counts", lambda *_: {camera: 110})
+    manifest = bud.build_upfall_dataset(source_dir, metadata_only=True)
+    clip_id = "upfall__s02_a05_t01_c1"
+    index_path = source_dir / bud.SOURCE_INDICES_NAME
+    source_indices = json.loads(index_path.read_bytes())[clip_id]
+    assert source_indices[10] == 68
+    assert manifest["sha256"][index_path.name] == hashlib.sha256(index_path.read_bytes()).hexdigest()
+    clips = json.loads((source_dir / "clips.jsonl").read_text(encoding="utf-8"))
+    assert bud.clip_src_indices(110, clips["raw_fps"], clips["duration"])[10] == 69
 
-    src_cache = tmp_path / "fake_hf"
-    src_cache.mkdir()
-    sample_img = src_cache / "src.jpg"
-    sample_img.write_bytes(b"\xff\xd8\xff\xe0MOCK_JPG_DATA\xff\xd9")
-    downloaded: list[str] = []
+    # Simulate the recorded release, which has no trusted index sidecar.
+    del manifest["sha256"][index_path.name]
+    expected_files = {
+        f"frames/{clip_id}/{k:06d}.jpg": f"frame_{index:04d}.jpg"
+        for k, index in [(2, 15), (6, 42), (10, 69), (14, 97)]
+    }
+    requested = []
 
-    def _fake_resize(src: Path, dst: Path) -> None:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_bytes(b"NORMALIZED:" + src.read_bytes())
+    def download(*, repo_id, repo_type, revision, filename, token):
+        assert (repo_id, repo_type, revision, token) == (bud.UPFALL_REPO, "dataset", bud.UPFALL_REV, False)
+        assert filename.startswith(f"{camera}/")
+        requested.append(filename)
+        raw_file = raw_dir / Path(filename).name
+        raw_file.write_bytes(raw_file.name.encode())
+        return str(raw_file)
 
-    monkeypatch.setattr(bud, "_resize_and_save_jpg", _fake_resize)
-
-    class _FakeHub:
-        @staticmethod
-        def hf_hub_download(repo_id: str, repo_type: str, revision: str, filename: str, token: bool) -> str:
-            assert repo_id == bud.UPFALL_REPO
-            assert revision == bud.UPFALL_REV
-            assert token is False
-            downloaded.append(filename)
-            return str(sample_img)
+    class FakeHub:
+        hf_hub_download = staticmethod(download)
 
     real_import = importlib.import_module
     monkeypatch.setattr(
-        importlib,
-        "import_module",
-        lambda name, *a, **kw: _FakeHub if name == "huggingface_hub" else real_import(name, *a, **kw),
+        importlib, "import_module", lambda name: FakeHub if name == "huggingface_hub" else real_import(name)
     )
+    monkeypatch.setattr(bud, "_resize_and_save_jpg", lambda src, dst: dst.write_bytes(src.read_bytes()))
 
-    first = bud.ensure_split_frames(data_dir, "sealed", out_dir, workers=1)
-    expected_n = sum(len(v) for v in needed_pairs.values())
-    assert first["frames_ready"] == expected_n
-    assert len(downloaded) == expected_n
+    sums_path = source_dir / "SHA256SUMS"
+    sums_lines = [f"{hashlib.sha256(name.encode()).hexdigest()}  {rel}\n" for rel, name in expected_files.items()]
+    sums_path.write_text("".join(sums_lines), encoding="utf-8")
+    manifest["sha256"][sums_path.name] = hashlib.sha256(sums_path.read_bytes()).hexdigest()
+    metadata = bud.verify_split_metadata(source_dir, "sealed", manifest["sha256"])
 
-    # Compute actual saved digests and write SHA256SUMS; second run must skip all downloads and pass SHA-256 check
-    downloaded.clear()
-    sums_lines = []
-    for cid, pairs in sorted(needed_pairs.items()):
-        for k, _ in pairs:
-            rel = f"frames/{cid}/{k:06d}.jpg"
-            h = hashlib.sha256((out_dir / rel).read_bytes()).hexdigest()
-            sums_lines.append(f"{h}  {rel}\n")
-    (data_dir / "SHA256SUMS").write_text("".join(sums_lines), encoding="utf-8")
-    (out_dir / "SHA256SUMS").unlink(missing_ok=True)
-    second = bud.ensure_split_frames(data_dir, "sealed", out_dir, workers=1)
-    assert second["sha256_verified"] == expected_n
-    assert downloaded == []
+    first_jpeg, first_raw_name = next(iter(expected_files.items()))
+    present = source_dir / first_jpeg
+    present.parent.mkdir(parents=True)
+    present.write_bytes(first_raw_name.encode())
+    first = bud.ensure_split_frames(source_dir, "sealed", staged, workers=1, metadata_sha256=metadata)
+    assert first["sha256_verified"] == len(expected_files)
+    assert requested == [f"{camera}/{name}" for name in list(expected_files.values())[1:]]
+    assert (staged / f"frames/{clip_id}/000010.jpg").read_bytes() == b"frame_0069.jpg"
 
-    # Corrupt checksum must raise RuntimeError
-    (out_dir / "SHA256SUMS").write_text(
-        sums_lines[0].replace(sums_lines[0][0], "0" if sums_lines[0][0] != "0" else "1", 1), encoding="utf-8"
+    cold_bad = tmp_path / "cold_bad"
+    monkeypatch.setattr(bud, "_resize_and_save_jpg", lambda src, dst: dst.write_bytes(b"wrong bytes"))
+    with pytest.raises(RuntimeError, match="Frame sha256 mismatch"):
+        bud.ensure_split_frames(source_dir, "sealed", cold_bad, workers=1, metadata_sha256=metadata)
+    assert not (cold_bad / f"frames/{clip_id}/000010.jpg").exists()
+
+    requested.clear()
+
+    def unexpected_csv():
+        pytest.fail("Complete frame replay should only verify local JPEGs")
+
+    monkeypatch.setattr(bud, "_load_omnifall_csv", unexpected_csv)
+    warm = bud.ensure_split_frames(
+        staged, "sealed", tmp_path / "unused", workers=1, reuse_complete_source=True, metadata_sha256=metadata
     )
-    with pytest.raises(RuntimeError, match="sha256 mismatch"):
-        bud.ensure_split_frames(out_dir, "sealed", out_dir, workers=1)
+    assert warm["out_dir"] == str(staged)
+    assert warm["sha256_verified"] == len(expected_files)
+    assert requested == []
+    (staged / first_jpeg).write_bytes(b"corrupted")
+    with pytest.raises(RuntimeError, match="Frame sha256 mismatch"):
+        bud.ensure_split_frames(staged, "sealed", staged, workers=1, metadata_sha256=metadata)
+
+    # A forged checksum manifest must fail the receipt check, and an incomplete one must fail frame verification.
+    sums_path.write_text("".join(sums_lines[1:]), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Metadata sha256 mismatch.*SHA256SUMS"):
+        bud.verify_split_metadata(source_dir, "sealed", manifest["sha256"])
+    manifest["sha256"][sums_path.name] = hashlib.sha256(sums_path.read_bytes()).hexdigest()
+    incomplete_metadata = bud.verify_split_metadata(source_dir, "sealed", manifest["sha256"])
+    with pytest.raises(RuntimeError, match="Missing SHA-256 checksum"):
+        bud.ensure_split_frames(
+            source_dir, "sealed", tmp_path / "missing_sum", workers=1, metadata_sha256=incomplete_metadata
+        )
+
+
+def test_eval_dataset_revision_is_pinned(tmp_path: Path, monkeypatch) -> None:
+    requested = []
+    snapshot_path = tmp_path / eval_v2.EVAL_DATASET_REVISION
+
+    def download(**kwargs):
+        requested.append(kwargs)
+        return str(snapshot_path)
+
+    class FakeHub:
+        snapshot_download = staticmethod(download)
+
+    monkeypatch.setattr(importlib, "import_module", lambda name: FakeHub)
+    with pytest.raises(ValueError, match="local copy"):
+        eval_v2._load_eval_data(eval_v2.EVAL_DATASET, "main", tmp_path)
+    assert not requested
+    snapshot, revision = eval_v2._load_eval_data(eval_v2.EVAL_DATASET, None, tmp_path)
+    assert snapshot.name == revision == eval_v2.EVAL_DATASET_REVISION
+    assert requested == [
+        {
+            "repo_id": eval_v2.EVAL_DATASET,
+            "repo_type": "dataset",
+            "revision": eval_v2.EVAL_DATASET_REVISION,
+            "cache_dir": tmp_path / "hf_eval_data",
+            "token": False,
+        }
+    ]
+    snapshot_path = tmp_path / ("0" * 40)
+    with pytest.raises(RuntimeError, match="snapshot does not match revision"):
+        eval_v2._load_eval_data(eval_v2.EVAL_DATASET, None, tmp_path)
+
+
+def test_eval_pose_cache_requires_pins_and_file_hashes(tmp_path: Path, monkeypatch) -> None:
+    clips = {"clip"}
+    cached = tmp_path / "cached"
+    cached.mkdir()
+    (cached / "clip.json").write_text("{}", encoding="utf-8")
+    windows = tmp_path / "windows.jsonl"
+    metadata = {windows.name: "window-digest", "SHA256SUMS": "frame-manifest-digest"}
+    launched = []
+
+    def run(command, *, env, check):
+        assert check
+        script = Path(command[3]).name
+        launched.append(script)
+        if script == "pin.py":
+            assert env["HF_HUB_OFFLINE"] == env["TRANSFORMERS_OFFLINE"] == "0"
+        else:
+            assert env["HF_HUB_OFFLINE"] == env["TRANSFORMERS_OFFLINE"] == "1"
+            assert Path(env["HF_HUB_CACHE"]).parent == Path(env["HF_HOME"])
+            assert command[command.index("--cand") + 1] == "vitpose-b-rot"
+            dest = Path(command[command.index("--pose-dir") + 1])
+            (dest / "clip.json").write_text('{"frames": []}', encoding="utf-8")
+
+    monkeypatch.setattr(eval_v2.subprocess, "run", run)
+    tail = (tmp_path, tmp_path, windows, clips, "dev", "cpu", metadata)
+    fresh, receipt = eval_v2._prepare_pose(cached, *tail)
+    assert fresh != cached
+    assert launched == ["pin.py", "pose_sparse.py"]
+    for repo, (revision, sha256) in eval_v2.pin.PINS.items():
+        assert receipt["models"][repo] == {"revision": revision, "weights_sha256": sha256}
+    assert eval_v2._prepare_pose(fresh, *tail) == (fresh, receipt)
+    assert len(launched) == 2
+    (fresh / "clip.json").write_text("tampered", encoding="utf-8")
+    rebuilt, _ = eval_v2._prepare_pose(fresh, *tail)
+    assert rebuilt != fresh
+    assert launched == ["pin.py", "pose_sparse.py"] * 2
+
+
+@pytest.mark.parametrize(
+    ("target", "changes", "error"),
+    [
+        (None, None, None),
+        ("clips.jsonl", {"subject": 2}, "invalid subject/split metadata"),
+        ("windows_W2_F4_dense_dev.jsonl", {"subject": 2}, "does not match dev clip/subject metadata"),
+        ("windows_W2_F4_dense_dev.jsonl", {"split": "sealed"}, "does not match dev clip/subject metadata"),
+        ("windows_W2_F4_dense_dev.jsonl", {"frame_times": [0.0]}, "frame times do not match its frame indices"),
+        ("margins.jsonl", None, "missing 1 look IDs"),
+        ("margins.jsonl", {"id": "unexpected"}, "unexpected or duplicate margin look ID"),
+        ("margins.jsonl", {"id": "fall|0.25", "t1": 2.25}, "unexpected or duplicate margin look ID"),
+        ("margins.jsonl", {"clip_id": "no_fall"}, "mismatched clip ID, timestamp or label"),
+        ("margins.jsonl", {"t1": 2.25}, "mismatched clip ID, timestamp or label"),
+        ("margins.jsonl", {"label": "not_fall"}, "mismatched clip ID, timestamp or label"),
+    ],
+)
+def test_eval_v2_margins_replay_checks_split_and_exact_look_coverage(
+    tmp_path: Path, monkeypatch, target: str | None, changes: dict | None, error: str | None
+) -> None:
+    clips, windows = [], []
+    for cid, label in (("fall", "fall"), ("no_fall", "not_fall")):
+        clips.append(
+            {
+                "clip_id": cid,
+                "subject": 11,
+                "split": "dev",
+                "activity": 5,
+                "n_frames": 18,
+                "duration": 2.25,
+                "fall_spans": [[0.5, 1.75]] if label == "fall" else [],
+            }
+        )
+        for t0 in (0.0, 0.25):
+            frame_idx = bud.window_frame_idx(t0, 18)
+            windows.append(
+                {
+                    "id": f"{cid}|{t0}",
+                    "clip_id": cid,
+                    "subject": 11,
+                    "split": "dev",
+                    "t0": t0,
+                    "t1": t0 + bud.LOOK_SEC,
+                    "label": label,
+                    "frame_idx": frame_idx,
+                    "frame_times": [index / bud.BASE_FPS for index in frame_idx],
+                    "frames": [f"frames/{cid}/{index:06d}.jpg" for index in frame_idx],
+                }
+            )
+    margins = [{**{key: row[key] for key in ("id", "clip_id", "t1", "label")}, "margin": 2.0} for row in windows]
+    metadata = {
+        "clips.jsonl": clips,
+        "clips_dev.jsonl": clips,
+        "windows_W2_F4_dense_dev.jsonl": windows,
+    }
+    if target is not None:
+        rows = margins if target == "margins.jsonl" else metadata[target]
+        if changes is None:
+            rows.pop()
+        else:
+            rows[0].update(changes)
+    hashes = {}
+    for name, rows in {**metadata, "margins.jsonl": margins, "SHA256SUMS": []}.items():
+        content = "".join(json.dumps(row) + "\n" for row in rows).encode()
+        (tmp_path / name).write_bytes(content)
+        hashes[name] = hashlib.sha256(content).hexdigest()
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"sha256": hashes, "sources": {}}), encoding="utf-8")
+    monkeypatch.setattr(eval_v2, "DATA_MANIFEST", manifest)
+    rule_path = tmp_path / "rule.json"
+    rule_path.write_text(json.dumps({**eval_v2.NATIVE_ZERO_RULE, "thr": 0.875}), encoding="utf-8")
+    out = tmp_path / "out"
+    args = [
+        "--data",
+        str(tmp_path),
+        "--split",
+        "dev",
+        "--out",
+        str(out),
+        "--bootstrap",
+        "8",
+        "--margins-path",
+        str(tmp_path / "margins.jsonl"),
+        "--rule-json",
+        str(rule_path),
+    ]
+
+    if error is not None:
+        with pytest.raises(ValueError, match=error):
+            eval_v2.main([*args, "--tune"])
+        assert not (out / "tuned_rule.json").exists()
+        assert not (out / "report.json").exists()
+    else:
+        assert eval_v2.main(args) == 0
+        report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+        mixed = {
+            "clips": 2,
+            "type": "mixed",
+            "fall_clips": 1,
+            "caught": 1.0,
+            "recall": 1.0,
+            "nofall_clips": 1,
+            "fa_clips": 1.0,
+            "fa_rate": 1.0,
+        }
+        assert report["by_activity"]["activity_05"] == mixed
+        assert report["native_zero"]["by_activity"]["activity_05"] == mixed
+        assert report["metrics"]["f1"] == pytest.approx(2 / 3)
+        assert report["looks"] == len(windows)
 
 
 if __name__ == "__main__":
