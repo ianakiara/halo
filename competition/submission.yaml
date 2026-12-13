@@ -1,6 +1,6 @@
 schema: 1
 track: "opt-gemma"
-partner_tracks: []
+partner_tracks: ["lovable"]
 title: Native C99 16-CPU Data-Processing Engine for gemma-4-26B-A4B-it (44.4240x Prep Clock / 3.18x Launch-to-Exit)
 description: 'Speeds up Halo''s 16-CPU text dataset preparation for google/gemma-4-26B-A4B-it in halo/data/pipeline/fast_text_prep.py, halo/data/pipeline/native_bpe/, and halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}. This upgraded native_bpe V3.1 engine compiles 15 modular C99+pthreads translation units in parallel per launch into a PID-owned temporary directory (with GCC -O1 on JSON/BFD cold TUs and single-copy non-cloned BPE core), combining O(1) direct-verify whole-word vocabulary verification (hbpe_direct_verify.c, hbpe_piece_inl.h), an exact 2 KB Gemma Metaspace merge-adjacency lookup table with load-time injective vocab-ID verification and ASCII fast path (hbpe_json_build.c, hbpe_bpe_gemma.c), SWAR/ASCII pre-tokenization fused with hot-TU BPE encoding, embedded Unicode 16.0 LUT, fused multithreaded Snappy + scatter-free Parquet V1 Thrift decoding with LPT load balancing, exact TRL-parity best-fit-decreasing packing, zero-flat-ids streaming K-shard Arrow IPC writes with staged directory swap and BaseException cleanup, fork-safe ref-counted Rayon env scoping, Rust fallback, and warn-once fallback logging. Measured directly on the exact final code tree (commit c177bbc139d1efc4f2ab900bfef51de1287045d1, halo tree 00a55c8cedb6666e6b0acf52f0173b6c180199c2; zero code edits after measurement) vs stock base db5cca3f on an x86_64 host (AMD EPYC 9555, 16 pinned physical cores 0-15 on NUMA node 0, CPU-only GPU 0 MiB, local /tmp NVMe): gemma4-26b-a4b-data-processing-cpu16 reaches 44.4240x (+4342.40%) on the measured preparation clock (4296.1 -> 190845.9 rows/s conservative; 4296.0 -> 190846.0 in compare.py report; 23.277 s -> 0.5240 s over 100,000 FineWeb-Edu rows; noise +/-3.16%; prep warm-up 0.533 s, prep warm-up ratio 1.018) and 3.18x on launch-to-exit wall clock (median 33.1 s base -> 10.4 s head, saving 22.75 s in prep clock and 22.70 s launch-to-exit; warm-up launch 10.4 s, launch warm-up ratio 1.000), with 10/10 interleaved repeats passing all four kit checks (inputs, batch_digests, cold_launches, whole_launch) and 0/22 fallback warnings, using Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, and pyarrow 24.0.0. Same-host paired A/B on 8 pinned vCPUs of Intel(R) Xeon(R) CPU @ 2.20GHz (Linux 6.6.159+ x86_64, gcc 13.3.0; receipts/same_host_ab_v3_vs_daf09725.json, receipts/same_host_ab_env.txt) comparing pre-fix V3 commit 3c32261c (halo 6bade07b, native_bpe 84658ac1, csrc 1ed037ad) against prior lock daf09725 (whose historical 31.2630x EPYC 7B13 receipt measured c0bc3baa before Python hardening) confirms 1.6317x (+63.17%, 21824.5 -> 35612.5 rows/s, map stage 2.16x faster, bit-exact batch digests); 50/50 CPU tests pass on Linux GCC 13 and macOS strict -Werror on final commit c177bbc1. Tokenizer and config files are read at model revision 4d7ae4984b7db7de8f8457170b3f1a419ee76d52. Derived values: results/gemma4-26b-a4b-data-processing-cpu16/receipts/derived_numbers.json.'
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
@@ -32,7 +32,7 @@ result:
 optimization:
   category: data-processing
   dataset: HuggingFaceFW/fineweb-edu
-  subset: sample-10BT, revision 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9, as the reference row pins it
+  subset: "sample-10BT"
   dataset_reason: ''
   post: ''
 finetune:
@@ -46,15 +46,20 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: ''
-  url: ''
-  video: ''
+  used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
+  url: ""
+  video: ""
 final_review: false
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/opt-gemma.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/google/gemma-4-26B-A4B-it
-writeup: ''
+- https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/blob/87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/10BT/000_00000.parquet
+- https://www.unicode.org/Public/16.0.0/ucd/
+- https://pypi.org/project/trl/1.14.2/
+- https://pypi.org/project/tokenizers/0.23.1/
+- https://pypi.org/project/pyarrow/24.0.0/
+writeup: "https://huggingface.co/spaces/Anivashisht/opt-gemma-cpu16"
 artifacts:
 - results/gemma4-26b-a4b-data-processing-cpu16/result.json
 - results/gemma4-26b-a4b-data-processing-cpu16/receipts/derived_numbers.json
@@ -82,3 +87,4 @@ limitations: 'CPU text data processing only (data-processing category); measured
 extra:
   model: "google/gemma-4-26B-A4B-it"
   reference_row: "gemma4-26b-a4b-data-processing-cpu16"
+  dataset_revision: "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9"

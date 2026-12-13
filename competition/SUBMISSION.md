@@ -6,14 +6,11 @@
 - Model: `google/gemma-4-26B-A4B-it` (`rev 4d7ae4984b7db7de8f8457170b3f1a419ee76d52`)
 - Category (optimization tracks): `data-processing`
 - Reference row (optimization tracks): `gemma4-26b-a4b-data-processing-cpu16`
-- Best-use tracks: none (`partner_tracks: []`)
+- Best-use tracks: `lovable`
 - Team lead: @ianakiara
 - Contributors: @ianakiara, @anispiderman
 - Branch of the public fork that holds the final code: `submit/opt-gemma`
-- Shared-code disclosure: upgraded `native_bpe` V3.1 tree (`halo/` `00a55c8cedb6666e6b0acf52f0173b6c180199c2`,
-  `receipts/source_trees.json`), combining the shared `native_bpe` engine (`fca8e3a3`) with `opt-hf`'s direct-verify
-  path (`b14e20ec`), Gemma-specific 2 KB merge-adjacency lookup with injective vocab-ID verification, and GCC `-O1`
-  JSON/BFD tuning; distinct from the other five CPU16 branches.
+- Shared-code disclosure: the six CPU16 entries share one `native_bpe` engine (`halo/` `fca8e3a3`, unchanged in `submit/opt-nemotron`, `submit/opt-inkling` and `submit/opt-mistral`); the same engine serves the Nemotron, Qwen, gpt-oss, Gemma, Inkling and Mistral tokenizers, each timed on its own reference row ([source trees](../results/gemma4-26b-a4b-data-processing-cpu16/receipts/source_trees.json)). This branch's V3.1 tree adds `opt-hf`'s direct-verify path, a Gemma-specific 2 KB merge-adjacency lookup with injective vocab-ID verification and GCC `-O1` JSON/BFD tuning. It ships exactly the `halo/` (`00a55c8c`) and `tests/` (`8fac7aab`) trees that [`result.json`](../results/gemma4-26b-a4b-data-processing-cpu16/result.json) timed at `c177bbc1`. This entry reports the `gemma4-26b-a4b-data-processing-cpu16` reference row.
 
 ## What changed and why
 
@@ -79,6 +76,11 @@ python scripts/benchmarks/reference/compare.py run gemma4-26b-a4b-data-processin
 - Known issues disclosed for post-flip cleanup: `native_bpe` skips non-special `added_tokens` checks; lazy Parquet
   text projection hides non-text/image columns if mixed into a text-mode Parquet file (`o200k` U+017F and Gemma aliased
   vocab IDs are handled in this tree). One test helper stubs fast entry points ([`SUBMISSION_DETAILS.md`](SUBMISSION_DETAILS.md#limits)).
+
+## Platforms used
+
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment
 
