@@ -148,7 +148,8 @@ explicit = true
 target-version = "py312"
 line-length = 119
 # docker/vllm/parity/fixtures carries hub remote-code modules verbatim.
-extend-exclude = ["docker/vllm/parity/fixtures"]
+# scripts/competition/opt_meta/receipts holds SHA256SUMS-pinned receipt-kit scripts, kept byte for byte.
+extend-exclude = ["docker/vllm/parity/fixtures", "scripts/competition/opt_meta/receipts"]
 
 [tool.ruff.lint]
 # E,F,W,I = pycodestyle/pyflakes/isort; UP = pyupgrade; B = bugbear; C4 = comprehensions;

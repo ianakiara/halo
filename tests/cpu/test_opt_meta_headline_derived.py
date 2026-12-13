@@ -94,12 +94,14 @@ def test_prose_carries_the_derived_values():
     page = (COMPETITION / "SUBMISSION.md").read_text(encoding="utf-8")
     details = (COMPETITION / "SUBMISSION_DETAILS.md").read_text(encoding="utf-8")
     manifest = yaml.safe_load((COMPETITION / "submission.yaml").read_text(encoding="utf-8"))
+    # The receipt's measured commit, named by its in-history twin (same halo/ tree) as the page does.
+    measured = {"3472e64d": "2da71c43"}.get(_result()["head_commit"][:8], _result()["head_commit"][:8])
 
-    assert _has(page, f"base **{base}**, this branch **{head}** = **{gain}x (+{pct}%)**")
+    assert _has(page, f"base **{base}**, measured commit `{measured}` **{head}** = **{gain}x (+{pct}%)**")
     assert _has(details, f"`{base} -> {head} tokens/s/GPU` = **`{gain}x (+{pct}%)`**")
     assert _has(details, f"(`{base}`, `{head}`; the geometric mean as")
     assert _has(details, f"`{gain}x (+{pct}%)` gain")
-    assert _has(manifest["title"], f"({gain}x Step-Time)")
+    assert _has(manifest["title"], f"({gain}x step time, measured at commit {measured};")
     assert _has(manifest["description"], f": {base} -> {head} tokens/s/GPU ({gain}x, +{pct}%,")
 
     paired, head_only = _row_points(both_fit=True), _row_points(both_fit=False)
@@ -109,7 +111,7 @@ def test_prose_carries_the_derived_values():
     ]
     head_once = list(dict.fromkeys(k for _, k in head_only))
     assert re.findall(
-        rf"^- seq (\d+k) / (\d+k), batch 1: the base does not fit; this branch {num} / {num} \(head only",
+        rf"^- seq (\d+k) / (\d+k), batch 1: the base does not fit; `{measured}` {num} / {num} \(head only",
         page,
         flags=re.M,
     ) == [(*(f"{int(k.split('x')[0]) // 1024}k" for k in head_once), *(pts[k]["head_rate"] for k in head_once))]

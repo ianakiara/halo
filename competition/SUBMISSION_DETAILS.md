@@ -27,7 +27,7 @@ the points both sides fit (`1378.9`, `4118.3`; the geometric mean as `scripts/be
 
 ## What changed and why
 
-Source references below use `103d3d1a238989edc881ec2fb71cbae87961ece1`. The result measures `3472e64d`. The [revision history](#result) identifies the differences.
+Source references below use `103d3d1a238989edc881ec2fb71cbae87961ece1`. The result measures `2da71c43` (the kit ran `3472e64d`, the same `halo/` tree). The [revision history](#result) identifies the differences.
 
 ### Separate the trainer from the model
 
@@ -66,7 +66,7 @@ The official kit ran `muse-glimmer-30b-sft-lora-1gpu` on one RTX 6000 PRO with s
 
 | Measurement | Revision and scope |
 | --- | --- |
-| Reference comparison | Base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` against `3472e64d7d73fdf23a780071479b7799192efbff`. All throughput figures below come from this comparison. |
+| Reference comparison | Base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` against `3472e64d7d73fdf23a780071479b7799192efbff` (the same `halo/` tree as `2da71c43aed2e954544429fbf66bc27db5956288`, in this branch's history). All throughput figures below come from this comparison. |
 | Cold command | `73e56f116d73773ad95f40b5d0ab7c877c5f07da` includes the SM120 per-segment routing change and a CPU warm-up RNG guard (`halo/models/families/muse_glimmer.py:913-922`, `halo/models/families/muse_glimmer.py:2287-2294`). The single 2048×1 run supplies `run.minutes`. |
 | Source described here | `103d3d1a238989edc881ec2fb71cbae87961ece1` also returns unsupported single projections to PEFT and restores output shape outside the custom autograd function so mixed adapters can update rows in place (`halo/models/families/muse_glimmer.py:352-365`, `halo/kernels/fp8_frozen_lora.py:846-854`). This revision has no new sweep or cold timing. |
 
