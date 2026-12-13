@@ -8,7 +8,7 @@
 - Reference row (optimization tracks): N/A
 - Best-use tracks: openrouter
 - Team lead: @ianakiara
-- Branch of the public fork that holds the final code: codex/ft-hf-studio-public20 (proposed)
+- Branch of the public fork that holds the final code: codex/ft-hf-studio-public20
 
 ## What changed and why
 
@@ -51,4 +51,4 @@ Development informed model selection. Most chats contained replies. The separate
 
 ## Acknowledgment
 
-- Rules read and accepted by: pending each participant’s handle and date
+- Rules read and accepted by: @ianakiara, 2026-12-12; @anispiderman, 2026-12-12
