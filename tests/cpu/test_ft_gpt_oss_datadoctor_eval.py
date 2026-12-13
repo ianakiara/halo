@@ -283,3 +283,7 @@ def test_capped_reply_cannot_earn_a_hit(tmp_path: Path, monkeypatch: pytest.Monk
         not c["lenient_valid"] and not c["strict_valid"] and c["winner"] is None and c["hit"] == 0 for c in calls
     )
     assert all(r["blind_hit"] == r["swap_vote_score"] == 0 for r in json.loads(output.read_text())["items"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

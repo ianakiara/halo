@@ -124,7 +124,7 @@ The launcher runs one measurement. Set `ARM=both` to compare models. The default
 - `SUITE=rb2` is the default. `rb2_quick` (120 items) and `rb2_300` (300) are verification subsets. Use `SUITE=rb1` for RewardBench v1 or `SUITE=all` for both benchmarks.
 - `SUITE=generic TASKS=/path/to/fresh.jsonl` takes one JSON object per line with `prompt`, `chosen` and `rejected`. Optional keys include `row_id` and `subset`.
 - The 1,024-token runs use up to 128 concurrent vLLM requests. HF uses batch size 16 for RB2 and 24 for RB1. `GPUS` sets the device count for local generation (default visible CUDA devices on one node, ≥48 GB per BF16 copy).
-- Set `MODEL` to a local adapter directory. Without it, `resolve_default_model_arg` in `run_submission_eval.py` checks `artifacts/datadoctor_gptoss/adapter` and then `finetune.checkpoint`. That field is empty until publication. To specify a Hub adapter outside the manifest use `ARM=trained` (`infer_arm_from_model`).
+- Set `MODEL` to a local adapter directory. Without it, `resolve_default_model_arg` in `run_submission_eval.py` checks `artifacts/datadoctor_gptoss/adapter` and then `finetune.checkpoint`, which holds the published adapter `Anivashisht/ft-gpt-oss-fastjudge`. To specify a Hub adapter outside the manifest use `ARM=trained` (`infer_arm_from_model`).
 
 
 The judges set the model with `MODEL` and the seeds with `SEEDS` (space-separated integers, default `17 29 43`, passed to `--seeds`). A seed fixes each row's blind A/B order (an RB2 row is one duel); every row is generated in both orders with greedy decoding, so a new seed re-scores the same replies, and the receipt's `blind_3seed_mean` is the mean over the seeds given.

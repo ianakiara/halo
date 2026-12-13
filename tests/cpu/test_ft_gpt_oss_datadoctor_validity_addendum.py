@@ -436,3 +436,7 @@ def test_inconsistent_legacy_cap_requires_explicit_rescoring(tmp_path: Path):
     _write_jsonl(trained, [row])
     with pytest.raises(ValueError, match="capped"):
         evaluate_validity_addendum(base, trained)
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
