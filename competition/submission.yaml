@@ -4,11 +4,11 @@ schema: 1
 
 track: "ft-gemma"
 
-partner_tracks: []
+partner_tracks: ["lovable"]
 
 title: "Gemma 4 E2B LoRA for UP-Fall"
 
-description: "Upgrades Closeby's 2 s sliding-window Gemma 4 E2B LoRA fall detector (`google/gemma-4-E2B`, stock Halo SFT with zero `halo/` edits) from the small GMNCSA24-FO/Essex split (57 fall training windows) to a strictly subject-disjoint UP-Fall benchmark (`hanhutdev/UP_fall_dataset` + `simplexsigil2/omnifall` `labels/up_fall.csv`: 1,084 clips across 17 subjects; 1,965 balanced 48.1%/51.9% train windows with ~16.6x more fall signal), pairs LoRA r=16/alpha=32 across all LM attention+MLP linear projections (`945` fall / `1,020` hard-negative ADL windows), and evaluates with sparse RT-DETR/ViTPose pose lines and fp32 logit margins with DEV-selected rules (reported). Across 3 deterministic SEALED repeats on 4 unseen subjects (262 camera clips, 9,590 dense 0.25 s looks): clip F1 improves from 0.6064 (always-alert bare, 148/148 false alarms, 187.3481 FA/hr) to 0.95 (114/114 falls caught, 12/148 false-alarm clips, 15.1904 FA/hr; AUROC 0.9661 vs 0.2669 bare). At uncalibrated native thr=0.0, clip F1 is 0.8321 (46/148 FA vs 148/148 bare), and two independent retrains (seeds 43, 44) both hit 0.9500 SEALED clip F1."
+description: "Upgrades Closeby's 2 s sliding-window Gemma 4 E2B LoRA fall detector (`google/gemma-4-E2B`, stock Halo SFT with zero `halo/` edits) from the small GMNCSA24-FO/Essex split (57 fall training windows) to a strictly subject-disjoint UP-Fall benchmark (`hanhutdev/UP_fall_dataset` + `simplexsigil2/omnifall` `labels/up_fall.csv`: 1,084 clips across 17 subjects; 1,965 balanced 48.1%/51.9% train windows with ~16.6x more fall signal), pairs LoRA r=16/alpha=32 across all LM attention+MLP linear projections (`945` fall / `1,020` hard-negative ADL windows), and evaluates with sparse RT-DETR/ViTPose pose lines and fp32 logit margins with DEV-selected rules (reported). Across 3 deterministic SEALED repeats on 4 unseen subjects (262 camera clips, 9,590 dense 0.25 s looks): clip F1 improves from 0.6064 (always-alert bare, 148/148 false alarms, 187.3481 FA/hr) to 0.95 (114 of 114 fall clips caught, 12/148 false-alarm clips, 15.1904 FA/hr; AUROC 0.9661 vs 0.2669 bare). At uncalibrated native thr=0.0, clip F1 is 0.8321 (46/148 FA vs 148/148 bare), and two independent retrains (seeds 43, 44) both hit 0.9500 SEALED clip F1."
 
 base_commit: "f46dfdbb0bd1217101ed308fd449485d0602d01e"
 
@@ -17,7 +17,7 @@ run:
   config: "scripts/fall_stream_v2/configs/e2b_sft_v2.yaml.tmpl"
   gpus: 1
   hardware: "H200"
-  minutes: null
+  minutes: 25  # estimate from component timings, not a measured end-to-end run (see notes)
 
 result:
   metric: "sealed clip-level F1 of fall alerts"
@@ -26,7 +26,7 @@ result:
   value: 0.95
   repeats: 3
   seed: 42
-  conditions: "262 SEALED UP-Fall camera clips from held-out Subjects 2, 4, 15, 16 (paired Camera 1 and Camera 2 views of the same trials are dependent) (114 clips with annotated fall spans across activities 1-5; 148 zero-span clips across activities 5-11: 142 ADL clips in activities 6-11 plus 6 empty-span clips in activity 5 from OmniFall labels/up_fall.csv), 9,590 dense 0.25 s looks (4 frames per 2 s window, budget 70, sparse RT-DETR + ViTPose-base pose lines, fp32 logit margin of true vs false answer tokens), read 3 times per side on 1x NVIDIA H200 (seeds 42, 43, 44; deterministic scoring seed 0). DEV-selected rules (reported on Subjects 11, 17, 132 clips, 4,836 looks, lock chronology not independently verifiable): adapter 0.25 s, 1-of-1, margin >= +4.375; bare base model 0.25 s, 1-of-1, margin >= +0.875. Catch = alert in [fall_start, fall_end + 2.0s]. The 95% CIs use 1,000 clip-level bootstrap draws (seed 0). Paired views can make these intervals narrower than trial-level intervals. All point estimates conservatively rounded to 4 decimals against our entry."
+  conditions: "262 SEALED UP-Fall camera clips from held-out Subjects 2, 4, 15, 16 (paired Camera 1 and Camera 2 views of the same trials are dependent) (114 clips with annotated fall spans across activities 1-5; 148 zero-span clips across activities 5-11: 142 ADL clips in activities 6-11 plus 6 empty-span clips in activity 5 from OmniFall labels/up_fall.csv), 9,590 dense 0.25 s looks (4 frames per 2 s window, budget 70, sparse RT-DETR + ViTPose-base pose lines, fp32 logit margin of true vs false answer tokens), read 3 times per side for the seed-42 adapter on 1x NVIDIA H200, with single passes for the seed-43 and seed-44 retrains (deterministic scoring seed 0). DEV-selected rules (reported on Subjects 11, 17, 132 clips, 4,836 looks, lock chronology not independently verifiable): adapter 0.25 s, 1-of-1, margin >= +4.375; bare base model 0.25 s, 1-of-1, margin >= +0.875. Catch = alert in [fall_start, fall_end + 2.0s]. The 95% CIs use 1,000 clip-level bootstrap draws (seed 0). Paired views can make these intervals narrower than trial-level intervals. All point estimates conservatively rounded to 4 decimals against our entry."
   points:
     - {label: "sealed clip F1 (95% CI base [0.5525, 0.6633], adapter [0.9182, 0.9764]. Clip-level bootstrap with paired views can give narrower intervals than trial-level resampling)", baseline: 0.6064, value: 0.95}
     - {label: "sealed look AUROC (95% CI base [0.2381, 0.2979], adapter [0.9567, 0.9746]. Clip-level bootstrap with paired views can give narrower intervals than trial-level resampling)", baseline: 0.2669, value: 0.9661}
@@ -68,7 +68,7 @@ optimization:
 finetune:
   checkpoint: "Anivashisht/halo-gemma-4-e2b-upfall-v2-lora"
   recipe: "scripts/fall_stream_v2/configs/e2b_sft_v2.yaml.tmpl"
-  command: "PYTHONPATH=\"$ROOT\" python3 -m torch.distributed.run --standalone --nproc_per_node=1 \"$ROOT/scripts/training/sft.py\" \"$OUT/train.yaml\" --report_to=none"
+  command: "bash scripts/fall_stream_v2/train_v2.sh"
   dataset: "Anivashisht/halo-upfall-stream-v2-train"
   dataset_code: "scripts/fall_stream_v2/"
   generated_with: []
@@ -77,24 +77,24 @@ finetune:
   post: ""
 
 partner:
-  used: ""
+  used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
   url: ""
   video: ""
 
 final_review: false
 
-trajectories: []  # TODO(owner): Add the scanned, redacted archive for this submission.
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/ft-gemma.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/antigravity_trajectory_ft_meta_and_gemma_v2.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 
 builds_on:
   - "whitecircle/halo competition branch f46dfdbb0bd1217101ed308fd449485d0602d01e"
   - "google/gemma-4-E2B rev 433813a669639fd7eaa83155828e9000ed357d53 (Apache 2.0)"
   - "hanhutdev/UP_fall_dataset rev 840cc48eed1503982f64f77ffb023853a06d9058 (UP-Fall Multimodal Fall Detection raw camera frames; Martinez-Villasenor et al., 2019)"
-  - "simplexsigil2/omnifall rev 83572a37b9e3081df8c06a56874b1d1f2a19386c (CC BY-NC 4.0; labels/up_fall.csv temporal fall annotations)"
+  - "simplexsigil2/omnifall rev 83572a37b9e3081df8c06a56874b1d1f2a19386c (CC BY-NC-SA 4.0; labels/up_fall.csv temporal fall annotations)"
   - "PekingU/rtdetr_r50vd_coco_o365 rev 457857cec8ac28ddede40ecee9eed2beca321af8 (Apache 2.0; frozen pose person detector)"
   - "usyd-community/vitpose-base-simple rev a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45 (Apache 2.0; frozen pose keypoints)"
   - "Closeby v1 scripts/fall_stream/ scorer, prompt format, and rule engine (by @ianakiara on ft/gemma-fall-stream)"
 
-writeup: ""
+writeup: "https://huggingface.co/spaces/Anivashisht/ft-gemma-closeby"
 
 artifacts:
   - "competition/receipts_v2/sealed_r3_aggregate.json"
@@ -131,9 +131,9 @@ agents:
   - {name: "Claude Code", model: "Claude Opus 5.5 (v1 fall_stream foundation)"}
   - {name: "Codex", model: "GPT Sol 6.2 (v1 fall_stream foundation)"}
 
-notes: "Zero edits to halo/, scripts/benchmarks/reference/, or .github/. Reported adapter weights sha256: a73aa4aeb38c8e6f64cade7bcc014370c8387d1a99bfb12be8b3e6a8abd932df (adapter_config.json: 881da3f9c5b99eaeb1d77322744123bd2e3719f82bce972fc24db9c2b61326ad; score_stream directory digest c2dfb91b75d9ce93aa49b02a9b18c9afac42c04cd5c906f015116561550d5292). Subject leakage audit: OmniFall splits/cs/up_fall CSVs had overlapping subjects (11, 15, 16) and were discarded; build_upfall_dataset.py enforces a strict 11/2/4 subject-disjoint split (TRAIN 1,3,5,6,7,8,9,10,12,13,14; DEV 11,17; SEALED 2,4,15,16) with 0/0/0 subject/clip/frame overlap verified in manifest.json. Cold eval wrapper scripts/fall_stream_v2/eval_v2.sh auto-fetches missing UP-Fall JPG frames from pinned hanhutdev/UP_fall_dataset when given the public HF eval dataset Anivashisht/halo-upfall-stream-v2-eval (verified against SHA256SUMS). Activity 05 disclosure: OmniFall labels/up_fall.csv marks 18 of 24 SEALED activity_05 clips with fall spans (18/18 caught) and 6 with empty spans (all 6 alarmed by both base and trained, accounting for 6 of trained's 12 total fa_clips alongside 1 in activity_06 and 5 in activity_11; the historical report.json by_activity.activity_05 divides 18 caught by 24 total clips and suppresses intra-activity zero-span FAs because any(is_fall) is true, so sealed_r3_aggregate.json documents both raw and span-exact counts). Timings on 1x NVIDIA H200: SFT 246 steps = 543.7 s (s44 log); SEALED eval (with pre-computed pose) = 237.7-241.5 s per pass (~4.0 min); sparse pose extraction = 627.88 s for 11,474 SEALED frames (~6.1 min extrapolated for 6,673 unique train frames). End-to-end runtime is unmeasured. Owner fills finetune.post and writeup once Lovable writeup & X post are live before setting final_review: true."
+notes: "Zero edits to halo/, scripts/benchmarks/reference/, or .github/. Reported adapter weights sha256: a73aa4aeb38c8e6f64cade7bcc014370c8387d1a99bfb12be8b3e6a8abd932df (adapter_config.json: 881da3f9c5b99eaeb1d77322744123bd2e3719f82bce972fc24db9c2b61326ad; score_stream directory digest c2dfb91b75d9ce93aa49b02a9b18c9afac42c04cd5c906f015116561550d5292). Subject leakage audit: OmniFall splits/cs/up_fall CSVs had overlapping subjects (11, 15, 16) and were discarded; build_upfall_dataset.py enforces a strict 11/2/4 subject-disjoint split (TRAIN 1,3,5,6,7,8,9,10,12,13,14; DEV 11,17; SEALED 2,4,15,16) with 0/0/0 subject/clip/frame overlap verified in manifest.json. Cold eval wrapper scripts/fall_stream_v2/eval_v2.sh auto-fetches missing UP-Fall JPG frames from pinned hanhutdev/UP_fall_dataset when given the public HF eval dataset Anivashisht/halo-upfall-stream-v2-eval (verified against SHA256SUMS). Activity 05 disclosure: OmniFall labels/up_fall.csv marks 18 of 24 SEALED activity_05 clips with fall spans (18/18 caught) and 6 with empty spans (all 6 alarmed by both base and trained, accounting for 6 of trained's 12 total fa_clips alongside 1 in activity_06 and 5 in activity_11; the historical report.json by_activity.activity_05 divides 18 caught by 24 total clips and suppresses intra-activity zero-span FAs because any(is_fall) is true, so sealed_r3_aggregate.json documents both raw and span-exact counts). Timings on 1x NVIDIA H200: SFT 246 steps = 543.7 s (s44 log); SEALED eval (with pre-computed pose) = 237.7-241.5 s per pass (~4.0 min); sparse pose extraction = 627.88 s for 11,474 SEALED frames (~6.1 min extrapolated for 6,673 unique train frames). run.minutes 25 is an estimate from these component timings; end-to-end runtime is unmeasured. finetune.command runs scripts/fall_stream_v2/train_v2.sh, which stages data, pose and model under $HALO_DATA_ROOT (default $TMPDIR), renders train.yaml there and runs stock scripts/training/sft.py. Owner fills finetune.post once the X post is live before setting final_review: true. Judges score the published adapter by running `finetune.eval_command` with `ADAPTER=Anivashisht/halo-gemma-4-e2b-upfall-v2-lora` and `ADAPTER_REVISION=7673ab02339ad14691576649ce05daedca9b6dc4`; an empty `ADAPTER` scores the base model."
 
-limitations: "Fall detection only; no claim on inactivity, vital signs, or medical distress. Margin classifier over fixed true/false answer tokens rather than a general chat model. Slight median TTA slowdown of +0.0657 s vs bare (1.4089 s vs 1.3432 s) because bare alarms continuously on 100% of clips. All UP-Fall splits use one staged lab and the same two cameras, with healthy young volunteers performing staged falls and 12 s clipped ADLs. V1 and v2 use different cohorts, so their scores are not directly comparable. The 15.1904 FA/hr rate (5/24 on laying activity_11, 1/22 on walking activity_06, 6/6 on zero-span activity_05 clips) does not measure multi-hour unconstrained home false-alarm rates. Upstream OmniFall annotations carry a CC BY-NC 4.0 non-commercial license."
+limitations: "Fall detection only; no claim on inactivity, vital signs, or medical distress. Margin classifier over fixed true/false answer tokens rather than a general chat model. Slight median TTA slowdown of +0.0657 s vs bare (1.4089 s vs 1.3432 s) because bare alarms continuously on 100% of clips. All UP-Fall splits use one staged lab and the same two cameras, with healthy young volunteers performing staged falls and 12 s clipped ADLs. V1 and v2 use different cohorts, so their scores are not directly comparable. The 15.1904 FA/hr rate (5/24 on laying activity_11, 1/22 on walking activity_06, 6/6 on zero-span activity_05 clips) does not measure multi-hour unconstrained home false-alarm rates. The OmniFall README specifies CC BY-NC-SA 4.0 for annotations and split definitions. The original UP-Fall frame terms apply separately."
 
 extra:
   model: "google/gemma-4-E2B"

@@ -1,6 +1,6 @@
 # UP-Fall v2 DEV selection record
 
-The reported selection used DEV subjects 11 and 17. The lock chronology is not independently verifiable. The selection record and SEALED results first appear together in `b2ae7857`. The artifact hashes identify the inputs and checkpoint used, and carry no selection timestamp.
+The reported selection used DEV subjects 11 and 17. The lock chronology is not independently verifiable. The selection record and SEALED results first appear together in `64ed75ab`. The artifact hashes identify the inputs and checkpoint used, and carry no selection timestamp.
 
 ## 1. Strictly Subject-Disjoint UP-Fall Benchmark
 

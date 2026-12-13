@@ -17,7 +17,7 @@ V2 uses the same scorer, prompt (`p0`), vision budget, pose schema, and alert st
 
 ## DEV results
 
-The reported DEV selection used 132 clips and 4,836 looks from subjects 11 and 17. The lock chronology is not independently verifiable. The selection record and SEALED results first appear together in `b2ae7857`.
+The reported DEV selection used 132 clips and 4,836 looks from subjects 11 and 17. The lock chronology is not independently verifiable. The selection record and SEALED results first appear together in `64ed75ab`.
 
 | Arm / Checkpoint | Rule (DEV-tuned) | DEV Clip F1 | DEV AUROC | DEV Caught | DEV FA Clips | DEV `native_zero` F1 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

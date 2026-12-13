@@ -1,5 +1,5 @@
 ---
-license: cc-by-nc-4.0
+license: cc-by-nc-sa-4.0
 tags:
   - halo
   - white-circle-halo-competition
@@ -22,5 +22,9 @@ All three splits share one staged lab and the same two cameras.
 
 ## Upstream Attribution
 
-- `hanhutdev/UP_fall_dataset` (`840cc48eed1503982f64f77ffb023853a06d9058`) & `simplexsigil2/omnifall` `labels/up_fall.csv` (`83572a37b9e3081df8c06a56874b1d1f2a19386c`, CC BY-NC 4.0).
+- `hanhutdev/UP_fall_dataset` (`840cc48eed1503982f64f77ffb023853a06d9058`) & `simplexsigil2/omnifall` `labels/up_fall.csv` (`83572a37b9e3081df8c06a56874b1d1f2a19386c`, CC BY-NC-SA 4.0).
 - UP-Fall Dataset (Martinez-Villasenor et al., Sensors 2019). Non-commercial research terms apply.
+
+The [OmniFall README](https://huggingface.co/datasets/simplexsigil2/omnifall/blob/83572a37b9e3081df8c06a56874b1d1f2a19386c/README.md#license) specifies [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) for the annotations and split definitions. We used its UP-Fall timestamps to label two-second windows and grouped clips by participant. UP-Fall video frames remain subject to the original dataset terms.
+
+The same ShareAlike terms apply to the adapted annotations in this release.

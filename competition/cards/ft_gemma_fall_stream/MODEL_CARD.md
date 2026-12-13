@@ -55,5 +55,7 @@ SPLIT=sealed SEED=42 ADAPTER=Anivashisht/halo-gemma-4-e2b-upfall-v2-lora \
 ## Limitations
 
 - TRAIN, DEV, and SEALED share one staged lab and the same two cameras. The `15.1904 FA/hr` measurement applies to these short clips of healthy volunteers. Unconstrained home performance is unmeasured.
-- OmniFall temporal annotations carry a CC BY-NC 4.0 license. UP-Fall frames carry the dataset's research terms.
+- OmniFall temporal annotations carry a CC BY-NC-SA 4.0 license. UP-Fall frames carry the dataset's research terms.
 - Slightly slower median time to alert than always-alert bare (`1.4089 s` vs `1.3432 s`).
+
+The [OmniFall README](https://huggingface.co/datasets/simplexsigil2/omnifall/blob/83572a37b9e3081df8c06a56874b1d1f2a19386c/README.md#license) specifies [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) for the annotations and split definitions. We used its UP-Fall timestamps to label two-second windows and grouped clips by participant. UP-Fall video frames remain subject to the original dataset terms.

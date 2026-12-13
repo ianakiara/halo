@@ -1,5 +1,5 @@
 ---
-license: cc-by-nc-4.0
+license: cc-by-nc-sa-4.0
 tags:
   - halo
   - white-circle-halo-competition
@@ -25,6 +25,10 @@ It provides subject-disjoint window manifests and clip annotations for training 
 | Source repo / paper | Revision | License | Role |
 | --- | --- | --- | --- |
 | `hanhutdev/UP_fall_dataset` | `840cc48eed1503982f64f77ffb023853a06d9058` | UP-Fall Research | Raw multi-camera JPG frames (Cameras 1 & 2) |
-| `simplexsigil2/omnifall` (`labels/up_fall.csv`) | `83572a37b9e3081df8c06a56874b1d1f2a19386c` | CC BY-NC 4.0 | Temporal fall start/end annotations |
+| `simplexsigil2/omnifall` (`labels/up_fall.csv`) | `83572a37b9e3081df8c06a56874b1d1f2a19386c` | CC BY-NC-SA 4.0 | Temporal fall start/end annotations |
 
 Cite UP-Fall: Lourdes Martinez-Villasenor, Hiram Ponce, Jorge Brieva, Ernesto Moya-Albor, Jose Nunez-Martinez, and Carlos Penafurt-Asturiano, *"UP-Fall Detection Dataset: A Multimodal Approach"*, Sensors 19(9):1988, 2019.
+
+The [OmniFall README](https://huggingface.co/datasets/simplexsigil2/omnifall/blob/83572a37b9e3081df8c06a56874b1d1f2a19386c/README.md#license) specifies [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) for the annotations and split definitions. We used its UP-Fall timestamps to label two-second windows and grouped clips by participant. UP-Fall video frames remain subject to the original dataset terms.
+
+The same ShareAlike terms apply to the adapted annotations in this release.
