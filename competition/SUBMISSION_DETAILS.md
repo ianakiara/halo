@@ -5,9 +5,9 @@ that `SUBMISSION.md` carried before the one-page trim, with claims a review foun
 source of each seed in its Randomness line. Derived figures, computed by
 `scripts/competition/opt_meta/derive_headline.py` from the measured per-point throughputs in
 `results/muse-glimmer-30b-sft-lora-1gpu/result.json` and rounded as in Rounding below: the two geomean throughputs over
-the points both sides fit (`1371.6`, `2895.7`; the geometric mean as `scripts/benchmarks/reference/judging.py`
-`geometric_mean` computes it), the kit's `2.1112x (+111.12%)` gain (`verdict.gain`) and the kit's per-point speedups
-(`1.940x` ... `2.224x`).
+the points both sides fit (`1378.9`, `4118.3`; the geometric mean as `scripts/benchmarks/reference/judging.py`
+`geometric_mean` computes it), the kit's `2.9868x (+198.68%)` gain (`verdict.gain`) and the kit's per-point speedups
+(`2.718x` ... `3.252x`).
 
 ## Rounding
 
@@ -70,24 +70,24 @@ Halo's family-aware loader installs the Muse Glimmer patches (`apply_muse_glimme
 
 ## Result
 
-Measured with the official reference kit (`scripts/benchmarks/reference/compare.py`) on `muse-glimmer-30b-sft-lora-1gpu` (1x RTX 6000 PRO, 25 steps, seed 42, 1 discarded warm-up + 3 interleaved repeats per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, measured commit `6f95505aedf2699ad5673686f6d91d431ca2b019`; relative to it, the submitted tree adds the import-layering change (`halo/entrypoints/muse_glimmer_sft.py` moved from `halo/models/families/`, the frozen-GEMM probe registered by `halo/models/selective_recompute.py`, the import path in `scripts/training/sft.py`, two CPU tests updated, and one CPU test added that checks the probe registration), updates to `competition/`, and the receipt under `results/`; SFT forwards still get the same frozen-GEMM probe, now registered at import time (`halo/models/families/muse_glimmer.py:66-74`, `halo/models/selective_recompute.py:129-136`); the receipt measures `6f95505a`):
+Measured with the official reference kit (`scripts/benchmarks/reference/compare.py`) on `muse-glimmer-30b-sft-lora-1gpu` (1x RTX 6000 PRO, 25 steps, seed 42, 1 discarded warm-up + 3 interleaved repeats per side, base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, measured commit `3472e64d7d73fdf23a780071479b7799192efbff`; relative to it, the submitted tree adds the import-layering change (`halo/entrypoints/muse_glimmer_sft.py` moved from `halo/models/families/`, the frozen-GEMM probe registered by `halo/models/selective_recompute.py`, the import path in `scripts/training/sft.py`, two CPU tests updated, and one CPU test added that checks the probe registration), updates to `competition/`, and the receipt under `results/`; SFT forwards still get the same frozen-GEMM probe, now registered at import time (`halo/models/families/muse_glimmer.py:66-74`, `halo/models/selective_recompute.py:129-136`); the receipt measures `3472e64d`):
 
-- **Headline (geomean over all base-fitting points):** `1371.6 -> 2895.7 tokens/s/GPU` = **`2.1112x (+111.12%)`**, `7 of 7` points outside noise.
+- **Headline (geomean over all base-fitting points):** `1378.9 -> 4118.3 tokens/s/GPU` = **`2.9868x (+198.68%)`**, `7 of 7` points outside noise.
 - **All seven checks passed at each of the 7 paired points:** `finite_loss ok, batch_digests ok, order ok, data ok, step1_loss ok, loss_band ok, loss_mean ok`.
-- `seq 1k, batch 1`: `1433.9 -> 2867.7 tokens/s/GPU` (`2.000x`, `61.0 -> 64.1 GiB`)
-- `seq 1k, largest base batch the kit found (8)`: `1361.4 -> 2992.4 tokens/s/GPU` (`2.198x`, `84.6 -> 77.1 GiB`)
-- `seq 2k, batch 1`: `1511.8 -> 2933.3 tokens/s/GPU` (`1.940x`, `64.3 -> 76.3 GiB`)
-- `seq 2k, largest base batch the kit found (5)`: `1321.9 -> 2940.5 tokens/s/GPU` (`2.224x`, `91.4 -> 77.1 GiB`)
-- `seq 4k, batch 1`: `1347.7 -> 2904.8 tokens/s/GPU` (`2.155x`, `71.1 -> 79.6 GiB`)
-- `seq 4k, largest base batch the kit found (2)`: `1333.0 -> 2911.5 tokens/s/GPU` (`2.184x`, `84.6 -> 79.1 GiB`)
-- `seq 8k, batch 1`: `1303.1 -> 2727.1 tokens/s/GPU` (`2.092x`, `84.6 -> 85.8 GiB`)
-- `seq 8k, largest base batch the kit found (1)`: `1303.1 -> 2727.1 tokens/s/GPU` (`2.092x`, `84.6 -> 85.8 GiB`)
-- `seq 16k, batch 1` (unlocked; OOM on base): `2277.0 tokens/s/GPU` (`78.3 GiB` allocated)
+- `seq 1k, batch 1`: `1443.2 -> 3934.5 tokens/s/GPU` (`2.726x`, `61.0 -> 61.7 GiB`)
+- `seq 1k, largest base batch the kit found (8)`: `1367.8 -> 4448.4 tokens/s/GPU` (`3.252x`, `84.6 -> 72.5 GiB`)
+- `seq 2k, batch 1`: `1522.9 -> 4231.0 tokens/s/GPU` (`2.778x`, `64.3 -> 71.8 GiB`)
+- `seq 2k, largest base batch the kit found (5)`: `1327.8 -> 4297.0 tokens/s/GPU` (`3.236x`, `91.4 -> 72.6 GiB`)
+- `seq 4k, batch 1`: `1354.4 -> 4202.0 tokens/s/GPU` (`3.102x`, `71.1 -> 82.2 GiB`)
+- `seq 4k, largest base batch the kit found (2)`: `1338.8 -> 4223.5 tokens/s/GPU` (`3.154x`, `84.6 -> 81.6 GiB`)
+- `seq 8k, batch 1`: `1309.1 -> 3558.1 tokens/s/GPU` (`2.718x`, `84.6 -> 79.7 GiB`)
+- `seq 8k, largest base batch the kit found (1)`: `1309.1 -> 3558.1 tokens/s/GPU` (`2.718x`, `84.6 -> 79.7 GiB`)
+- `seq 16k, batch 1` (unlocked; OOM on base): `3025.1 tokens/s/GPU` (`77.5 GiB` allocated)
 - `seq 16k, largest batch`: the same run as `seq 16k, batch 1` (the base failed the batch-1 probe, so the kit resolves `batch: max` to batch 1 and skips a head maximum search; head only, no paired checks)
-- `seq 32k, batch 1` (unlocked; OOM on base): `1816.9 tokens/s/GPU` (`77.3 GiB` allocated)
+- `seq 32k, batch 1` (unlocked; OOM on base): `2076.9 tokens/s/GPU` (`75.7 GiB` allocated)
 - `seq 32k, largest batch`: the same run as `seq 32k, batch 1` (the base failed the batch-1 probe, so the kit resolves `batch: max` to batch 1 and skips a head maximum search; head only, no paired checks)
 - **Full raw kit receipt:** `results/muse-glimmer-30b-sft-lora-1gpu/result.json`
-- **run.minutes (`4`):** a cold run on lock `f611485855aea06cbef2027ace9cdd254d8bde1b` (tree `943226077f3ea66c1db21fde87ee995871497ff0`) with a new empty `HF_HOME` (`notes.env`): `233` s, exit code 0, zero dirty checkout files afterward, rounded up to 4 minutes. Receipt: `scripts/competition/opt_meta/receipts/run_minutes/COLD_DONE.json` (`lock`, `tree`; `sides.head`: `wall_s`, `rc`, `minutes_ceil`, `checkout_dirty_files_after`; `sides.base` is not part of run.minutes).
+- **run.minutes (`5`):** a cold run on commit `73e56f116d73773ad95f40b5d0ab7c877c5f07da` (tree `ac6885b53fb1ef8aef6fc3ad16caa24fb4f80b0b`) with a new empty `HF_HOME` (`notes.env`): `254` s, exit code 0, zero dirty checkout files afterward, rounded up to 5 minutes. Receipt: `scripts/competition/opt_meta/receipts/run_minutes/COLD_DONE.json` (`lock`, `tree`; `sides.head`: `wall_s`, `rc`, `minutes_ceil`, `checkout_dirty_files_after`; `sides.base` is not part of run.minutes).
 - **Model:** `meta-models/Muse-Glimmer-30B`, revision `1297fd7dfeac4598948a5d15886968435c81c2b7` (recorded in `result.json`).
 - **Environment:** measured on an Ubuntu pod, not inside the Docker image, in a replica of the `blackwell-1.3.0` image's Python environment (missing two optional CUDA packages (`deep-ep`, `flash-attn`); `NVIDIA RTX PRO 6000 Blackwell Server Edition`, `torch 2.11.0+cu130`, `transformers 5.24.1`, `CUDA 13.0`).
 

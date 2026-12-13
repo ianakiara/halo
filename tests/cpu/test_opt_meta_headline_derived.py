@@ -138,7 +138,7 @@ def test_prose_carries_the_derived_values():
     ]
 
 
-@pytest.mark.parametrize("bad", ["1371.5", "2.1113x", "+111.13%", "2.225x"])
+@pytest.mark.parametrize("bad", ["1378.8", "4118.4", "2.9869x", "+198.69%", "3.103x", "3.155x"])
 def test_the_favourable_roundings_are_gone(bad):
     for name in ("SUBMISSION.md", "SUBMISSION_DETAILS.md"):
         assert bad not in (COMPETITION / name).read_text(encoding="utf-8"), name

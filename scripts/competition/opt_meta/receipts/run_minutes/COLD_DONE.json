@@ -1,9 +1,9 @@
 {
  "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
- "budget_2b_2h_minutes": 15.37,
- "budget_2b_2h_s": 922,
- "entry": "optmeta",
- "lock": "f611485855aea06cbef2027ace9cdd254d8bde1b",
+ "budget_2b_2h_minutes": 16.77,
+ "budget_2b_2h_s": 1006,
+ "entry": "optmeta_v351",
+ "lock": "73e56f116d73773ad95f40b5d0ab7c877c5f07da",
  "notes": {
   "env": "per side: new empty HF_HOME and TMPDIR on the pod's local disk; HF_/HUGGINGFACE_/TRANSFORMERS_ unset; token none (path only)",
   "gpu": "nvidia-smi memory.used, whole device, 1 s samples inside [t_start, t_end]",
@@ -12,52 +12,52 @@
  "sides": {
   "base": {
    "checkout_dirty_files_after": 0,
-   "hf_home_bytes_final": 59584772616,
-   "minutes_ceil": 4,
+   "hf_home_bytes_final": 59584784642,
+   "minutes_ceil": 5,
    "peak_memory": {
     "gpu": {
      "0": {
-      "peak_at": 1797031756,
+      "peak_at": 1797113012,
       "peak_used_gib": 66.61,
       "peak_used_mib": 68209,
-      "samples": 222,
+      "samples": 242,
       "total_mib": 97887
      }
     },
-    "host_rss_peak_at": 1797031739,
-    "host_rss_peak_gib": 56.74,
-    "host_rss_peak_kib": 59500772,
-    "host_rss_samples": 226
+    "host_rss_peak_at": 1797112991,
+    "host_rss_peak_gib": 58.3,
+    "host_rss_peak_kib": 61137092,
+    "host_rss_samples": 247
    },
    "rc": 0,
-   "t_end": 1797031791,
-   "t_start": 1797031563,
-   "wall_s": 228
+   "t_end": 1797113047,
+   "t_start": 1797112798,
+   "wall_s": 249
   },
   "head": {
    "checkout_dirty_files_after": 0,
-   "hf_home_bytes_final": 59598044394,
-   "minutes_ceil": 4,
+   "hf_home_bytes_final": 59630799354,
+   "minutes_ceil": 5,
    "peak_memory": {
     "gpu": {
      "0": {
-      "peak_at": 1797031548,
-      "peak_used_gib": 77.7,
-      "peak_used_mib": 79569,
-      "samples": 228,
+      "peak_at": 1797112784,
+      "peak_used_gib": 73.61,
+      "peak_used_mib": 75379,
+      "samples": 245,
       "total_mib": 97887
      }
     },
-    "host_rss_peak_at": 1797031508,
-    "host_rss_peak_gib": 57.71,
-    "host_rss_peak_kib": 60508540,
-    "host_rss_samples": 232
+    "host_rss_peak_at": 1797112710,
+    "host_rss_peak_gib": 57.89,
+    "host_rss_peak_kib": 60697036,
+    "host_rss_samples": 251
    },
    "rc": 0,
-   "t_end": 1797031563,
-   "t_start": 1797031330,
-   "wall_s": 233
+   "t_end": 1797112798,
+   "t_start": 1797112544,
+   "wall_s": 254
   }
  },
- "tree": "943226077f3ea66c1db21fde87ee995871497ff0"
+ "tree": "ac6885b53fb1ef8aef6fc3ad16caa24fb4f80b0b"
 }
