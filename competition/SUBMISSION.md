@@ -6,7 +6,7 @@
 - Model: `meta-models/Muse-Glimmer-30B`
 - Category (optimization tracks): not applicable
 - Reference row (optimization tracks): not applicable
-- Best-use tracks: none
+- Best-use tracks: `lovable`
 - Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `ft/meta-ts-forecast`
 
@@ -33,6 +33,8 @@ The original test contained 450 cases. We share 378 directly. The evaluator rebu
 
 The first command trains on one H200 with seed 42, a 1,536-token limit and 32 examples per optimizer step. The second scores the pinned [step 110 adapter](https://huggingface.co/Anivashisht/halo-muse-glimmer-30b-ts-forecast-lora) alongside the base. [The manifest](submission.yaml) includes the portable trainer command for both revisions. [Details](SUBMISSION_DETAILS.md) cover retraining, inputs, checks and the supplemental evaluation.
 
+Judges score the published adapter by running `finetune.eval_command` with `MODEL=Anivashisht/halo-muse-glimmer-30b-ts-forecast-lora`, which the evaluator pins to `extra.adapter_revision` (`22c1fc78`) and checks against the adapter digests; with `MODEL` unset it scores base and adapter on identical batches (`--paired`), and `MODEL=base` scores the base model alone.
+
 ## What it builds on
 
 Stock [White Circle Halo](https://github.com/whitecircle/halo/tree/b9da225f323f6deb8153d9db6b7fc401abca8b73), Chronos, UltraChat, GSM8K, MMLU and AQuA. See [source notices](cards/ft_meta_ts_forecast/SOURCES.md).
@@ -43,7 +45,11 @@ Among the checkpoints that passed the recorded general probe, step 110 led step 
 
 One training seed. The three greedy passes reused the same 450 cases. The wider audit flagged 17 short cross-domain similarities in the test. [The screened subset](receipts/ft_meta_ts_forecast/full_id_audit.json) retains 355 test cases after removing full flagged groups and withholding a source pending attribution. General-500 informed selection. We cannot independently date the original choice relative to first scoring. Horizons are 5, 7, 8 and 12. The interval table covers only 7, 8 and 12.
 
+## Platforms used
+
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Coding agents: the code and writeup were developed with coding agents (OpenAI Codex CLI, Google Antigravity).
+
 ## Acknowledgment
 
-- Rules read and accepted by: @anispiderman, 2026-12-12
-- The team lead’s acknowledgment is pending.
+- Rules read and accepted by: @ianakiara, 2026-12-13; @anispiderman, 2026-12-12

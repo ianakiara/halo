@@ -122,6 +122,8 @@ python -B -m scripts.ft_meta_ts_forecast.judge_eval --paired --split screened --
 
 Remove `--check-inputs` for a new model run. Keep its outputs separate from the sensitivity table.
 
+For privacy, this branch's history was rewritten so that every author and committer uses a GitHub noreply address; all trees are identical and 5 commit IDs changed (old → new: `0f345d4e` → `cac1b8a7`, `b283f5f0` → `8d50407f`, `70a825ad` → `a925d14c`, `de44f621` → `18e33c16`, `14a8b6e9` → `e9b150d5`).
+
 ## Prospective confirmation
 
 The original selection and first test score appear in the same commit. We separately fixed the input hash and analysis plan for 48 new cases from two additional domains. This small check is pending inference. Do not combine it with the 450 historical cases.

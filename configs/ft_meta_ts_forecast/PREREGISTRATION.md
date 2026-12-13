@@ -2,7 +2,7 @@
 
 ## Historical checkpoint selection
 
-This file preserves the rationale recorded in `0f345d4e`. That commit already included test results. It cannot establish which happened first. Treat the following as a retrospective account. No checkpoint has been changed during the repair.
+This file preserves the rationale recorded in `cac1b8a7`. That commit already included test results. It cannot establish which happened first. Treat the following as a retrospective account. No checkpoint has been changed during the repair.
 
 The recorded rule ranked candidates by pass rate on 240 development items, subject to a General-500 probe within one percentage point of the base on 100 questions. The proposed tie breakers were lower median MASE, lower mean MASE, fewer forecasts on traps and higher strict JSON validity. A paired 500-question run had to stay within two points. This pack therefore participated in selection.
 

@@ -1,7 +1,7 @@
 # Halo Competition submission. Review copy. Historical headline and separate matched replication. Awaiting release clearance.
 schema: 1
 track: ft-meta
-partner_tracks: []
+partner_tracks: ["lovable"]
 title: Forecast or abstain with Muse Glimmer 30B
 description: A rank-64 LoRA teaches Muse Glimmer to return a point forecast, bounds and confidence, or explain why a series is unsuitable. Training mixes 2,880 time-series examples
   with 662 general instruction examples. The evaluation includes 300 forecast tasks and 150 synthetic cases that call for abstention.
@@ -121,11 +121,11 @@ finetune:
   eval_data: Anivashisht/halo-chronos-ts-forecast-abstain-eval
   post: ""
 partner:
-  used: ""
+  used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
   url: ""
   video: ""
 final_review: false
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/antigravity_trajectory_ft_meta_and_gemma_v2.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
   - https://github.com/whitecircle/halo
   - https://huggingface.co/meta-models/Muse-Glimmer-30B
@@ -134,7 +134,7 @@ builds_on:
   - https://huggingface.co/datasets/openai/gsm8k
   - https://huggingface.co/datasets/cais/mmlu
   - https://huggingface.co/datasets/deepmind/aqua_rat
-writeup: ""
+writeup: "https://huggingface.co/spaces/Anivashisht/ft-meta-forecast"
 artifacts:
   - competition/receipts/ft_meta_ts_forecast/sealed_r3_summary.json
   - competition/receipts/ft_meta_ts_forecast/cold_judge_verify.json
@@ -158,7 +158,7 @@ agents:
     model: gemini-4-neon-xhigh (planning) / gemini-4-hydrogen-high (execution)
   - name: Codex
     model: GPT-6 (release review and reproducibility changes)
-notes: Receipt checkpoint 110 of 222. The full trainer took 2,667 seconds. The 45 minutes are rounded trainer time. Cold wall time requires verification. The evaluator verifies all 450 cases after restoring 72 locally from Chronos. build_anchor_replay.py accompanies data_builder.py. No changes to the Halo trainer.
+notes: Receipt checkpoint 110 of 222. The full trainer took 2,667 seconds. The 45 minutes are rounded trainer time. Cold wall time requires verification. The evaluator verifies all 450 cases after restoring 72 locally from Chronos. build_anchor_replay.py accompanies data_builder.py. No changes to the Halo trainer. Judges score the published adapter by running `finetune.eval_command` with `MODEL=Anivashisht/halo-muse-glimmer-30b-ts-forecast-lora`, which the evaluator pins to `extra.adapter_revision` (`22c1fc78`) and checks against the adapter digests; with `MODEL` unset it scores base and adapter on identical batches (`--paired`), and `MODEL=base` scores the base model alone.
 limitations: One training seed. Historical development selection used General-500. Excluding the shifted development pair leaves step 110 ahead by at least one pass among checkpoints with a recorded passing probe. A retrospective screen flags 17 test cases
   and withholds 72 currency cases. The primary fields describe the historical 450-case run. Selection predating the first test run is not independently timestamped. Only horizons
   7, 8 and 12 have calibration multipliers. The evaluation also includes horizon 5. The ensemble wins on forecastable cases alone. Bare generation is batch-sensitive.
