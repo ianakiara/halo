@@ -1,13 +1,6 @@
 # Submission details: ft-nemotron (Bounded ReFT)
 
-Linked from [`SUBMISSION.md`](SUBMISSION.md), which is kept to one page. The sections below hold the long-form text
-that `SUBMISSION.md` carried before the one-page trim, with numbers rounded against the entry and claims a review found
-wrong corrected in place, plus the source of each seed in its Randomness line.
-Numbers here that `submission.yaml` does not hold (confidence intervals, win/loss counts, p-values, per-seed, ablation
-and geometry extras) are kept from that text with their receipts in `competition/receipts/ft_nemotron_bricks/`.
-Derived figures in this file, computed from measured values: the percentage-point (`pp`) deltas, the relative
-White Circle flaw-rate changes (`-66%`, `-50%`, `-30%`, `-25%`), `+5.1%` generation wall time and `-7.8%` reply length
-and `23.9x` smaller.
+See the [submission](SUBMISSION.md) for the headline result and the [manifest](submission.yaml) for the exact run settings. This appendix includes per-seed results, confidence intervals and ablations from the [development](receipts/ft_nemotron_bricks/dev/champion_selection_lock.json) and [held-out](receipts/ft_nemotron_bricks/sealed/sealed_tier2_fresh_compare_vs_bare.json) receipts.
 
 ## Rounding
 
@@ -87,13 +80,17 @@ Receipts: `competition/receipts/ft_nemotron_bricks/`.
 
 ## How to reproduce
 
-Score the base model or our 17 MB Bounded ReFT adapter on untouched `sealed_tier2_fresh` (deterministically generated and verified against SHA-256 `903a6cf0...` on first run; ~17 min per arm on 1x RTX PRO 6000; by default the eval verifies the adapter against its `.sha256` sidecar, and `--expected-brick-sha256 7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466` additionally pins the locked champion digest, `scripts/ft_nemotron_bounded_reft/judge_eval_bounded_reft.py:253-262`, `scripts/ft_nemotron_bounded_reft/eval_nemotron_bounded_reft.py:75`, `:258`, `halo/models/bounded_reft_adapter.py:567-581`):
-The judges set two variables in `eval_command`: `MODEL` defaults to the base model, and `SEEDS` is a comma-separated list that defaults to `101,102,103`.
-For a public adapter, pass its Hub ID or its model page URL to `MODEL`. We download the weights and checksum anonymously. Set the revision separately.
+From the submission branch root, run the following command once with `MODEL` set to `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16` and once with `MODEL` set to `ianakiaradavid/ft-nemotron-bounded-reft`. Set `SEEDS` to `101,102,103`. Each arm took about 17 minutes on one RTX PRO 6000. Each run generates the same Tier-2 Fresh tasks and checks their SHA-256 digest (`903a6cf0…`).
 
-Retrain from scratch via Halo `scripts/training/sft.py` (under `39` minutes cold, which holds for a dataset fetch under `60 s`: one run of `run.command` took `2,279 s` from an empty scratch root and empty `HF_HOME` on 1x RTX PRO 6000, with the `9.8 MB` corpus pre-staged via `DATA_DIR`, so its fetch is not in that time; final `HF_HOME` cache `65.86 GB`, run dir `83.4 MB`, largest checkpoint `16.7 MB`; it ran at `7f595adf`, before the rename to `bounded_reft`, which renames the scripts, the trainer and adapter modules and the recipe file and updates imports, paths, comments and the adapter metadata trainer string; receipt `competition/receipts/ft_nemotron_bricks/dev/cold_run_timing.json`; `run.command` runs from the submission branch root only, enforces pinned dataset SHA-256 digests `a1fa60a5d484...` and `9e2ea24f4e84...`, and writes into a fresh scratch `OUT_DIR` outside the checkout per run so a second run succeeds):
+```bash
+PYTHONPATH=. python -m scripts.ft_nemotron_bounded_reft.judge_eval_bounded_reft --model "${MODEL:-nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16}" --seeds "${SEEDS:-101,102,103}" ${ADAPTER_REVISION:+--adapter-revision="$ADAPTER_REVISION"}
+```
 
-The public dataset ID will be entered in `finetune.dataset` when the dataset is published.
+The evaluator checks the adapter against its digest file. To pin the selected checkpoint, append `--expected-brick-sha256 7a5b2688015302e878fa0dff40454d930f82cbf35b0d83a1c63149cd5ba64466` for the adapter arm. [Evaluation code](../scripts/ft_nemotron_bounded_reft/judge_eval_bounded_reft.py)
+
+To retrain, use the [submission’s command](SUBMISSION.md#how-to-reproduce). Training dataset on Hugging Face: `ianakiaradavid/ft-nemotron-bounded-reft-data`. The [training script](../scripts/ft_nemotron_bounded_reft/reproduce.sh) checks both dataset digests and creates a fresh output directory for each run.
+
+The [cold training run](receipts/ft_nemotron_bricks/dev/cold_run_timing.json) took 2,279 seconds on one RTX PRO 6000 with an empty scratch directory and HF cache. We staged the 9.8 MB dataset locally, so this timing excludes the download. The 39-minute estimate assumes a download under 60 seconds. The run used 65.86 GB of HF cache and 83.4 MB for its outputs. The largest checkpoint was 16.7 MB. This run used `7f595adf`, before the scripts, trainer, adapter and recipe were renamed to `bounded_reft` and their imports, paths, comments and trainer metadata were updated.
 
 ## What it builds on
 
