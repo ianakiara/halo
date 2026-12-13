@@ -16,6 +16,7 @@ import importlib
 import io
 import json
 import math
+import os
 import random
 import shutil
 import subprocess
@@ -567,9 +568,127 @@ def build_upfall_dataset(
     return manifest
 
 
+def _load_clip_specs(clips_path: Path) -> list[ClipSpec]:
+    specs: list[ClipSpec] = []
+    for ln in clips_path.read_text(encoding="utf-8").splitlines():
+        if not ln.strip():
+            continue
+        row = json.loads(ln)
+        raw_n = int(row["raw_n_frames"])
+        raw_fps = float(row["raw_fps"])
+        n_frames = int(row["n_frames"])
+        src_idx = tuple(min(raw_n - 1, int(math.floor(k / BASE_FPS * raw_fps + 0.5))) for k in range(n_frames))
+        specs.append(
+            ClipSpec(
+                clip_id=str(row["clip_id"]),
+                split=str(row["split"]),
+                subject=int(row["subject"]),
+                activity=int(row["activity"]),
+                trial=int(row["trial"]),
+                cam=int(row["cam"]),
+                hf_dir=str(row["hf_dir"]),
+                raw_n_frames=raw_n,
+                raw_fps=raw_fps,
+                raw_duration=float(row.get("raw_duration", row["duration"])),
+                duration=float(row["duration"]),
+                n_frames=n_frames,
+                fall_spans=tuple((float(a), float(b)) for a, b in row["fall_spans"]),
+                src_indices=src_idx,
+            )
+        )
+    return specs
+
+
+def _link_or_copy(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.is_file():
+        return
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+
+
+def ensure_split_frames(
+    data_dir: Path,
+    split: str,
+    out_dir: Path,
+    *,
+    workers: int = 12,
+) -> dict[str, Any]:
+    """Ensure all frames referenced by `split` windows exist under `out_dir`, fetching missing ones from pinned HF UP-Fall."""
+    src_dir = data_dir.resolve()
+    dst_dir = out_dir.resolve()
+    dst_dir.mkdir(parents=True, exist_ok=True)
+
+    win_name = "windows_W2_F4_train_balanced.jsonl" if split == "train" else f"windows_W2_F4_dense_{split}.jsonl"
+    win_path = src_dir / win_name
+    clips_path = src_dir / "clips.jsonl"
+    if not clips_path.is_file() or not win_path.is_file():
+        raise FileNotFoundError(f"Expected clips.jsonl and {win_name} in {src_dir}")
+
+    if dst_dir != src_dir:
+        for fn in (
+            "clips.jsonl",
+            "clips_train.jsonl",
+            "clips_dev.jsonl",
+            "clips_sealed.jsonl",
+            win_name,
+            "manifest.json",
+            "SHA256SUMS",
+        ):
+            s = src_dir / fn
+            if s.is_file():
+                _link_or_copy(s, dst_dir / fn)
+
+    clips = _load_clip_specs(dst_dir / "clips.jsonl")
+    win_rows = [json.loads(ln) for ln in (dst_dir / win_name).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    required = collect_required_frames(clips, [win_rows])
+
+    if dst_dir != src_dir:
+        for cid, pairs in required.items():
+            for k, _ in pairs:
+                rel = f"frames/{cid}/{k:06d}.jpg"
+                existing = src_dir / rel
+                if existing.is_file():
+                    _link_or_copy(existing, dst_dir / rel)
+
+    sums = download_required_frames(clips, required, dst_dir, workers=workers)
+
+    sums_file = dst_dir / "SHA256SUMS"
+    verified = 0
+    if sums_file.is_file():
+        expected: dict[str, str] = {}
+        for ln in sums_file.read_text(encoding="utf-8").splitlines():
+            parts = ln.strip().split()
+            if len(parts) >= 2:
+                expected[parts[-1]] = parts[0]
+        for digest, rel in sums:
+            want = expected.get(rel)
+            if want is not None:
+                if digest != want:
+                    raise RuntimeError(f"Frame sha256 mismatch for {rel}: expected {want}, got {digest}")
+                verified += 1
+
+    return {
+        "split": split,
+        "out_dir": str(dst_dir),
+        "windows": len(win_rows),
+        "frames_ready": len(sums),
+        "sha256_verified": verified,
+    }
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out-dir", type=Path, required=True)
+    ap.add_argument("--data-dir", type=Path, default=None, help="Existing metadata dir for --ensure-frames-for")
+    ap.add_argument(
+        "--ensure-frames-for",
+        choices=("train", "dev", "sealed"),
+        default=None,
+        help="Populate missing frames/<clip_id>/<k>.jpg only for the requested split",
+    )
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--max-adl-duration", type=float, default=12.0)
     ap.add_argument("--files-txt", type=Path, default=None, help="Optional cached git ls-tree file list")
@@ -580,6 +699,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.ensure_frames_for:
+        res = ensure_split_frames(
+            args.data_dir or args.out_dir,
+            args.ensure_frames_for,
+            args.out_dir,
+            workers=args.workers,
+        )
+        print(json.dumps(res, indent=2))
+        return 0
     manifest = build_upfall_dataset(
         args.out_dir,
         seed=args.seed,
