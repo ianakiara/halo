@@ -1,10 +1,8 @@
-utc=2026-12-11T19:33:08Z
-host=33d4e98388da
-phase=all repeats=10 clean=0 non_inferior_floor=0.99
-entries=opt-nemotron opt-gemma opt-gpt-oss opt-hf opt-inkling opt-mistral
-fix_patch_sha256=6a701a0e22ec7b610d40110b2e30a998e7b1b712dd5f63216d6c76a634d16fbb
-runner_sha256=03c89f375824dcbfeefe5152bff851a22c819099c31ad9d383eb2361a5b59b5b
-nproc=16
-load=0.45 1.10 1.39 2/1010 222589
-Model name:                              AMD EPYC 7B13
-cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+utc_start=2026-12-13T20:44:35Z
+kernel=Linux 6.8.0-149-generic x86_64
+gcc=gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+cgroup_cpu_max=2720000 100000
+taskset_0_15=16
+head_commit=c177bbc139d1efc4f2ab900bfef51de1287045d1
+base_commit=db5cca3f2f529557a50dc9c76d116469dfbbdb32
+utc_end=2026-12-13T20:53:11Z

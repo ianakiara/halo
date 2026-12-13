@@ -1,0 +1,4 @@
+uname: Linux 6.6.159+ x86_64
+nproc: 8
+cpu: Intel(R) Xeon(R) CPU @ 2.20GHz
+gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0

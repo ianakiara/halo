@@ -1,31 +1,31 @@
-[compare] scratch root /tmp/halo134_v2_confirm_work/ref (from --root)
+[compare] scratch root /tmp/halo_cpu16_gemma/ref_root (from --root)
 [compare] gemma4-26b-a4b-data-processing-cpu16: 20 measured launches and 2 discarded warm-up launches, each a cold data-processing run over the whole sample on 16 pinned CPUs. A launch an earlier run of the same base, head and kit finished is read back.
-Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1210.38it/s]
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/warm-up-head
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/warm-up-base
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-1
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-1
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-2
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-2
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-3
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-3
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-4
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-4
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-5
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-5
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-6
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-6
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-7
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-7
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-8
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-8
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-9
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-9
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/head-10
-[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/sample/base-10
-gemma4-26b-a4b-data-processing-cpu16: base db5cca3f2f52, head c0bc3baac9cd
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 4563.28it/s]
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/warm-up-head
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/warm-up-base
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-1
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-1
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-2
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-2
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-3
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-3
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-4
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-4
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-5
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-5
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-6
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-6
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-7
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-7
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-8
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-8
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-9
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-9
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample head in /tmp/halo_cpu16_gemma/out/sample/head-10
+[compare] gemma4-26b-a4b-data-processing-cpu16 whole sample base in /tmp/halo_cpu16_gemma/out/sample/base-10
+gemma4-26b-a4b-data-processing-cpu16: base db5cca3f2f52, head c177bbc139d1
 CPU only: 16 map workers on CPUs 0-15
 point                          base rows/s         head rows/s  speedup  checks
-whole sample                       2,472.9            77,310.2   31.263  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
-gain (geometric mean over 1 of 1 points): 31.263 (+3026.3%, 1 points outside noise)
-[compare] wrote /tmp/halo134_v2_confirm_work/nv/ab_w2fix_opt-gemma_vs_db5cca3f/result.json
+whole sample                       4,296.0           190,846.0   44.424  inputs ok, batch_digests ok, cold_launches ok, whole_launch ok
+gain (geometric mean over 1 of 1 points): 44.424 (+4342.4%, 1 points outside noise)
+[compare] wrote /tmp/halo_cpu16_gemma/out/result.json

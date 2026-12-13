@@ -1,44 +1,36 @@
 {
- "what": "git tree ids behind the measured-commit, lock, this-branch and shared-code statements",
- "sources": {
-  "landing_pack_manifest_sha256": "ad84ed4ffa4e2e48fe09f67404256e4cb7f29043d437f218b650ca237353e8eb",
-  "measured_trees": "landing pack MANIFEST.json entries[].measured_*_tree (the measured commit is a Colab build, not in this branch's history); csrc = git rev-parse <native_bpe tree>:csrc",
-  "other_trees": "git rev-parse <commit>:<path> on the landing bundle"
+ "track": "opt-gemma",
+ "branch": "submit/opt-gemma",
+ "base_commit": "db5cca3f2f529557a50dc9c76d116469dfbbdb32",
+ "prior_lock_commit": "daf09725267c2b6aa58e8b4ee131ad1c978b5134",
+ "historical_epyc_7b13_measured_commit": "c0bc3baac9cdb0cf3ae68d03e9a4a733711ef322",
+ "measured_commit": "c177bbc139d1efc4f2ab900bfef51de1287045d1",
+ "measured_trees": {
+  "root": "ab2b74a720e5ecf9e5df64c378d74f3dd50bc650",
+  "halo": "00a55c8cedb6666e6b0acf52f0173b6c180199c2",
+  "halo/data/pipeline/native_bpe": "70cdb95ca03825632973f7cce2022d9fec92bf32",
+  "halo/data/pipeline/native_bpe/csrc": "1ac2257d1479466447bcc6469b5c61b5fdca41d0",
+  "tests": "8fac7aab2b14b8ca29b7db2a686477ade24e7e0e",
+  "scripts/benchmarks": "4b10038643ae81e795ec8a54eeadfa9fcdcbb2dd"
  },
- "entry": "opt-gemma",
- "measured": {
-  "commit": "c0bc3baac9cdb0cf3ae68d03e9a4a733711ef322",
-  "trees": {
-   "halo": "f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57",
-   "halo/data/pipeline/native_bpe": "66c12d394f3de578bce178c380b6f8c7d25f9a82",
-   "halo/data/pipeline/native_bpe/csrc": "f579cfb86832198c3675fe24c964a6acc3764ae6",
-   "tests": "2535c227680e11d2cd45c34299f6ea9bf08a3ac6"
-  }
+ "same_host_ab_pre_fix_v3": {
+  "commit": "3c32261cb4f4ec110368647dd6e5e8f142baa001",
+  "root": "f15c77b147bc2882dbf90ffd22872027708bd892",
+  "halo": "6bade07b01a96a7d18cc4c176df8ad0e2835277d",
+  "halo/data/pipeline/native_bpe": "84658ac1ece1241f345881eba05d17ef40eac139",
+  "halo/data/pipeline/native_bpe/csrc": "1ed037ad5131ff28c7acd99c4f7dc7b1bd6f41d8",
+  "tests": "8cf37aab72fb3bbe0e22f273fb6f49b57d550d1c",
+  "scripts/benchmarks": "4b10038643ae81e795ec8a54eeadfa9fcdcbb2dd",
+  "host_env_receipt": "receipts/same_host_ab_env.txt",
+  "delta_to_measured_commit": "c177bbc1 adds the load-time aliased-vocab-ID guard and isolated-byte ordering fix in hbpe_json_build.c plus test_gemma_aliased_vocab_ids_and_isolated_parity; official 16-CPU compare.py was re-measured directly on c177bbc1."
  },
- "lock": {
-  "commit": "39c662384ed8fbf79edf4677742a47a99f07dc6c",
-  "trees": {
-   "halo": "a121e7f94eb30fc4ad26cd4f2a1df55099c65a6e",
-   "halo/data/pipeline/native_bpe": "e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7",
-   "halo/data/pipeline/native_bpe/csrc": "e7058df354f1596eab315cf1c360ac5da89dc711",
-   "tests": "49058197e684b3084d4967a7f694c1414470d0fa"
-  }
+ "prior_lock_trees": {
+  "commit": "daf09725267c2b6aa58e8b4ee131ad1c978b5134",
+  "halo": "fca8e3a3d1acae8aba885e690c586542bf262f66",
+  "halo/data/pipeline/native_bpe": "7ecd5293a5856aa54053939ac5d17dd23c26a11c",
+  "halo/data/pipeline/native_bpe/csrc": "f579cfb86832198c3675fe24c964a6acc3764ae6",
+  "tests": "05fd43386d555bf07511ae30115452cd4d4d29da",
+  "scripts/benchmarks": "4b10038643ae81e795ec8a54eeadfa9fcdcbb2dd"
  },
- "this_branch": {
-  "commit": "b1bdd07014cb7faa100caf7fb0854b7db106bd0c",
-  "trees": {
-   "halo": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-   "halo/data/pipeline/native_bpe": "7ecd5293a5856aa54053939ac5d17dd23c26a11c",
-   "halo/data/pipeline/native_bpe/csrc": "f579cfb86832198c3675fe24c964a6acc3764ae6",
-   "tests": "54a71f5100f94c339319a5652ec01d5b56f32cb6"
-  }
- },
- "halo_tree_per_branch": {
-  "opt-nemotron": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-  "opt-gemma": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-  "opt-gpt-oss": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-  "opt-hf": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-  "opt-inkling": "fca8e3a3d1acae8aba885e690c586542bf262f66",
-  "opt-mistral": "fca8e3a3d1acae8aba885e690c586542bf262f66"
- }
+ "shared_code_disclosure": "Upgraded native_bpe V3.1 tree (halo 00a55c8c) combining the shared native_bpe engine (fca8e3a3) with opt-hf direct-verify (b14e20ec), Gemma-specific 2 KB merge-adjacency lookup with injective vocab-ID verification, and GCC -O1 JSON/BFD compile tuning; distinct from the other five CPU16 branches."
 }
