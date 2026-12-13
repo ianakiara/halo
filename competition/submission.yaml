@@ -59,10 +59,10 @@ optimization:
   post: ""
 
 finetune:
-  checkpoint: ""
+  checkpoint: "ianakiaradavid/ft-gpt-oss-fastjudge"
   recipe: "configs/ft_gpt_oss_datadoctor/ft_gpt_oss_20b_datadoctor_1gpu.yaml"
   command: "bash scripts/competition/ft_gpt_oss_datadoctor/reproduce.sh"
-  dataset: ""
+  dataset: "ianakiaradavid/ft-gpt-oss-fastjudge-data"
   dataset_code: "scripts/competition/ft_gpt_oss_datadoctor/build_datadoctor_gptoss_corpus.py"
   generated_with:
     - "openrouter: deepseek/deepseek-v4.1-flash-1017"
@@ -73,18 +73,18 @@ finetune:
 
 partner:
   used: "Via OpenRouter, deepseek/deepseek-v4.1-flash-1017 and openai/gpt-6-luna judged the 1,236 retained pairs. Both had to agree. These same models generated 784 of the pairs. We reversed 145 HH-RLHF labels by model agreement."
-  url: ""
+  url: "https://huggingface.co/spaces/ianakiaradavid/ft-gpt-oss-fastjudge"
   video: ""
 
 final_review: false
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/ft-gpt-oss.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
   - "https://github.com/whitecircle/halo"
   - "https://huggingface.co/unsloth/gpt-oss-20b-BF16"
   - "https://huggingface.co/datasets/Anthropic/hh-rlhf"
   - "https://huggingface.co/datasets/allenai/reward-bench"
   - "https://huggingface.co/datasets/allenai/reward-bench-2"
-writeup: ""
+writeup: "https://huggingface.co/spaces/ianakiaradavid/ft-gpt-oss-fastjudge"
 artifacts:
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/decontamination_receipt.json"
   - "scripts/competition/ft_gpt_oss_datadoctor/receipts/verify_corpus_report.json"

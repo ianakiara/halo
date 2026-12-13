@@ -42,7 +42,7 @@ Start `serve_vllm`. Export `MODEL` (adapter directory) and `VLLM_SERVER_URL`. Ru
 
 Keep output paths outside the checkout. Checks exclude hard links and bind mounts.
 
-Training requires `DATASET_REPO`. Public model and corpus IDs are pending. The prior launcher took 993 seconds cold with a pre-staged corpus. See [serving and scoring](SUBMISSION_DETAILS.md).
+Use adapter `ianakiaradavid/ft-gpt-oss-fastjudge` and corpus `ianakiaradavid/ft-gpt-oss-fastjudge-data`. The launcher reads these IDs from the manifest. `DATASET_REPO` overrides the corpus. The prior launcher took 993 seconds cold with a pre-staged corpus. See [serving and scoring](SUBMISSION_DETAILS.md).
 
 ## What it builds on
 
@@ -62,4 +62,4 @@ Training requires `DATASET_REPO`. Public model and corpus IDs are pending. The p
 
 ## Acknowledgment
 
-- Rules read and accepted by: @anispiderman, 2026-12-12 (team lead @ianakiara to add handle/date)
+- Rules read and accepted by: @ianakiara, 2026-12-12; @anispiderman, 2026-12-12
