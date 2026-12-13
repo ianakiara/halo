@@ -1,4 +1,4 @@
-"""Resolve the published files for the submitted run. Never regenerate examples during scoring."""
+"""Resolve the published files for the submitted run. Check the full scoring input before inference."""
 
 from __future__ import annotations
 
@@ -30,8 +30,8 @@ def verify(path: Path, expected: str) -> Path:
     return path
 
 
-def resolve(manifest: dict, name: str, directory: Path | None = None) -> Path:
-    """Explicit DATA_DIR is offline and fail-closed. Otherwise use the public pinned snapshot."""
+def locate(manifest: dict, name: str, directory: Path | None = None) -> Path:
+    """Locate only. The caller must verify the content digest before use."""
     if name not in {"train_anchored.jsonl", "dev_eval.jsonl", "sealed_eval.jsonl", "conformal_calibration.json"}:
         raise ValueError(f"Unexpected input file {name}")
     train = name == "train_anchored.jsonl"
@@ -48,7 +48,11 @@ def resolve(manifest: dict, name: str, directory: Path | None = None) -> Path:
         )
     else:
         path = directory / name
-    return verify(path, pins[Path(name).stem + "_sha256"])
+    return path
+
+
+def resolve(manifest: dict, name: str, directory: Path | None = None) -> Path:
+    return verify(locate(manifest, name, directory), manifest["extra"][Path(name).stem + "_sha256"])
 
 
 if __name__ == "__main__":

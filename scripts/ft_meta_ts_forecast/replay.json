@@ -1,0 +1,27 @@
+{
+  "revision": "eeecad0b82a8c237e212ce6f8d1abecb513e2cec",
+  "source": "autogluon/chronos_datasets",
+  "sealed_450_sha256": "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66",
+  "sealed_378_sha256": "26957ad5999e5a3f34f2bb6b9ebec769c389807ee35fbf152198913faf897036",
+  "seed": 42,
+  "states": {
+    "sample": {
+      "bit_generator": "PCG64",
+      "state": {
+        "state": 171233981262767946465241173388078357485,
+        "inc": 332724090758049132448979897138935081983
+      },
+      "has_uint32": 0,
+      "uinteger": 2654606921
+    },
+    "traps": {
+      "bit_generator": "PCG64",
+      "state": {
+        "state": 335737935867388419598008814294565502326,
+        "inc": 332724090758049132448979897138935081983
+      },
+      "has_uint32": 1,
+      "uinteger": 2643902227
+    }
+  }
+}

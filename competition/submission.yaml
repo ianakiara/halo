@@ -148,6 +148,7 @@ artifacts:
   - competition/receipts/ft_meta_ts_forecast/dev/dev_arm_d_ckpt110.json
   - competition/receipts/ft_meta_ts_forecast/dev/g1_probe_d110.json
   - competition/receipts/ft_meta_ts_forecast/selection_sensitivity.json
+  - competition/receipts/ft_meta_ts_forecast/selection_bound.json
   - competition/receipts/ft_meta_ts_forecast/overlap_audit.json
   - competition/receipts/ft_meta_ts_forecast/replay_strict.json
   - competition/receipts/ft_meta_ts_forecast/full_id_audit.json
@@ -157,9 +158,8 @@ agents:
     model: gemini-4-neon-xhigh (planning) / gemini-4-hydrogen-high (execution)
   - name: Codex
     model: GPT-6 (release review and reproducibility changes)
-notes: Receipt checkpoint 110 of 222. The full trainer took 2,667 seconds. The 45 minutes are rounded trainer time. Cold wall time requires verification. Use pinned_data.py for
-  the measured snapshots. build_anchor_replay.py accompanies data_builder.py. No changes to the Halo trainer.
-limitations: One training seed. Historical development selection used General-500. A shifted training pattern occurs in development. A retrospective screen flags 17 test cases
+notes: Receipt checkpoint 110 of 222. The full trainer took 2,667 seconds. The 45 minutes are rounded trainer time. Cold wall time requires verification. The evaluator verifies all 450 cases after restoring 72 locally from Chronos. build_anchor_replay.py accompanies data_builder.py. No changes to the Halo trainer.
+limitations: One training seed. Historical development selection used General-500. Excluding the shifted development pair leaves step 110 ahead by at least one pass among checkpoints with a recorded passing probe. A retrospective screen flags 17 test cases
   and withholds 72 currency cases. The primary fields describe the historical 450-case run. Selection predating the first test run is not independently timestamped. Only horizons
   7, 8 and 12 have calibration multipliers. The evaluation also includes horizon 5. The ensemble wins on forecastable cases alone. Bare generation is batch-sensitive.
 extra:
@@ -175,6 +175,7 @@ extra:
   checkpoint_fingerprint_sha256: "0b1209ef376b6bc6c1ccdf03b7effd0a09cdfd36a88ff35e0a277447ac6a9da4"
   train_anchored_sha256: "66523feb93e152d4544d1f0f7cc9b828a6ef9b90fa377125d3723817f4549851"
   dev_eval_sha256: "f40cde055755538630ffa34d8924ce5fa08721b109fecdeeda2007df56df1810"
+  published_sealed_sha256: "26957ad5999e5a3f34f2bb6b9ebec769c389807ee35fbf152198913faf897036"
   sealed_eval_sha256: "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66"
   g1_pack_sha256: "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6"
   screened_eval_sha256: "1ca5b202f03506020e1ecfd64afc5ee417bca1d9f67fd642e5476f83c7cd5336"

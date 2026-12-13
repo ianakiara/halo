@@ -152,7 +152,7 @@ def format_user_prompt(freq_label: str, seasonality: int, horizon: int, series: 
 
 
 def _load_domain_series(
-    spec: DomainSpec, cache_dir: Path | None = None, *, column: str = "target"
+    spec: DomainSpec, cache_dir: Path | None = None, *, column: str = "target", local_files_only: bool = False
 ) -> list[tuple[str, np.ndarray]]:
     dl_kwargs: dict[str, Any] = {
         "repo_id": CHRONOS_REPO_ID,
@@ -160,6 +160,7 @@ def _load_domain_series(
         "repo_type": "dataset",
         "revision": CHRONOS_REVISION,
         "token": False,
+        "local_files_only": local_files_only,
     }
     if cache_dir is not None:
         dl_kwargs["cache_dir"] = str(cache_dir)

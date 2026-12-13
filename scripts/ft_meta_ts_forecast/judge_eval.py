@@ -27,6 +27,7 @@ from scripts.ft_meta_ts_forecast.eval_ts_forecast import (
     run_evaluation,
 )
 from scripts.ft_meta_ts_forecast.pinned_data import load_manifest, resolve, verify
+from scripts.ft_meta_ts_forecast.restore_eval import scoring_file
 
 logger = logging.getLogger(__name__)
 
@@ -132,6 +133,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    with tempfile.TemporaryDirectory(prefix="ft-meta-input-") as work:
+        return _run(argv, Path(work))
+
+
+def _run(argv: Sequence[str] | None, replay_dir: Path) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args(argv)
     pins = load_manifest(args.submission)
@@ -166,6 +172,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "Confirmation needs the original paired adapter, --seeds 101 --batch-size 32 and default decoding"
             )
         eval_file = verify(args.data_dir / "confirmation_eval.jsonl", extra["confirmation_eval_sha256"])
+    elif args.split == "sealed":
+        eval_file = scoring_file(pins, args.data_dir, replay_dir)
     else:
         eval_file = resolve(pins, f"{args.split}_eval.jsonl", args.data_dir)
     cal_file = resolve(pins, "conformal_calibration.json", args.data_dir)

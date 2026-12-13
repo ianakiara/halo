@@ -1,0 +1,54 @@
+{
+  "checks_without_probe": [
+    "a135",
+    "a45",
+    "b45"
+  ],
+  "dev_after": 238,
+  "dev_before": 240,
+  "minimum_lead": 1,
+  "observed_leader": "d110",
+  "observed_pass_counts": {
+    "c110": 150,
+    "c167": 151,
+    "c55": 116,
+    "d110": 158,
+    "d222": 156
+  },
+  "possible_pass_counts_after": {
+    "c110": [
+      148,
+      149
+    ],
+    "c167": [
+      149,
+      150
+    ],
+    "c55": [
+      114,
+      116
+    ],
+    "d110": [
+      156,
+      157
+    ],
+    "d222": [
+      154,
+      155
+    ]
+  },
+  "removed_types": [
+    "insufficient_history",
+    "none"
+  ],
+  "scope": "Sensitivity of recorded passes after removing the linked M1 pair. Only checkpoints with a recorded passing 100-question probe. No new inference or checkpoint selection.",
+  "shifted_windows": 1,
+  "short_history_pass_counts": {
+    "c110": 20,
+    "c167": 20,
+    "c55": 19,
+    "d110": 20,
+    "d222": 20
+  },
+  "short_history_total": 20
+}
