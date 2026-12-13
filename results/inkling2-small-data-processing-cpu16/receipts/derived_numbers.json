@@ -3,21 +3,21 @@
  "sources_sha256": {
   "receipts/cold_pinned_summary.json": "1316ed8bd5b7a9f9676263e8ac1550e5e07b449e0d7cb9cc2e1d22b9cd4d56ac",
   "ab_vs_lock_33d4e983.json": "5d2a0d32b883b901a0b26487dcfd9bea6d446cd81e1aa5c4e8ad263c43b21d45",
-  "result.json": "81c6990ce5494d180d18b298e3c5815063cd7ee4a19da95f1f3d12911fbfe03b",
+  "result.json": "2c525661995e3b3c4f2c38d71bd54243f01de74fea463ec065ab4f19c4ae6b6d",
   "receipts/ni_vs_w2_result.json": "5b9753da6631f904888b32f4931f9cf9cb75e41898aab7c628033e69dff32c4c",
   "receipts/final_tree_x3_result.json": "56038528af64de28e945f41e310700f6cff6f736a0dac644789b54555b8b5238",
-  "receipts/landing_tree_c92e27e7_vs_db5cca3f_result.json": "2c525661995e3b3c4f2c38d71bd54243f01de74fea463ec065ab4f19c4ae6b6d",
+  "receipts/superseded_1743e2c1_result.json": "81c6990ce5494d180d18b298e3c5815063cd7ee4a19da95f1f3d12911fbfe03b",
   "receipts/confirm_c6e53179_vs_db5cca3f_result.json": "92ca810805688e8b304bfa5d5ccea7a99c90d7adf0a3ba855dbb1f3bec1b71d2"
  },
  "vs_db5cca3f": {
-  "head_commit": "1743e2c1daebed36abdc717e320ee516a4999f3d",
-  "base_rate": 2587.9245030999436,
-  "head_rate": 100250.6517548638,
-  "gain": 38.737857937810254,
-  "gain_pct": 3773.7857937810254,
-  "noise_pct": 5.186348856617275,
-  "base_launch_seconds": 47.95,
-  "head_launch_seconds": 10.3
+  "head_commit": "62bd9837faa16d347dc00ca6c3275a62dee6c85e",
+  "base_rate": 2642.109757467455,
+  "head_rate": 101677.7080283519,
+  "gain": 38.483529210313044,
+  "gain_pct": 3748.3529210313045,
+  "noise_pct": 4.103053945007129,
+  "base_launch_seconds": 47.05,
+  "head_launch_seconds": 10.1
  },
  "vs_lock": {
   "base_commit": "f4a681f4508f2c9706a60eec80d634bcecf521b0",
@@ -43,13 +43,13 @@
   "pin": "taskset -c 0-15"
  },
  "text": {
-  "B": "2588.0",
-  "H": "100250.6",
-  "G": "38.7378",
-  "PCT": "3773.78",
-  "NZ": "5.19",
-  "BW": "47.95",
-  "HW": "10.3",
+  "B": "2642.2",
+  "H": "101677.7",
+  "G": "38.4835",
+  "PCT": "3748.35",
+  "NZ": "4.11",
+  "BW": "47.05",
+  "HW": "10.1",
   "LB": "73747.8",
   "LH": "101833.0",
   "LR": "1.3808",
@@ -86,7 +86,7 @@
  },
  "vs_db5cca3f_runs": [
   {
-   "receipt": "receipts/landing_tree_c92e27e7_vs_db5cca3f_result.json",
+   "receipt": "result.json",
    "gain": 38.483529210313044,
    "base_rate": 2642.109757467455,
    "head_rate": 101677.7080283519,
@@ -94,7 +94,7 @@
    "head_commit": "62bd9837faa16d347dc00ca6c3275a62dee6c85e"
   },
   {
-   "receipt": "result.json",
+   "receipt": "receipts/superseded_1743e2c1_result.json",
    "gain": 38.737857937810254,
    "base_rate": 2587.9245030999436,
    "head_rate": 100250.6517548638,

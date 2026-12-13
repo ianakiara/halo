@@ -110,11 +110,12 @@ warn-once fallback logging.
 
 ## Result
 
-End-to-end and incremental lock comparisons were measured with `scripts/benchmarks/reference/compare.py` on a Colab
+Stock-base and incremental lock comparisons were measured with `scripts/benchmarks/reference/compare.py` on a Colab
 x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), runtime
 `33d4e98388da` (the host name in `receipts/host_info.txt`; CPU model, core and SMT layout and kernel in
 `receipts/lscpu_full.txt`). Each run used cold launches, one discarded warm-up, and 10 interleaved repeats per side.
-Both receipts were recorded on measured commit `1743e2c1daebed36abdc717e320ee516a4999f3d`, a Colab build outside this
+The earlier-commit stock-base receipt (now `receipts/superseded_1743e2c1_result.json`) and the lock receipt were recorded on measured commit
+`1743e2c1daebed36abdc717e320ee516a4999f3d`, a Colab build outside this
 branch's history (code trees per `receipts/source_trees.json`: `halo/` `f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57`,
 `halo/data/pipeline/native_bpe` `66c12d394f3de578bce178c380b6f8c7d25f9a82`, `native_bpe/csrc`
 `f579cfb86832198c3675fe24c964a6acc3764ae6`, `tests/` `2535c227680e11d2cd45c34299f6ea9bf08a3ac6`). Relative to that
@@ -123,23 +124,26 @@ page-status declines, idle-fork Rayon env preservation and child single-thread c
 best-effort restore and `BaseException` cleanup, lowercase mutable module state names, plus unit tests), giving final
 trees `halo/` `fca8e3a3d1acae8aba885e690c586542bf262f66`, `native_bpe` `7ecd5293a5856aa54053939ac5d17dd23c26a11c`,
 `native_bpe/csrc` `f579cfb86832198c3675fe24c964a6acc3764ae6` (the same git tree as measured, so byte-identical C
-sources), and `tests/` `54a71f5100f94c339319a5652ec01d5b56f32cb6`. Prose rounds against the entry (this branch's rates
+sources), and `tests/` `05fd43386d555bf07511ae30115452cd4d4d29da`. Prose rounds against the entry (this branch's rates
 and ratios down, the base's rates up, noise margins up, the base's launch seconds down and this branch's up); the
 structured `result:` YAML block in `competition/submission.yaml` is the print of
 `scripts/benchmarks/reference/compare.py report` (`judging.build_result_block`) plus the template's `seed: null` line
 (`README.md:181`), and raw medians live verbatim in the committed receipt JSONs:
 
-- End-to-end vs stock base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` on Colab x86_64 host (AMD EPYC 7B13, 12
+- Kit clock (the whole bake; imports and config parse run before it), checkout `62bd9837faa1` with this branch's
+  `halo/` tree, vs stock base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` on Colab x86_64 host (AMD EPYC 7B13, 12
   guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) (runtime `33d4e98388da`):
-  `2588.0 -> 100250.6 rows/s` = **`38.7378x (+3773.78%)`**, noise `+/-5.19%`, `1` of `1` points outside noise.
+  `2642.2 -> 101677.7 rows/s` = **`38.4835x (+3748.35%)`**, noise `+/-4.11%`, `1` of `1` points outside noise.
 - Median launch-to-exit wall time vs `db5cca3f` on Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2
-  threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) (runtime `33d4e98388da`): base `47.95 s` -> measured head
-  `10.3 s`.
+  threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) (runtime `33d4e98388da`): base `47.05 s` -> this branch
+  `10.1 s` (4.65x; `47.95 s` -> `10.3 s` for `1743e2c1` in `receipts/superseded_1743e2c1_result.json`).
 - Kit checks passed: `inputs ok` and `batch_digests ok` over the 10 repeats per side, `cold_launches ok` (the head's
   warm-up against its measured median, `judging.py:304`) and `whole_launch ok` (median launch saving,
   `judging.py:435`), `0/10` native-engine load/shard-path fallbacks logged (per-row Rust fallback remains available
   for unsupported rows).
-- Kit receipt: `results/inkling2-small-data-processing-cpu16/result.json`.
+- Kit receipt: `results/inkling2-small-data-processing-cpu16/receipts/landing_tree_c92e27e7_vs_db5cca3f_result.json`
+  (this branch's code), byte-copied to `results/inkling2-small-data-processing-cpu16/result.json`; the earlier-commit run's, superseded, is
+  `results/inkling2-small-data-processing-cpu16/receipts/superseded_1743e2c1_result.json`.
 - Same-runtime whole-commit comparison against parent lock `f4a681f4508f2c9706a60eec80d634bcecf521b0` on Colab x86_64
   host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) (runtime
   `33d4e98388da`): a paired 10-repeat A/B comparing `native_bpe` tree `e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7`
@@ -159,11 +163,12 @@ structured `result:` YAML block in `competition/submission.yaml` is the print of
 - This branch's `halo/` tree (checkout `62bd9837faa16d347dc00ca6c3275a62dee6c85e`,
   `receipts/final_tree_x3_result.json`) against measured `1743e2c1daebed36abdc717e320ee516a4999f3d`, 3 interleaved
   repeats per side, same host: median-rate ratio `0.9630x`, within the ±11.70% noise, all kit checks passed.
-- 3 x10 runs against `db5cca3f`, all passing the kit's checks; the headline is the median run by kit gain. Receipts:
-  `result.json` (headline) and `receipts/<label>_vs_db5cca3f_result.json`; logs in `logs/vs_db5cca3f/` and
+- 3 x10 runs against `db5cca3f`, all passing the kit's checks; the headline is the only run of this branch's code. Receipts:
+  `result.json` (a byte copy of the landing-tree receipt), `receipts/superseded_1743e2c1_result.json` (`rerun_3a4993e6`) and
+  `receipts/<label>_vs_db5cca3f_result.json`; logs in `logs/vs_db5cca3f/` and
   `logs/<label>_vs_db5cca3f/`:
-  - `landing_tree_c92e27e7`: 2642.2 -> 101677.7 rows/s = 38.4835x, noise ±4.11%, head `62bd9837faa1`
-  - `rerun_3a4993e6`: 2588.0 -> 100250.6 rows/s = 38.7378x, noise ±5.19%, head `1743e2c1daeb` (headline)
+  - `landing_tree_c92e27e7`: 2642.2 -> 101677.7 rows/s = 38.4835x, noise ±4.11%, head `62bd9837faa1` (headline)
+  - `rerun_3a4993e6`: 2588.0 -> 100250.6 rows/s = 38.7378x, noise ±5.19%, head `1743e2c1daeb`
   - `confirm_c6e53179`: 1747.4 -> 74974.9 rows/s = 42.9083x, noise ±71.11%, head `1743e2c1daeb`
 
 ## Limits

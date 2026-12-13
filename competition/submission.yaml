@@ -1,38 +1,38 @@
 schema: 1
 track: "opt-inkling"
-partner_tracks: []
-title: Native C99 16-CPU Data-Processing Engine for Inkling-2-Small (38.7378x Data-Processing)
-description: 'Speeds up Halo''s 16-CPU text dataset preparation for thinkingmachines/Inkling-2-Small in halo/data/pipeline/fast_text_prep.py, halo/data/pipeline/native_bpe/, and halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}. The native engine compiles modular C99+pthreads translation units in parallel per launch (with early prewarm before PartialState and a PID-owned temp dir with best-effort cleanup at normal exit), adds SWAR/ASCII fast-path pre-tokenization fused with hot-TU BPE encoding, direct vocabulary lookup, high-bit short-piece cache-slot mixing, stack-local per-worker output headers, an embedded compressed Unicode lookup table for UTF-8 pre-tokenization and NFC fast paths, fused multithreaded Snappy + scatter-free Parquet V1 Thrift decoding with LPT worker load balancing, best-fit-decreasing packing that matches TRL _pack_bfd exactly in the tests, zero-flat-ids streaming K-shard Arrow IPC writes with staged directory publishing (a best-effort restore of the old split on a failed swap) and BaseException cleanup, fork-safe ref-counted Rayon env scoping, Rust fallback, and warn-once fallback logging (some declines are silent). Batch digests match base on every repeat (10/10) with 0/10 native-engine load/shard-path fallbacks logged. Measured end-to-end vs db5cca3f on measured commit 1743e2c1, on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs; results/inkling2-small-data-processing-cpu16/receipts/host_info.txt, results/inkling2-small-data-processing-cpu16/receipts/lscpu_full.txt), runtime 33d4e98388da: inkling2-small-data-processing-cpu16 runs 38.7378x, +3773.78%, 2588.0 -> 100250.6 rows/s over 10 interleaved repeats (noise +/-5.19%), all checks ok, using Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, and pyarrow 24.0.0. In the same Colab x86_64 runtime 33d4e98388da, a paired 10-repeat A/B against parent lock f4a681f4 (native_bpe tree e905e09a -> measured 66c12d39; csrc f579cfb8, the same tree on this branch) measures 1.3808x, +38.08%, 73747.8 -> 101833.0 rows/s, noise +/-6.52%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Each comparison was paired within runtime 33d4e98388da without mixing numbers across hosts. 3 x10 runs vs db5cca3f passed the kit (landing_tree_c92e27e7 38.4835x, noise ±4.11%; rerun_3a4993e6 38.7378x, noise ±5.19%; confirm_c6e53179 42.9083x, noise ±71.11%); the headline and the result: block are the median run by kit gain (rerun_3a4993e6); receipts results/inkling2-small-data-processing-cpu16/result.json and results/inkling2-small-data-processing-cpu16/receipts/<label>_vs_db5cca3f_result.json. This tree (halo fca8e3a3d1acae8aba885e690c586542bf262f66, head 62bd9837faa16d347dc00ca6c3275a62dee6c85e) vs measured head 1743e2c1daebed36abdc717e320ee516a4999f3d, 3 interleaved repeats per side, runtime 33d4e98388da: median-rate ratio 0.9630x, within noise ±11.70%, all kit checks ok (receipt results/inkling2-small-data-processing-cpu16/receipts/final_tree_x3_result.json). Tokenizer and config files are read at model revision 885d78bfca61a7e9a498e33cfa7ad35850533b8c. Paired 10-repeat check vs prior wave-2 head 758b9cca59d3a300eec6be23c3e675d8eebfc1a1: noise +/-4.43%. Derived values: results/inkling2-small-data-processing-cpu16/receipts/derived_numbers.json.'
+partner_tracks: ["lovable"]
+title: Native C99 16-CPU Data-Processing Engine for Inkling-2-Small (38.4835x rows/s in the kit's clock on this branch's code; 4.65x launch to exit)
+description: 'Speeds up Halo''s 16-CPU text dataset preparation for thinkingmachines/Inkling-2-Small in halo/data/pipeline/fast_text_prep.py, halo/data/pipeline/native_bpe/, and halo/data/preprocessed/{preparation.py,prepare_dataset_tool.py,tokenization.py}. The native engine compiles modular C99+pthreads translation units in parallel per launch (with early prewarm before PartialState and a PID-owned temp dir with best-effort cleanup at normal exit), adds SWAR/ASCII fast-path pre-tokenization fused with hot-TU BPE encoding, direct vocabulary lookup, high-bit short-piece cache-slot mixing, stack-local per-worker output headers, an embedded compressed Unicode lookup table for UTF-8 pre-tokenization and NFC fast paths, fused multithreaded Snappy + scatter-free Parquet V1 Thrift decoding with LPT worker load balancing, best-fit-decreasing packing that matches TRL _pack_bfd exactly in the tests, zero-flat-ids streaming K-shard Arrow IPC writes with staged directory publishing (a best-effort restore of the old split on a failed swap) and BaseException cleanup, fork-safe ref-counted Rayon env scoping, Rust fallback, and warn-once fallback logging (some declines are silent). Batch digests match base on every repeat (10/10) with 0/10 native-engine load/shard-path fallbacks logged. Measured in the kit''s clock (the whole bake; imports and config parse run before it) vs db5cca3f on checkout 62bd9837 with this branch''s halo/ tree, on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs; results/inkling2-small-data-processing-cpu16/receipts/host_info.txt, results/inkling2-small-data-processing-cpu16/receipts/lscpu_full.txt), runtime 33d4e98388da: inkling2-small-data-processing-cpu16 runs 38.4835x, +3748.35%, 2642.2 -> 101677.7 rows/s over 10 interleaved repeats (noise +/-4.11%), all checks ok, median launch to exit 47.05 -> 10.1 s (4.65x), using Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, and pyarrow 24.0.0. In the same Colab x86_64 runtime 33d4e98388da, a paired 10-repeat A/B of earlier commit 1743e2c1 against parent lock f4a681f4 (native_bpe tree e905e09a -> measured 66c12d39; csrc f579cfb8, the same tree on this branch) measures 1.3808x, +38.08%, 73747.8 -> 101833.0 rows/s, noise +/-6.52%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Each comparison was paired within runtime 33d4e98388da without mixing numbers across hosts. 3 x10 runs vs db5cca3f passed the kit: landing_tree_c92e27e7 38.4835x, noise ±4.11%, on this branch''s halo/ tree; rerun_3a4993e6 38.7378x, noise ±5.19%, and confirm_c6e53179 42.9083x, noise ±71.11%, both on earlier commit 1743e2c1. The headline and the result: block are the run of this branch''s code (receipt results/inkling2-small-data-processing-cpu16/receipts/landing_tree_c92e27e7_vs_db5cca3f_result.json, byte-copied to results/inkling2-small-data-processing-cpu16/result.json); the earlier-commit receipts are results/inkling2-small-data-processing-cpu16/receipts/superseded_1743e2c1_result.json (superseded) and results/inkling2-small-data-processing-cpu16/receipts/confirm_c6e53179_vs_db5cca3f_result.json. This tree (halo fca8e3a3d1acae8aba885e690c586542bf262f66, head 62bd9837faa16d347dc00ca6c3275a62dee6c85e) vs measured head 1743e2c1daebed36abdc717e320ee516a4999f3d, 3 interleaved repeats per side, runtime 33d4e98388da: median-rate ratio 0.9630x, within noise ±11.70%, all kit checks ok (receipt results/inkling2-small-data-processing-cpu16/receipts/final_tree_x3_result.json). Tokenizer and config files are read at model revision 885d78bfca61a7e9a498e33cfa7ad35850533b8c. Paired 10-repeat check vs prior wave-2 head 758b9cca59d3a300eec6be23c3e675d8eebfc1a1: noise +/-4.43%. Derived values: results/inkling2-small-data-processing-cpu16/receipts/derived_numbers.json.'
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 run:
   command: python scripts/benchmarks/reference/compare.py measure inkling2-small-data-processing-cpu16
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
-  hardware: ""
+  hardware: "16 vCPUs (AMD EPYC 7B13)"
   minutes: 2
 result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
   unit: rows/s
   seed: null
   repeats: 10
-  baseline: 2587.9
-  value: 100250.7
+  baseline: 2642.1
+  value: 101677.7
   conditions: 'reference row inkling2-small-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map
     workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 10 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 38.7379 (+3773.79%): the geometric mean of the speedups
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 38.4835 (+3748.35%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 48.0/10.3, 10.2. Seconds the head''s median saves in the clock and from launch to
-    exit: whole sample 37.6/37.6. The head''s warm-up launch in the clock over its measured median: whole sample 0.98. CPU
-    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.74/0.64 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 47.0/10.1, 10.1. Seconds the head''s median saves in the clock and from launch to
+    exit: whole sample 36.9/37.0. The head''s warm-up launch in the clock over its measured median: whole sample 1.04. CPU
+    seconds in the clock per pinned CPU and second, the median base/head: whole sample 0.73/0.63 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 2587.9
-    value: 100250.7
+    baseline: 2642.1
+    value: 101677.7
 optimization:
   category: data-processing
   dataset: HuggingFaceFW/fineweb-edu
-  subset: sample-10BT, revision 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9, as the reference row pins it
+  subset: "sample-10BT"
   dataset_reason: ''
   post: ''
 finetune:
@@ -46,16 +46,23 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: ''
-  url: ''
-  video: ''
+  used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
+  url: ""
+  video: ""
 final_review: false
-trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/opt-inkling.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/opt-inkling.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/thinkingmachines/Inkling-2-Small
-writeup: "https://huggingface.co/spaces/ianakiaradavid/opt-inkling-cpu16"
+- https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/blob/87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/10BT/000_00000.parquet
+- https://www.unicode.org/Public/16.0.0/ucd/
+- https://pypi.org/project/trl/1.14.2/
+- https://pypi.org/project/tokenizers/0.23.1/
+- https://pypi.org/project/pyarrow/24.0.0/
+writeup: "https://huggingface.co/spaces/Anivashisht/opt-inkling-cpu16"
 artifacts:
+- results/inkling2-small-data-processing-cpu16/receipts/landing_tree_c92e27e7_vs_db5cca3f_result.json
+- results/inkling2-small-data-processing-cpu16/receipts/superseded_1743e2c1_result.json
 - results/inkling2-small-data-processing-cpu16/result.json
 - results/inkling2-small-data-processing-cpu16/ab_vs_lock_33d4e983.json
 - results/inkling2-small-data-processing-cpu16/receipts/derived_numbers.json
@@ -63,7 +70,6 @@ artifacts:
 - results/inkling2-small-data-processing-cpu16/receipts/ni_vs_w2_result.json
 - results/inkling2-small-data-processing-cpu16/receipts/cold_pinned_summary.json
 - results/inkling2-small-data-processing-cpu16/receipts/confirm_c6e53179_vs_db5cca3f_result.json
-- results/inkling2-small-data-processing-cpu16/receipts/landing_tree_c92e27e7_vs_db5cca3f_result.json
 - results/inkling2-small-data-processing-cpu16/receipts/final_tree_x3_result.json
 - results/inkling2-small-data-processing-cpu16/receipts/host_info.txt
 - results/inkling2-small-data-processing-cpu16/receipts/lscpu_full.txt
@@ -80,8 +86,9 @@ agents:
   model: "Hydrogen 4"
 - name: Antigravity
   model: "Gemini"
-notes: 'End-to-end vs db5cca3f receipt results/inkling2-small-data-processing-cpu16/result.json and paired vs parent lock f4a681f4508f2c9706a60eec80d634bcecf521b0 receipt results/inkling2-small-data-processing-cpu16/ab_vs_lock_33d4e983.json, both measured on commit 1743e2c1daebed36abdc717e320ee516a4999f3d (code trees per results/inkling2-small-data-processing-cpu16/receipts/source_trees.json: halo/ f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57, halo/data/pipeline/native_bpe 66c12d394f3de578bce178c380b6f8c7d25f9a82, native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6, tests/ 2535c227680e11d2cd45c34299f6ea9bf08a3ac6). This landing commit folds carry-over hardening deltas in Python only (warn-once logging on more Parquet declines, idle-fork Rayon env preservation and child single-thread clamp, staged split-dir swap with a best-effort restore and BaseException cleanup, lowercase mutable module state names, plus unit tests), giving final trees halo/ fca8e3a3d1acae8aba885e690c586542bf262f66, halo/data/pipeline/native_bpe 7ecd5293a5856aa54053939ac5d17dd23c26a11c, native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6 (the same git tree as measured; results/inkling2-small-data-processing-cpu16/receipts/source_trees.json), and tests/ 54a71f5100f94c339319a5652ec01d5b56f32cb6. Hardware and environment on runtime 33d4e98388da: Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), Linux 6.6.159+, gcc 13.3.0, Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0 (result.json versions; kernel results/inkling2-small-data-processing-cpu16/receipts/lscpu_full.txt; compiler and host name results/inkling2-small-data-processing-cpu16/receipts/host_info.txt), CPU-only, scratch and output under /tmp (results/inkling2-small-data-processing-cpu16/logs/vs_db5cca3f/sample/head-1/launch.log). Launch medians vs db5cca3f: base 47.95 s, measured head 10.3 s. run.minutes 2 = ceil(95.204 s / 60): one cold launch of run.command pinned to CPUs 0-15 (cpu_affinity), with the download and data build, on runtime 33d4e98388da, head 5daf9d989eed0a0bede0e4f37b82f268b10aaf26, halo tree fca8e3a3d1acae8aba885e690c586542bf262f66, rc 0, 0 fallback warnings, hf_cache_bytes 29894890, ref_root_bytes 287347101; receipt results/inkling2-small-data-processing-cpu16/receipts/cold_pinned_summary.json, logs results/inkling2-small-data-processing-cpu16/logs/cold_pinned/. Paired 10-repeat A/B vs parent lock f4a681f4: 73747.8 -> 101833.0 rows/s = 1.3808x (+38.08%), noise +/-6.52%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Paired 10-repeat check of measured head 1743e2c1 vs prior wave-2 head 758b9cca: median-rate ratio 0.9979x (rounded down), 10/10 batch_digests ok. Prose rounds against the entry (this branch''s rates and ratios down, the base''s rates up, noise margins up, the base''s launch seconds down and this branch''s up); the result: block is the compare.py report print plus the template seed: null line, which README.md says to keep for a data-processing row.'
+notes: 'Headline kit-clock (whole bake) vs db5cca3f receipt results/inkling2-small-data-processing-cpu16/receipts/landing_tree_c92e27e7_vs_db5cca3f_result.json, measured on checkout 62bd9837faa16d347dc00ca6c3275a62dee6c85e with this branch''s halo/ tree. Earlier-commit vs db5cca3f receipt results/inkling2-small-data-processing-cpu16/receipts/superseded_1743e2c1_result.json (38.7378x, superseded) and paired vs parent lock f4a681f4508f2c9706a60eec80d634bcecf521b0 receipt results/inkling2-small-data-processing-cpu16/ab_vs_lock_33d4e983.json, both measured on commit 1743e2c1daebed36abdc717e320ee516a4999f3d (code trees per results/inkling2-small-data-processing-cpu16/receipts/source_trees.json: halo/ f3ae4860dbc5b2351c5ca1f852d9daa7a87d7d57, halo/data/pipeline/native_bpe 66c12d394f3de578bce178c380b6f8c7d25f9a82, native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6, tests/ 2535c227680e11d2cd45c34299f6ea9bf08a3ac6). This landing commit folds carry-over hardening deltas in Python only (warn-once logging on more Parquet declines, idle-fork Rayon env preservation and child single-thread clamp, staged split-dir swap with a best-effort restore and BaseException cleanup, lowercase mutable module state names, plus unit tests), giving final trees halo/ fca8e3a3d1acae8aba885e690c586542bf262f66, halo/data/pipeline/native_bpe 7ecd5293a5856aa54053939ac5d17dd23c26a11c, native_bpe/csrc f579cfb86832198c3675fe24c964a6acc3764ae6 (the same git tree as measured; results/inkling2-small-data-processing-cpu16/receipts/source_trees.json), and tests/ 05fd43386d555bf07511ae30115452cd4d4d29da. Hardware and environment on runtime 33d4e98388da: Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), Linux 6.6.159+, gcc 13.3.0, Python 3.12.3, datasets 5.0.1, tokenizers 0.23.1, transformers 5.24.1, pyarrow 24.0.0 (result.json versions; kernel results/inkling2-small-data-processing-cpu16/receipts/lscpu_full.txt; compiler and host name results/inkling2-small-data-processing-cpu16/receipts/host_info.txt), CPU-only, scratch and output under /tmp (results/inkling2-small-data-processing-cpu16/logs/vs_db5cca3f/sample/head-1/launch.log). Launch medians vs db5cca3f: base 47.05 s, this branch 10.1 s (landing_tree_c92e27e7); base 47.95 s, earlier commit 1743e2c1 10.3 s (receipts/superseded_1743e2c1_result.json). run.minutes 2 = ceil(95.204 s / 60): one cold launch of run.command pinned to CPUs 0-15 (cpu_affinity), with the download and data build, on runtime 33d4e98388da, head 5daf9d989eed0a0bede0e4f37b82f268b10aaf26, halo tree fca8e3a3d1acae8aba885e690c586542bf262f66, rc 0, 0 fallback warnings, hf_cache_bytes 29894890, ref_root_bytes 287347101; receipt results/inkling2-small-data-processing-cpu16/receipts/cold_pinned_summary.json, logs results/inkling2-small-data-processing-cpu16/logs/cold_pinned/. Paired 10-repeat A/B vs parent lock f4a681f4: 73747.8 -> 101833.0 rows/s = 1.3808x (+38.08%), noise +/-6.52%, 10/10 batch_digests ok, 0/10 native-engine load/shard-path fallbacks logged. Paired 10-repeat check of measured head 1743e2c1 vs prior wave-2 head 758b9cca: median-rate ratio 0.9979x (rounded down), 10/10 batch_digests ok. Prose rounds against the entry (this branch''s rates and ratios down, the base''s rates up, noise margins up, the base''s launch seconds down and this branch''s up); the result: block is the compare.py report print plus the template seed: null line, which README.md says to keep for a data-processing row.'
 limitations: CPU text data processing only; measured on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) with local temporary disk scratch/output. Requires a host C99 compiler for per-launch compilation into a temporary directory.
 extra:
   model: "thinkingmachines/Inkling-2-Small"
   reference_row: "inkling2-small-data-processing-cpu16"
+  dataset_revision: "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9"

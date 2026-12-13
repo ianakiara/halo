@@ -5,7 +5,7 @@ receipts committed beside this script, and print them as JSON (the committed der
 usage: python3 derive_numbers.py <results/row dir> <entry>
 Inputs (all committed): result.json (vs db5cca3f), ab_vs_lock_33d4e983.json (vs the parent lock),
 receipts/ni_vs_w2_result.json (vs the prior wave-2 head), receipts/cold_pinned_summary.json (run.minutes) and, when
-present, receipts/first_vs_db5cca3f_result.json. Text values round against the entry (AGENTS.md:79): this branch's
+present, receipts/first_vs_db5cca3f_result.json and receipts/superseded_*_result.json (earlier runs vs db5cca3f). Text values round against the entry (AGENTS.md:79): this branch's
 rates and ratios down, the base's rates up, noise margins up; launch seconds to hundredths, the base's down
 and this branch's up.
 """
@@ -122,8 +122,11 @@ def main(d, entry):
             "verdict_pass": x3["verdict"]["pass"],
         }
         text.update({"XR": down(xr, 4), "XN": up(xp["noise_margin"] * 100, 2)})
+    rec = d / "receipts"
     runs = [("result.json", raw["result"])] + [
-        (f"receipts/{f.name}", f.read_bytes()) for f in sorted((d / "receipts").glob("*_vs_db5cca3f_result.json"))
+        (f"receipts/{f.name}", f.read_bytes())
+        for f in sorted([*rec.glob("*_vs_db5cca3f_result.json"), *rec.glob("superseded_*_result.json")])
+        if f.read_bytes() != raw["result"]  # result.json is a byte copy of one receipt: count that run once
     ]
     if len(runs) > 1:
         js = sorted(((n, json.loads(b)) for n, b in runs), key=lambda t: t[1]["verdict"]["gain"])
@@ -149,7 +152,8 @@ def main(d, entry):
                     f"R{k}H": down(q["head_rate"], 1),
                 }
             )
-        assert js[len(js) // 2][0] == "result.json", "result.json is not the median run"
+        landing = sorted(rec.glob("landing_tree_*_vs_db5cca3f_result.json"))
+        assert any(f.read_bytes() == raw["result"] for f in landing), "result.json is not the landing-tree run"
     if "first" in raw:
         fp = json.loads(raw["first"])["points"][0]
         out["first_vs_db5cca3f"] = {
