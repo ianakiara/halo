@@ -50,11 +50,11 @@ partner:
   url: ''
   video: ''
 final_review: false
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/opt-hf.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507
-writeup: ''
+writeup: "https://huggingface.co/spaces/ianakiaradavid/opt-hf-qwen3-cpu16"
 artifacts:
 - results/qwen3-4b-data-processing-cpu16/result.json
 - results/qwen3-4b-data-processing-cpu16/ab_vs_lock_33d4e983.json
