@@ -1,0 +1,44 @@
+{
+  "note": "Frozen DEV-selected pick for ft-gemma v2 on UP-Fall (google/gemma-4-E2B + sparse RT-DETR/ViTPose pose text). Both rule (trained) and rule_base (bare) were tuned strictly on subject-disjoint DEV (Subjects 11, 17; 132 clips, 4,836 dense looks) before any access to SEALED (Subjects 2, 4, 15, 16).",
+  "arm": "upfall_v2_r16_lm_s42_ckpt246",
+  "window_s": 2,
+  "frames": 4,
+  "model_id": "google/gemma-4-E2B",
+  "revision": "433813a669639fd7eaa83155828e9000ed357d53",
+  "prompt": "p0",
+  "budget": 70,
+  "time_format": "mmss_rel",
+  "t0_grid": 0.25,
+  "adapter_sha256": "a73aa4aeb38c8e6f64cade7bcc014370c8387d1a99bfb12be8b3e6a8abd932df",
+  "adapter_config_sha256": "881da3f9c5b99eaeb1d77322744123bd2e3719f82bce972fc24db9c2b61326ad",
+  "rule": {
+    "clear_s": 10.0,
+    "k": 1,
+    "n": 1,
+    "startup": "full",
+    "stride": 0.25,
+    "strong": null,
+    "thr": 4.375,
+    "tol_s": 2.0
+  },
+  "rule_base": {
+    "clear_s": 10.0,
+    "k": 1,
+    "n": 1,
+    "startup": "full",
+    "stride": 0.25,
+    "strong": null,
+    "thr": 0.875,
+    "tol_s": 2.0
+  },
+  "native_zero_rule": {
+    "clear_s": 10.0,
+    "k": 1,
+    "n": 1,
+    "startup": "full",
+    "stride": 0.25,
+    "strong": null,
+    "thr": 0.0,
+    "tol_s": 2.0
+  }
+}

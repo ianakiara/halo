@@ -1,0 +1,17 @@
+{
+  "adapter": "/scratch/ft_gemma_v2_runs/arm_g1_s42/runs/adapter/checkpoint-246",
+  "adapter_sha256": "c2dfb91b75d9ce93aa49b02a9b18c9afac42c04cd5c906f015116561550d5292",
+  "clips_sha256": "ad727618e68e1d51fae393adfd355ebc75f46f02bc1493511c58e16670b51261",
+  "margins_file": "/scratch/ft_gemma_v2_eval/sealed_trained_s42_r3/margins/margins_trained_s44_W2_F4_dense_sealed.jsonl",
+  "margins_sha256": "642b62f63b0ea86fe30dbe7443dbab80e8407e573c389f1d1bdeeb56d0802dd3",
+  "model_id": "google/gemma-4-E2B",
+  "revision": "433813a669639fd7eaa83155828e9000ed357d53",
+  "seed": 44,
+  "split": "sealed",
+  "timing_s": {
+    "rule": 4.14,
+    "score": 233.45,
+    "total": 237.62
+  },
+  "windows_sha256": "9c57ff472e1a1d30e59d6f5d8069e9fa7fd92cbe3765148ca1b89441edbd5af7"
+}

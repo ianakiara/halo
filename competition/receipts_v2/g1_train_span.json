@@ -1,0 +1,84 @@
+{
+ "marker": "<|turn>model\n",
+ "eos_token": "<turn|>",
+ "eos_ids": [
+  1,
+  106
+ ],
+ "rows": {
+  "W2_F4_train|upfall__s03_a04_t02_c1|1.500": {
+   "marker_found": true,
+   "occurrences": 1,
+   "span_len": 9,
+   "answer_in_span": true,
+   "span_matches_prefill": true,
+   "halo_trained_count": 11,
+   "halo_trained_tokens": [
+    "<|turn>",
+    "model",
+    "\n",
+    "{\"",
+    "fall",
+    "_",
+    "happ",
+    "ened",
+    "\":",
+    "\u2581true",
+    "<turn|>"
+   ],
+   "expected_tokens": [
+    "<|turn>",
+    "model",
+    "\n",
+    "{\"",
+    "fall",
+    "_",
+    "happ",
+    "ened",
+    "\":",
+    "\u2581true",
+    "<turn|>"
+   ],
+   "halo_trained_equals_expected": true
+  },
+  "W2_F4_train|upfall__s12_a10_t02_c1|2.000": {
+   "marker_found": true,
+   "occurrences": 1,
+   "span_len": 9,
+   "answer_in_span": true,
+   "span_matches_prefill": true,
+   "halo_trained_count": 11,
+   "halo_trained_tokens": [
+    "<|turn>",
+    "model",
+    "\n",
+    "{\"",
+    "fall",
+    "_",
+    "happ",
+    "ened",
+    "\":",
+    "\u2581false",
+    "<turn|>"
+   ],
+   "expected_tokens": [
+    "<|turn>",
+    "model",
+    "\n",
+    "{\"",
+    "fall",
+    "_",
+    "happ",
+    "ened",
+    "\":",
+    "\u2581false",
+    "<turn|>"
+   ],
+   "halo_trained_equals_expected": true
+  }
+ },
+ "halo_trained_count": [
+  11
+ ],
+ "ok": true
+}

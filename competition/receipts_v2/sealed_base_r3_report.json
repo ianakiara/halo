@@ -1,0 +1,311 @@
+{
+  "arm": "base_s44",
+  "by_activity": {
+    "activity_01": {
+      "caught": 24.0,
+      "clips": 24,
+      "fa_clips": 0.0,
+      "fa_rate": null,
+      "recall": 1.0,
+      "type": "fall"
+    },
+    "activity_02": {
+      "caught": 24.0,
+      "clips": 24,
+      "fa_clips": 0.0,
+      "fa_rate": null,
+      "recall": 1.0,
+      "type": "fall"
+    },
+    "activity_03": {
+      "caught": 24.0,
+      "clips": 24,
+      "fa_clips": 0.0,
+      "fa_rate": null,
+      "recall": 1.0,
+      "type": "fall"
+    },
+    "activity_04": {
+      "caught": 24.0,
+      "clips": 24,
+      "fa_clips": 0.0,
+      "fa_rate": null,
+      "recall": 1.0,
+      "type": "fall"
+    },
+    "activity_05": {
+      "caught": 18.0,
+      "clips": 24,
+      "fa_clips": 0.0,
+      "fa_rate": null,
+      "recall": 0.75,
+      "type": "fall"
+    },
+    "activity_06": {
+      "caught": 0.0,
+      "clips": 22,
+      "fa_clips": 22.0,
+      "fa_rate": 1.0,
+      "recall": null,
+      "type": "adl"
+    },
+    "activity_07": {
+      "caught": 0.0,
+      "clips": 24,
+      "fa_clips": 24.0,
+      "fa_rate": 1.0,
+      "recall": null,
+      "type": "adl"
+    },
+    "activity_08": {
+      "caught": 0.0,
+      "clips": 24,
+      "fa_clips": 24.0,
+      "fa_rate": 1.0,
+      "recall": null,
+      "type": "adl"
+    },
+    "activity_09": {
+      "caught": 0.0,
+      "clips": 24,
+      "fa_clips": 24.0,
+      "fa_rate": 1.0,
+      "recall": null,
+      "type": "adl"
+    },
+    "activity_10": {
+      "caught": 0.0,
+      "clips": 24,
+      "fa_clips": 24.0,
+      "fa_rate": 1.0,
+      "recall": null,
+      "type": "adl"
+    },
+    "activity_11": {
+      "caught": 0.0,
+      "clips": 24,
+      "fa_clips": 24.0,
+      "fa_rate": 1.0,
+      "recall": null,
+      "type": "adl"
+    }
+  },
+  "ci95": {
+    "auroc": [
+      0.2381,
+      0.2979
+    ],
+    "f1": [
+      0.5525,
+      0.6633
+    ],
+    "fa_clip_rate": [
+      1.0,
+      1.0
+    ],
+    "fa_per_hour": [
+      168.4278,
+      204.1721
+    ],
+    "median_tta_s": [
+      1.186,
+      1.648
+    ],
+    "precision": [
+      0.3817,
+      0.4962
+    ],
+    "recall": [
+      1.0,
+      1.0
+    ]
+  },
+  "clips": 262,
+  "looks": 9590,
+  "metrics": {
+    "alert_episodes": 262.0,
+    "auroc": 0.2668975501514679,
+    "caught": 114.0,
+    "caught_before_start": 0,
+    "f1": 0.6063829787234043,
+    "fa_clip_rate": 1.0,
+    "fa_clips": 148.0,
+    "fa_per_hour": 187.34818836622605,
+    "fall_clips": 114.0,
+    "median_tta_s": 1.3432,
+    "monitored_hours": 0.7899729444444444,
+    "nofall_clips": 148.0,
+    "pre_onset_alerts": 0.0,
+    "pre_start_alerts": 0.0,
+    "precision": 0.4351145038167939,
+    "recall": 1.0
+  },
+  "native_zero": {
+    "by_activity": {
+      "activity_01": {
+        "caught": 24.0,
+        "clips": 24,
+        "fa_clips": 0.0,
+        "fa_rate": null,
+        "recall": 1.0,
+        "type": "fall"
+      },
+      "activity_02": {
+        "caught": 24.0,
+        "clips": 24,
+        "fa_clips": 0.0,
+        "fa_rate": null,
+        "recall": 1.0,
+        "type": "fall"
+      },
+      "activity_03": {
+        "caught": 24.0,
+        "clips": 24,
+        "fa_clips": 0.0,
+        "fa_rate": null,
+        "recall": 1.0,
+        "type": "fall"
+      },
+      "activity_04": {
+        "caught": 24.0,
+        "clips": 24,
+        "fa_clips": 0.0,
+        "fa_rate": null,
+        "recall": 1.0,
+        "type": "fall"
+      },
+      "activity_05": {
+        "caught": 18.0,
+        "clips": 24,
+        "fa_clips": 0.0,
+        "fa_rate": null,
+        "recall": 0.75,
+        "type": "fall"
+      },
+      "activity_06": {
+        "caught": 0.0,
+        "clips": 22,
+        "fa_clips": 22.0,
+        "fa_rate": 1.0,
+        "recall": null,
+        "type": "adl"
+      },
+      "activity_07": {
+        "caught": 0.0,
+        "clips": 24,
+        "fa_clips": 24.0,
+        "fa_rate": 1.0,
+        "recall": null,
+        "type": "adl"
+      },
+      "activity_08": {
+        "caught": 0.0,
+        "clips": 24,
+        "fa_clips": 24.0,
+        "fa_rate": 1.0,
+        "recall": null,
+        "type": "adl"
+      },
+      "activity_09": {
+        "caught": 0.0,
+        "clips": 24,
+        "fa_clips": 24.0,
+        "fa_rate": 1.0,
+        "recall": null,
+        "type": "adl"
+      },
+      "activity_10": {
+        "caught": 0.0,
+        "clips": 24,
+        "fa_clips": 24.0,
+        "fa_rate": 1.0,
+        "recall": null,
+        "type": "adl"
+      },
+      "activity_11": {
+        "caught": 0.0,
+        "clips": 24,
+        "fa_clips": 24.0,
+        "fa_rate": 1.0,
+        "recall": null,
+        "type": "adl"
+      }
+    },
+    "ci95": {
+      "auroc": [
+        0.2381,
+        0.2979
+      ],
+      "f1": [
+        0.5525,
+        0.6633
+      ],
+      "fa_clip_rate": [
+        1.0,
+        1.0
+      ],
+      "fa_per_hour": [
+        168.4278,
+        204.1721
+      ],
+      "median_tta_s": [
+        1.186,
+        1.648
+      ],
+      "precision": [
+        0.3817,
+        0.4962
+      ],
+      "recall": [
+        1.0,
+        1.0
+      ]
+    },
+    "metrics": {
+      "alert_episodes": 262.0,
+      "auroc": 0.2668975501514679,
+      "caught": 114.0,
+      "caught_before_start": 0,
+      "f1": 0.6063829787234043,
+      "fa_clip_rate": 1.0,
+      "fa_clips": 148.0,
+      "fa_per_hour": 187.34818836622605,
+      "fall_clips": 114.0,
+      "median_tta_s": 1.3432,
+      "monitored_hours": 0.7899729444444444,
+      "nofall_clips": 148.0,
+      "pre_onset_alerts": 0.0,
+      "pre_start_alerts": 0.0,
+      "precision": 0.4351145038167939,
+      "recall": 1.0
+    },
+    "rule": {
+      "clear_s": 10.0,
+      "k": 1,
+      "n": 1,
+      "startup": "full",
+      "stride": 0.25,
+      "strong": null,
+      "thr": 0.0,
+      "tol_s": 2.0
+    }
+  },
+  "rule": {
+    "clear_s": 10.0,
+    "k": 1,
+    "n": 1,
+    "startup": "full",
+    "stride": 0.25,
+    "strong": null,
+    "thr": 0.875,
+    "tol_s": 2.0
+  },
+  "seed": 44,
+  "split": "sealed",
+  "timing_s": {
+    "rule": 4.5,
+    "score": 203.39,
+    "total": 207.91
+  },
+  "video_minutes": 47.4
+}

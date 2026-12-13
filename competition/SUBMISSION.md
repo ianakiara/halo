@@ -1,100 +1,61 @@
 # Submission
 
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
-
 ## Track
 
 - Track: `ft-gemma`
 - Model: `google/gemma-4-E2B` (rev `433813a669639fd7eaa83155828e9000ed357d53`, Apache 2.0)
-- Category (optimization tracks): not applicable
-- Reference row (optimization tracks): not applicable
+- Category / Reference row (optimization tracks): not applicable
 - Best-use tracks: none
-- Team lead: @ianakiara
-- Branch of the public fork that holds the final code: `ft/gemma-fall-stream` (from `whitecircle/halo` base
-  `f46dfdbb0bd1217101ed308fd449485d0602d01e`)
+- Team lead: `@ianakiara`
+- Branch holding this code: `member/ani/ft-gemma-fall-v2` (from `whitecircle/halo` base `f46dfdbb0bd1217101ed308fd449485d0602d01e`)
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
-
-A LoRA adapter on Gemma 4 E2B that detects falls in video: every 0.25 s it reads the last 2 s (4 frames plus the
-person's pose as text lines), answers "Does the person fall in this clip?", and a frozen rule turns the margin between
-the two answer tokens' logits into alerts. It adds `scripts/fall_stream/`: `train.sh` rebuilds frames and pose from
-pinned public videos and trains with stock Halo SFT (`configs/e2b_sft.yaml.tmpl`), and `eval.sh` is the eval command.
-Method detail and receipts: [DETAILS.md](DETAILS.md).
+This upgrade keeps Closeby's v1 streaming scorer, prompt format (`p0`, budget 70, fp32 logit margin), and zero `halo/` edits while fixing the v1 data bottleneck and prior collapse (`scripts/fall_stream_v2/`). It replaces the 57-fall-window training split with a strictly subject-disjoint UP-Fall benchmark (`hanhutdev/UP_fall_dataset` + `simplexsigil2/omnifall` `labels/up_fall.csv`: 1,084 clips across 17 subjects, 0/0/0 subject/clip/frame overlap, `48.1% / 51.9%` balanced 1,965 training windows) and trains LoRA (`r=16`, `alpha=32`, `lr=1.5e-4`, 2 epochs = 246 steps) across all language-model attention and MLP projections with stock Halo `scripts/training/sft.py`. See [DETAILS.md](DETAILS.md) for full provenance and receipts (`competition/receipts_v2/`).
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+SEALED UP-Fall evaluation across 4 unseen subjects (`Subjects 2, 4, 15, 16`: 262 clips, 114 fall-span clips and 148 zero-span clips, 9,590 dense 0.25 s looks), read 3 deterministic times per side on `1x NVIDIA H200` (seed 0 scoring/bootstrap). Alert rules frozen on unseen DEV (`Subjects 11, 17`: 132 clips, 4,836 looks): adapter `0.25 s, 1-of-1, thr >= +4.375`; bare `0.25 s, 1-of-1, thr >= +0.875`. Catch = alert inside `[fall_start, fall_end + 2.0s]`; numbers rounded conservatively to 4 decimals against our entry.
 
-Sealed set, 83 clips (38 fall, 45 no-fall), read 3 times per side (same metrics and CIs each time). Clip F1 of fall
-alerts: base model **0.4601**, adapter **0.6666**. 1 GPU, seed 42, repeats 3; a 2 s look of 4 frames every 0.25 s,
-vision budget 70, pose lines, fp32 margin of the two answer tokens' logits. Alert rules, tuned on dev, frozen before
-the read: adapter 0.25 s, 1 of 1, margin >= -1.125; base model 0.5 s, 3 of 5, >= +0.875. Caught: an alert inside the
-supplied fall span (with any configured lead) or up to 2 s after; any alert in a no-fall clip is a false alarm. Labels
-as supplied in the eval bundle. 95% CIs: clip bootstrap, 1000 draws.
+| SEALED metric (262 clips, 9,590 looks, 3x repeats) | Bare Gemma 4 E2B | Trained (`arm_g1_s42` ckpt-246) |
+| --- | ---: | ---: |
+| Clip F1 `[95% CI]` | 0.6064 `[0.5525, 0.6633]` | **0.95** `[0.9182, 0.9764]` |
+| Look AUROC `[95% CI]` | 0.2669 `[0.2381, 0.2979]` | **0.9661** `[0.9567, 0.9746]` |
+| Fall clips caught, of 114 | 114.0 | **114.0** |
+| No-fall clips with false alarm, of 148 | 148.0 (`1.0` rate) | **12.0** (`0.0811` rate) |
+| False alarms per monitored hour `[95% CI]` | 187.3481 `[168.4278, 204.1721]` | **15.1904** `[7.5628, 24.1936]` |
+| Precision | 0.4352 | **0.9047** |
+| Median time to alert, s `[95% CI]` | **1.3432** `[1.186, 1.648]` | 1.4089 `[1.2824, 1.6631]` |
+| Native uncalibrated `thr=0.0` Clip F1 (`FA / 148`) | 0.6064 (`148.0`) | **0.8321** (`46.0`, `58.2299 FA/hr`) |
+| Retrain seeds 43 / 44 Clip F1 (AUROC) | 0.6064 (0.2669) | **0.95** / **0.95** (0.9671 / 0.9609) |
+| Activities 01-04 caught of 24 / Act 05 labeled of 18 (zero-span FA of 6) | 24 / 18 (6 FA) | **24 / 18** (6 FA) |
+| ADL FAs: Act 06Walk (`/22`), 07-10 (`/24` ea), 11Lay (`/24`) | 22.0 / 24.0 / 24.0 | **1.0 / 0.0 / 5.0** |
 
-| sealed point | base model | with the adapter |
-|---|---|---|
-| clip F1 [95% CI] | 0.4601 [0.335, 0.5751] | 0.6666 [0.5412, 0.7826] |
-| look AUROC [95% CI] | 0.4437 [0.3734, 0.5511] | 0.8271 [0.7481, 0.9027] |
-| fall clips caught, of 38 | 24.5 | 29 |
-| no-fall clips with a false alarm, of 45 | 44 | 20 |
-| false alarms per monitored hour [95% CI] | 134.7776 [74.689, 283.3959] | 80.6147 [49.7825, 152.493] |
-| median time to alert, s [95% CI] | 2.125 [1.625, 2.65] | 1.044 [0.889, 1.293] |
-| clip F1, adapters labeled training seed 43 / 44 | 0.4601 | 0.6823 / 0.6521 |
-
-An alarm on every clip would score F1 0.6281 (arithmetic on the clip counts), inside the adapter's interval: F1 alone
-does not separate them; the false-alarm counts do.
-
-Randomness: the training seed sets the trainer's `seed` and `data_seed`; the eval's SEED only names the run and is
-recorded: scoring uses no token sampling and fixed seed 0, as does the clip bootstrap. No exam generator. All results
-are measured outputs, receipts at `competition/receipts/`; the always-alert F1 is a reference, not a result:
-arithmetic on the clip counts. Seed values in [DETAILS.md](DETAILS.md).
+Always-alerting on every clip achieves F1 `0.6064` (matched by bare's `148/148` false alarms). Trained catches `114/114` annotated falls while cutting false alarms by `91.9%` (`148 -> 12` clips; `0` FAs across standing, sitting, picking up an object, and jumping) at a `+0.0657 s` median TTA cost vs always-alert bare.
 
 ## How to reproduce
 
 ```bash
-# training (run.command)
-bash scripts/fall_stream/train.sh
-# eval (finetune.eval_command): EVAL_DATA = the sealed bundle; ADAPTER empty = the base model
-EVAL_DATA=/data/fall_eval ADAPTER=/ckpt/adapter SEED=42 bash scripts/fall_stream/eval.sh
-EVAL_DATA=/data/fall_eval ADAPTER= SEED=42 bash scripts/fall_stream/eval.sh
-```
+# Train from pinned UP-Fall sources with stock Halo SFT (run.command)
+bash scripts/fall_stream_v2/train_v2.sh
 
-1 GPU, RTX 6000 PRO (`competition/receipts/run_env.txt`). One cold run of run.command took 1873 s, rounded up to 32
-minutes (`competition/receipts/run_minutes.json`).
+# Cold SEALED evaluation (default picks frozen dev rule per arm)
+EVAL_DATA=/data/upfall_eval ADAPTER=/ckpt/checkpoint-246 SEED=42 bash scripts/fall_stream_v2/eval_v2.sh
+EVAL_DATA=/data/upfall_eval ADAPTER="" SEED=42 bash scripts/fall_stream_v2/eval_v2.sh
+```
 
 ## What it builds on
 
-- [google/gemma-4-E2B](https://huggingface.co/google/gemma-4-E2B), rev `433813a669639fd7eaa83155828e9000ed357d53`,
-  Apache 2.0
-- [Voxel51/GMNCSA24-FO](https://huggingface.co/datasets/Voxel51/GMNCSA24-FO), rev
-  `2c010888a9f01f567c03805c316ed12cf7fc3844`, MIT (Paula Ramos (Voxel51), derived from GMDCSA24, E. Alam et al.)
-- [yhqs06/fall-detection-posture-classification](https://huggingface.co/datasets/yhqs06/fall-detection-posture-classification),
-  rev `c63c62ed0f11905e66cfe3fa44903f9195ce5930`, CC BY 4.0 (Patrick O. Ogbuitepu, University of Essex MSc
-  dissertation, 2024)
-- [PekingU/rtdetr_r50vd_coco_o365](https://huggingface.co/PekingU/rtdetr_r50vd_coco_o365), rev
-  `457857cec8ac28ddede40ecee9eed2beca321af8`, Apache 2.0 (pose step: person detector)
-- [usyd-community/vitpose-base-simple](https://huggingface.co/usyd-community/vitpose-base-simple), rev
-  `a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45`, Apache 2.0 (pose step: keypoints)
-- `whitecircle/halo` competition branch `f46dfdbb0bd1217101ed308fd449485d0602d01e`
+- `google/gemma-4-E2B` rev `433813a669639fd7eaa83155828e9000ed357d53` (Apache 2.0)
+- `hanhutdev/UP_fall_dataset` rev `840cc48eed1503982f64f77ffb023853a06d9058` & `simplexsigil2/omnifall` rev `83572a37b9e3081df8c06a56874b1d1f2a19386c` (`labels/up_fall.csv`, CC BY-NC 4.0)
+- `PekingU/rtdetr_r50vd_coco_o365` rev `457857ce...` & `usyd-community/vitpose-base-simple` rev `a93ac0c6...` (Apache 2.0)
+- `whitecircle/halo` base `f46dfdbb0bd1217101ed308fd449485d0602d01e` & Closeby v1 `scripts/fall_stream/`
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
-
-- Fall detection only; a margin classifier over a fixed answer key, not a chat model.
-- 20 of 45 no-fall clips (44.45%) still raise a false alarm, 80.6147 per monitored hour, on staged clips, not daily
-  life. Neither of the two lower false-alarm settings tuned on dev caught a fall on dev or screen.
-- One shipped training run (seed 42). The rules were tuned on 14 dev clips; the sealed F1
-  intervals overlap slightly (base up to 0.5751, adapter from 0.5412).
-- Two video sources, 38 sealed falls.
+- Fall detection only; margin classifier over fixed answer tokens, not a chat model. Staged lab clips (`max_adl_duration=12 s`, healthy volunteers) rather than unconstrained long-horizon home video.
+- Upstream UP-Fall/OmniFall labels carry a CC BY-NC 4.0 non-commercial license; `activity_05` contains 6 zero-span clips alerted by both arms (`6` of trained's `12` FAs).
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @anispiderman, 2026-12-12

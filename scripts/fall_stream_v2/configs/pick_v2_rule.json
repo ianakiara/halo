@@ -1,0 +1,10 @@
+{
+  "clear_s": 10.0,
+  "k": 1,
+  "n": 1,
+  "startup": "full",
+  "stride": 0.25,
+  "strong": null,
+  "thr": 4.375,
+  "tol_s": 2.0
+}

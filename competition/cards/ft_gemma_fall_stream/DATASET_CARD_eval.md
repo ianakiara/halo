@@ -1,46 +1,25 @@
 ---
-license:
-  - mit
-  - cc-by-4.0
+license: cc-by-nc-4.0
 tags:
   - halo
   - white-circle-halo-competition
   - fall-detection
   - video
+  - up-fall
 ---
 
-# Fall stream evaluation dataset
+# UP-Fall Streaming Fall Detection Evaluation Dataset (v2)
 
-This evaluation dataset was made for the White Circle Halo Competition.
-It is intended for evaluating fall alerts from video. It does not provide medical advice.
-
-The dataset repository is `@OWNER_HF_EVAL_DATASET@`.
+This evaluation dataset was created for the **White Circle Halo Competition** (`ft-gemma` track).
+It contains the subject-disjoint DEV (`Subjects 11, 17`) and SEALED (`Subjects 2, 4, 15, 16`) splits used to evaluate Closeby v2 without any overlap with training subjects (`1,3,5,6,7,8,9,10,12,13,14`).
 
 ## Contents
 
-The sealed evaluation uses 83 clips, with 38 fall clips and 45 no-fall clips.
-The evaluation bundle pairs a `clips.jsonl` clip list with the corresponding videos.
-The evaluation command reads the clip list and videos, decodes frames, and scores looks with frame and pose inputs.
+- **DEV (`132` clips, `4,836` dense `0.25 s` looks):** Used solely for dev rule threshold tuning (`+4.375` adapter, `+0.875` bare) and checkpoint selection (`ckpt-246`).
+- **SEALED (`262` clips, `9,590` dense `0.25 s` looks, `47.4` monitored minutes):** `114` fall-span clips across `activity_01`–`activity_05` (`24, 24, 24, 24, 18`), `142` ADL clips across `activity_06`–`activity_11` (`22, 24, 24, 24, 24, 24`), and `6` zero-span clips labeled under `activity_05` in `simplexsigil2/omnifall` `labels/up_fall.csv`.
+- **Integrity hashes (`manifest.json`):** `clips_sealed.jsonl` SHA-256 `ad727618e68e1d51fae393adfd355ebc75f46f02bc1493511c58e16670b51261`, `windows_W2_F4_dense_sealed.jsonl` SHA-256 `9c57ff472e1a1d30e59d6f5d8069e9fa7fd92cbe3765148ca1b89441edbd5af7`, `0` subject/clip/frame overlap.
 
-## Labels: pending
+## Upstream Attribution
 
-The supplied `fall_spans` in the scored bundle cover 83 clips. They give fall start and end times for the 38 fall clips and are empty for the 45 no-fall clips.
-The dataset omits these labels unless the owner decides to publish them.
-The videos and clip metadata alone are insufficient to reproduce the reported scores.
-
-## Sources and attribution
-
-| Source repo ID | Pinned revision | Licence | Attribution |
-| --- | --- | --- | --- |
-| `Voxel51/GMNCSA24-FO` | `2c010888a9f01f567c03805c316ed12cf7fc3844` | MIT | Paula Ramos (Voxel51), derived from GMDCSA24 (E. Alam et al., MIT License) |
-| `yhqs06/fall-detection-posture-classification` | `c63c62ed0f11905e66cfe3fa44903f9195ce5930` | CC-BY-4.0 | Patrick O. Ogbuitepu, University of Essex MSc Dissertation (2024; CC BY 4.0 public release) |
-
-## Limitations
-
-The task covers fall alerts. Inactivity and medical distress are outside its scope.
-The sealed evaluation covers 38 fall clips from the listed sources.
-The adapter raised a false alarm on 20 of 45 no-fall clips, which were staged activities.
-False alarms on long everyday video were not measured.
-The lower-false-alarm settings tested on development and screen clips caught no falls.
-The shipped adapter comes from a single training run. Its rules were tuned on 14 development clips, and the sealed clip F1 intervals overlap.
-The adapter is a margin classifier over a fixed answer key, not a chat model.
+- `hanhutdev/UP_fall_dataset` (`840cc48eed1503982f64f77ffb023853a06d9058`) & `simplexsigil2/omnifall` `labels/up_fall.csv` (`83572a37b9e3081df8c06a56874b1d1f2a19386c`, CC BY-NC 4.0).
+- UP-Fall Dataset (Martinez-Villasenor et al., Sensors 2019). Non-commercial research terms apply.

@@ -1,0 +1,4 @@
+name, driver_version, memory.total [MiB]
+NVIDIA H200, 580.196.07, 143771 MiB
+[cr.hf.co/whitecircle/halo@sha256:3defddf3fa00265119fd36cb1914f045ac9ea94c78027fb5acd050e0c30eb112]
+python 3.12.3 torch 2.11.0+cu130 transformers 5.26.0 peft 0.22.0

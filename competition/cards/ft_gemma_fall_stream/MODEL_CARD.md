@@ -10,61 +10,46 @@ tags:
   - lora
   - fall-detection
   - video
+  - up-fall
 ---
 
-# Fall alerts from video
+# Gemma 4 E2B Fall Alerts on UP-Fall (v2)
 
-This LoRA adapter was made for the White Circle Halo Competition.
-It is intended for fall alerts from video. Its alerts do not provide medical advice.
+This LoRA adapter was made for the **White Circle Halo Competition** (`ft-gemma` track).
+It is intended for video fall detection benchmarks and does not provide medical advice.
 
-- Adapter repository `@OWNER_HF_ADAPTER_REPO@`
-- Training dataset `@OWNER_HF_TRAIN_DATASET@`
-- Evaluation dataset `@OWNER_HF_EVAL_DATASET@`
-- Competition writeup `@OWNER_WRITEUP_URL@`
+## Model and Training
 
-## Model and training
+- **Base model:** `google/gemma-4-E2B` (rev `433813a669639fd7eaa83155828e9000ed357d53`, Apache 2.0)
+- **Adapter weight SHA-256:** `a73aa4aeb38c8e6f64cade7bcc014370c8387d1a99bfb12be8b3e6a8abd932df`
+- **Adapter config SHA-256:** `881da3f9c5b99eaeb1d77322744123bd2e3719f82bce972fc24db9c2b61326ad`
+- **Training recipe:** Stock Halo SFT (`scripts/training/sft.py`, `scripts/fall_stream_v2/configs/e2b_sft_v2.yaml.tmpl`) with LoRA `r=16`, `alpha=32`, dropout `0.05` across language-model attention + MLP projections (`q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj`), `lr=1.5e-4` cosine, effective batch size `16`, `2` epochs (`246` steps) on `1,965` balanced UP-Fall windows (`945` fall / `1,020` non-fall across 11 training subjects).
+- **Streaming interface:** Every `0.25 s`, the model scores a `2 s` look (`4` JPG frames, vision budget `70`) plus sparse RT-DETR + ViTPose-base pose text lines, and computes the fp32 logit margin between `" true"` and `" false"` answer tokens. Frozen dev-tuned alert rule: `0.25 s`, `1-of-1`, `margin >= +4.375` (base model dev rule: `margin >= +0.875`).
 
-The base model revision is `433813a669639fd7eaa83155828e9000ed357d53`.
-Every 0.25 seconds, the model scores a 2-second look with 4 video frames and pose text.
-It asks whether the person falls in the clip. A frozen rule turns the difference between the answer-token logits into alerts.
+## Sealed Evaluation (262 Unseen Clips, Subjects 2, 4, 15, 16)
 
-Halo supervised fine-tuning applied LoRA rank 8 and alpha 16 to the language model's `mlp.down_proj` layers.
-The training used 2 epochs, a learning rate of 2.0e-4, and seed 42.
-Training and evaluation used the same pinned video decoder. The training script rebuilds frames and pose from the pinned source videos.
+Strict subject-disjoint evaluation across `9,590` dense looks (`3` deterministic repeats per side, `1,000`-draw clip bootstrap 95% CIs):
 
-## Sealed evaluation
-
-The sealed set contains 83 clips, with 38 fall clips and 45 no-fall clips.
-Each model used its own alert rule, tuned on development clips and frozen before the sealed evaluation.
-Evaluation used the supplied fall spans. An alert during a fall span, including any configured lead allowance, or up to 2 seconds after it counts as a catch.
-Any alert on a no-fall clip counts as a false alarm.
-
-| Metric | Base model | Adapter |
+| Metric | Bare `google/gemma-4-E2B` | Trained LoRA (`arm_g1_s42` ckpt-246) |
 | --- | ---: | ---: |
-| Clip F1 | 0.4601 | 0.6666 |
-| Clip F1 interval (95%) | [0.335, 0.5751] | [0.5412, 0.7826] |
-| Look AUROC | 0.4437 | 0.8271 |
-| Fall clips caught | 24.5 | 29.0 |
-| No-fall clips with a false alarm | 44.0 | 20.0 |
-| False alarms per monitored hour | 134.7776 | 80.6147 |
-| Median time to alert (seconds) | 2.125 | 1.044 |
-| Clip F1, adapter labeled training seed 43 | 0.4601 | 0.6823 |
-| Clip F1, adapter labeled training seed 44 | 0.4601 | 0.6521 |
-
-The base model and shipped adapter were each evaluated 3 times with matching metrics and intervals. Eval scoring uses no token sampling.
-Fall catches can be fractional because the scorer averages over phases of the alert-rule stride.
-The adapters labeled training seed 43 and 44 each have one evaluation report; their training receipts are not shipped, and only the report file names carry their seeds.
+| Clip F1 `[95% CI]` | 0.6064 `[0.5525, 0.6633]` | **0.95** `[0.9182, 0.9764]` |
+| Look AUROC `[95% CI]` | 0.2669 `[0.2381, 0.2979]` | **0.9661** `[0.9567, 0.9746]` |
+| Fall clips caught (of 114) | 114.0 | **114.0** |
+| No-fall clips with FA (of 148) | 148.0 (`100%`) | **12.0** (`8.11%`) |
+| False alarms per monitored hour | 187.3481 | **15.1904** |
+| Median time to alert (s) | **1.3432** | 1.4089 |
+| Uncalibrated native `thr=0.0` Clip F1 (`FA`) | 0.6064 (`148/148`) | **0.8321** (`46/148`) |
+| Independent retrain seeds 43 / 44 Clip F1 | 0.6064 | **0.95** / **0.95** |
 
 ## Reproduction
 
-Run `bash scripts/fall_stream/train.sh` from the entry checkout to train the adapter.
-For `bash scripts/fall_stream/eval.sh`, set `EVAL_DATA` to the sealed bundle with its labels and videos.
-Set `ADAPTER` to the adapter directory. Leave it empty to evaluate the base model.
+```bash
+bash scripts/fall_stream_v2/train_v2.sh
+EVAL_DATA=/path/to/upfall_data SPLIT=sealed SEED=42 ADAPTER=/path/to/checkpoint-246 bash scripts/fall_stream_v2/eval_v2.sh
+```
 
 ## Limitations
 
-The alert covers falls only. Inactivity and medical distress are outside its scope.
-It is a margin classifier over a fixed answer key, not a chat model.
-The high false-alarm count comes from staged activity clips. False alarms on long everyday video were not measured.
-The lower-false-alarm settings tested on development and screen clips caught no falls.
-The shipped adapter comes from a single training run. The rules were tuned on 14 development clips, and the sealed clip F1 intervals overlap.
+- Trained on UP-Fall lab recordings (healthy volunteers, staged falls, `12.0 s` clipped ADL sequences); false-alarm rate (`15.1904 FA/hr`) does not calibrate unconstrained multi-hour home deployment.
+- Upstream UP-Fall / OmniFall labels are governed by CC BY-NC 4.0 (non-commercial research).
+- Slightly slower median time to alert than always-alert bare (`1.4089 s` vs `1.3432 s`).

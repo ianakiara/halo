@@ -1,0 +1,37 @@
+{
+ "ok": true,
+ "pins": {
+  "PekingU/rtdetr_r50vd_coco_o365": {
+   "bytes": 172190932,
+   "download_s": 3.13,
+   "files": [
+    "README.md",
+    "config.json",
+    "model.safetensors",
+    "preprocessor_config.json"
+   ],
+   "main_resolves_to": "/scratch/ft_gemma_v2_pose_hf/hub/models--PekingU--rtdetr_r50vd_coco_o365/snapshots/457857cec8ac28ddede40ecee9eed2beca321af8/config.json",
+   "ok": true,
+   "revision": "457857cec8ac28ddede40ecee9eed2beca321af8",
+   "snapshot": "457857cec8ac28ddede40ecee9eed2beca321af8",
+   "want_weights_sha256": "59abc0b00bea0cc8f7e9ce053c29189a348605bb337123609a7fe02e4ea830a0",
+   "weights_sha256": "59abc0b00bea0cc8f7e9ce053c29189a348605bb337123609a7fe02e4ea830a0"
+  },
+  "usyd-community/vitpose-base-simple": {
+   "bytes": 343686603,
+   "download_s": 4.45,
+   "files": [
+    "README.md",
+    "config.json",
+    "model.safetensors",
+    "preprocessor_config.json"
+   ],
+   "main_resolves_to": "/scratch/ft_gemma_v2_pose_hf/hub/models--usyd-community--vitpose-base-simple/snapshots/a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45/config.json",
+   "ok": true,
+   "revision": "a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45",
+   "snapshot": "a93ac0c67e0b7e2c55287d21d4c460c8f3c54d45",
+   "want_weights_sha256": "85375373893ddd3641f3912821073e53f5435f9e966e1dca59d004454bfe4fdf",
+   "weights_sha256": "85375373893ddd3641f3912821073e53f5435f9e966e1dca59d004454bfe4fdf"
+  }
+ }
+}
