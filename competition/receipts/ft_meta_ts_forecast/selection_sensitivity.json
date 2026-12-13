@@ -1,0 +1,41 @@
+{
+  "dev_size": 240,
+  "lead": 2,
+  "lead_lower_bound_drop_linked_rows": 0,
+  "lead_lower_bound_drop_windows": 1,
+  "linked_dev_rows_including_traps": 2,
+  "matched_dev_windows": 1,
+  "missing_probe": [
+    "a135",
+    "a45",
+    "b45"
+  ],
+  "observed_leader": "d110",
+  "passes": {
+    "a135": 160,
+    "a180": 162,
+    "a45": 147,
+    "a90": 161,
+    "b45": 154,
+    "b90": 158,
+    "c110": 150,
+    "c167": 151,
+    "c55": 116,
+    "d110": 158,
+    "d165": 156,
+    "d222": 156
+  },
+  "probes": {
+    "a180": "NON_REGRESSION_FAIL",
+    "a90": "NON_REGRESSION_FAIL",
+    "b90": "NON_REGRESSION_FAIL",
+    "c110": "NON_REGRESSION_PASS",
+    "c167": "NON_REGRESSION_PASS",
+    "c55": "NON_REGRESSION_PASS",
+    "d110": "NON_REGRESSION_PASS",
+    "d165": "NON_REGRESSION_FAIL",
+    "d222": "NON_REGRESSION_PASS"
+  },
+  "runner_up": "d222",
+  "scope": "Legacy DEV on candidates with a recorded passing 100-question probe. Count bounds, no re-scoring."
+}

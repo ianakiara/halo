@@ -1,0 +1,338 @@
+{
+  "protocol": "Conservative full-ID screen after original evaluation. Remove every flagged parent and withhold exchange_rate. No labels or predictions used to filter.",
+  "historical_files_verified": {
+    "dev_eval.jsonl": "f40cde055755538630ffa34d8924ce5fa08721b109fecdeeda2007df56df1810",
+    "sealed_eval.jsonl": "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66",
+    "conformal_calibration.json": "27fd01cf1672103a667e9bc60404e41bf4889eaef08d80195a6dfdd176a8b3a1",
+    "train_to_self.jsonl": "4e9b5912f55e6ac84fd65fd2d9144208346cb38161af1d1412952a19b040e13b"
+  },
+  "reconstruction": {
+    "dev": {
+      "count": 240,
+      "domains": [
+        "monash_electricity_weekly",
+        "monash_m1_monthly"
+      ],
+      "domain_overlap": [],
+      "series_id_overlap_count": 0,
+      "exact_sequence_overlap": 0,
+      "max_pearson_vs_train": 0.973844,
+      "shape_leak_count": 0,
+      "cross_domain_canonical_leak_count": 8,
+      "cross_domain_canonical_finding_count": 165,
+      "synthetic_trap_id_finding_count": 20,
+      "shifted_window_max_pearson": 1.0,
+      "shifted_window_leak_count": 1,
+      "unequal_length_max_pearson": 0.994406,
+      "unequal_length_leak_count": 0,
+      "shape_window_finding_count": 3,
+      "trap_leak_count": 0,
+      "trap_finding_count": 20,
+      "contamination_flags": [
+        "cross_domain_canonical_series_leak",
+        "shifted_window_leak"
+      ],
+      "finding_flags": [
+        "cross_domain_canonical_id_collision_uncorroborated",
+        "synthetic_trap_id_collision",
+        "short_overlap_shape_finding",
+        "low_entropy_or_linear_shape_finding",
+        "trap_terminal_spike_artifact"
+      ],
+      "contamination_detected": true,
+      "findings_detected": true,
+      "passed": false
+    },
+    "sealed": {
+      "count": 450,
+      "domains": [
+        "exchange_rate",
+        "monash_hospital",
+        "monash_kdd_cup_2018",
+        "monash_tourism_monthly",
+        "taxi_1h",
+        "wind_farms_daily"
+      ],
+      "domain_overlap": [],
+      "series_id_overlap_count": 0,
+      "exact_sequence_overlap": 0,
+      "max_pearson_vs_train": 0.908135,
+      "shape_leak_count": 0,
+      "cross_domain_canonical_leak_count": 17,
+      "cross_domain_canonical_finding_count": 210,
+      "synthetic_trap_id_finding_count": 37,
+      "shifted_window_max_pearson": 0.988456,
+      "shifted_window_leak_count": 0,
+      "unequal_length_max_pearson": 1.0,
+      "unequal_length_leak_count": 0,
+      "shape_window_finding_count": 8,
+      "trap_leak_count": 0,
+      "trap_finding_count": 31,
+      "contamination_flags": [
+        "cross_domain_canonical_series_leak"
+      ],
+      "finding_flags": [
+        "cross_domain_canonical_id_collision_uncorroborated",
+        "synthetic_trap_id_collision",
+        "short_overlap_shape_finding",
+        "low_entropy_or_linear_shape_finding",
+        "trap_terminal_spike_artifact",
+        "trap_short_or_low_entropy_finding"
+      ],
+      "contamination_detected": true,
+      "findings_detected": true,
+      "passed": false
+    }
+  },
+  "screen": {
+    "dev": {
+      "before": 240,
+      "flagged_records": 9,
+      "flagged_parent_series": 8,
+      "rows_in_flagged_groups": 18,
+      "excluded_domain_rows": 0,
+      "retained": 222
+    },
+    "sealed": {
+      "before": 450,
+      "flagged_records": 17,
+      "flagged_parent_series": 13,
+      "rows_in_flagged_groups": 23,
+      "excluded_domain_rows": 72,
+      "retained": 355
+    }
+  },
+  "screened_files": {
+    "train_to_self.jsonl": "4e9b5912f55e6ac84fd65fd2d9144208346cb38161af1d1412952a19b040e13b",
+    "train_direct.jsonl": "799ec3a1d9ce90c883df7aabadfe5e9a1bedfc1c0a077192318c6cfb2dd1325a",
+    "dev_eval.jsonl": "51e1d0766f387a6bc1ee9b92a22484c497b5cf45abec89a5266f467f9bf5a0f5",
+    "sealed_eval.jsonl": "1ca5b202f03506020e1ecfd64afc5ee417bca1d9f67fd642e5476f83c7cd5336",
+    "conformal_calibration.json": "27fd01cf1672103a667e9bc60404e41bf4889eaef08d80195a6dfdd176a8b3a1"
+  },
+  "screened_audit": {
+    "dev": {
+      "count": 222,
+      "domains": [
+        "monash_electricity_weekly",
+        "monash_m1_monthly"
+      ],
+      "domain_overlap": [],
+      "series_id_overlap_count": 0,
+      "exact_sequence_overlap": 0,
+      "max_pearson_vs_train": 0.973844,
+      "shape_leak_count": 0,
+      "cross_domain_canonical_leak_count": 0,
+      "cross_domain_canonical_finding_count": 171,
+      "synthetic_trap_id_finding_count": 0,
+      "shifted_window_max_pearson": 0.994053,
+      "shifted_window_leak_count": 0,
+      "unequal_length_max_pearson": 0.994406,
+      "unequal_length_leak_count": 0,
+      "shape_window_finding_count": 3,
+      "trap_leak_count": 0,
+      "trap_finding_count": 20,
+      "contamination_flags": [],
+      "finding_flags": [
+        "cross_domain_canonical_id_collision_uncorroborated",
+        "short_overlap_shape_finding",
+        "low_entropy_or_linear_shape_finding",
+        "trap_terminal_spike_artifact"
+      ],
+      "contamination_detected": false,
+      "findings_detected": true,
+      "passed": true
+    },
+    "sealed": {
+      "count": 355,
+      "domains": [
+        "monash_hospital",
+        "monash_kdd_cup_2018",
+        "monash_tourism_monthly",
+        "taxi_1h",
+        "wind_farms_daily"
+      ],
+      "domain_overlap": [],
+      "series_id_overlap_count": 0,
+      "exact_sequence_overlap": 0,
+      "max_pearson_vs_train": 0.908135,
+      "shape_leak_count": 0,
+      "cross_domain_canonical_leak_count": 0,
+      "cross_domain_canonical_finding_count": 223,
+      "synthetic_trap_id_finding_count": 0,
+      "shifted_window_max_pearson": 0.986384,
+      "shifted_window_leak_count": 0,
+      "unequal_length_max_pearson": 0.996425,
+      "unequal_length_leak_count": 0,
+      "shape_window_finding_count": 5,
+      "trap_leak_count": 0,
+      "trap_finding_count": 30,
+      "contamination_flags": [],
+      "finding_flags": [
+        "cross_domain_canonical_id_collision_uncorroborated",
+        "short_overlap_shape_finding",
+        "low_entropy_or_linear_shape_finding",
+        "trap_terminal_spike_artifact",
+        "trap_short_or_low_entropy_finding"
+      ],
+      "contamination_detected": false,
+      "findings_detected": true,
+      "passed": true
+    }
+  },
+  "confirmation": {
+    "confirmation": {
+      "count": 48,
+      "domains": [
+        "monash_car_parts",
+        "monash_rideshare"
+      ],
+      "domain_overlap": [],
+      "series_id_overlap_count": 0,
+      "exact_sequence_overlap": 0,
+      "max_pearson_vs_train": 0.448925,
+      "shape_leak_count": 0,
+      "cross_domain_canonical_leak_count": 0,
+      "cross_domain_canonical_finding_count": 23,
+      "synthetic_trap_id_finding_count": 0,
+      "shifted_window_max_pearson": 0.656371,
+      "shifted_window_leak_count": 0,
+      "unequal_length_max_pearson": 1.0,
+      "unequal_length_leak_count": 0,
+      "shape_window_finding_count": 3,
+      "trap_leak_count": 0,
+      "trap_finding_count": 1,
+      "contamination_flags": [],
+      "finding_flags": [
+        "cross_domain_canonical_id_collision_uncorroborated",
+        "low_entropy_or_linear_shape_finding",
+        "trap_terminal_spike_artifact"
+      ],
+      "contamination_detected": false,
+      "findings_detected": true,
+      "passed": true
+    }
+  },
+  "forward_build": {
+    "dev": {
+      "before": 240,
+      "flagged_records": 10,
+      "flagged_parent_series": 9,
+      "rows_in_flagged_groups": 15,
+      "excluded_domain_rows": 0,
+      "retained": 225
+    },
+    "sealed": {
+      "before": 450,
+      "flagged_records": 29,
+      "flagged_parent_series": 22,
+      "rows_in_flagged_groups": 48,
+      "excluded_domain_rows": 72,
+      "retained": 338
+    }
+  },
+  "forward_files": {
+    "train_to_self.jsonl": "a2181bc3d9a32c21abe202f2b50e3e00a0bff0d377079b54f28ce73fb9cb6277",
+    "train_direct.jsonl": "348e11c5d2fdaea037287c00efc813d1e6ee00f82f6ddd45fbba191ab4838006",
+    "dev_eval.jsonl": "954a42f2fc00b81b5fbae56d1367a1f093628785b5c51613e1355fd6db33f555",
+    "sealed_eval.jsonl": "d84966e1e7e0c7443e60235e0720426c0c178fe39ad604677340fbca0d6a79de",
+    "conformal_calibration.json": "a690cee9a596231b0877b2e7b9eff853fc1b3884cf515964280aaead363f6cfa"
+  },
+  "forward_audit": {
+    "dev": {
+      "count": 225,
+      "domains": [
+        "monash_electricity_weekly",
+        "monash_m1_monthly"
+      ],
+      "domain_overlap": [],
+      "series_id_overlap_count": 0,
+      "exact_sequence_overlap": 0,
+      "max_pearson_vs_train": 0.980873,
+      "shape_leak_count": 0,
+      "cross_domain_canonical_leak_count": 0,
+      "cross_domain_canonical_finding_count": 174,
+      "synthetic_trap_id_finding_count": 0,
+      "shifted_window_max_pearson": 1.0,
+      "shifted_window_leak_count": 0,
+      "unequal_length_max_pearson": 0.99516,
+      "unequal_length_leak_count": 0,
+      "shape_window_finding_count": 4,
+      "trap_leak_count": 0,
+      "trap_finding_count": 20,
+      "contamination_flags": [],
+      "finding_flags": [
+        "cross_domain_canonical_id_collision_uncorroborated",
+        "short_overlap_shape_finding",
+        "trap_terminal_spike_artifact"
+      ],
+      "contamination_detected": false,
+      "findings_detected": true,
+      "passed": true
+    },
+    "sealed": {
+      "count": 338,
+      "domains": [
+        "monash_hospital",
+        "monash_kdd_cup_2018",
+        "monash_tourism_monthly",
+        "taxi_1h",
+        "wind_farms_daily"
+      ],
+      "domain_overlap": [],
+      "series_id_overlap_count": 0,
+      "exact_sequence_overlap": 0,
+      "max_pearson_vs_train": 0.919265,
+      "shape_leak_count": 0,
+      "cross_domain_canonical_leak_count": 0,
+      "cross_domain_canonical_finding_count": 222,
+      "synthetic_trap_id_finding_count": 0,
+      "shifted_window_max_pearson": 0.979879,
+      "shifted_window_leak_count": 0,
+      "unequal_length_max_pearson": 1.0,
+      "unequal_length_leak_count": 0,
+      "shape_window_finding_count": 8,
+      "trap_leak_count": 0,
+      "trap_finding_count": 30,
+      "contamination_flags": [],
+      "finding_flags": [
+        "cross_domain_canonical_id_collision_uncorroborated",
+        "short_overlap_shape_finding",
+        "low_entropy_or_linear_shape_finding",
+        "trap_terminal_spike_artifact",
+        "trap_short_or_low_entropy_finding"
+      ],
+      "contamination_detected": false,
+      "findings_detected": true,
+      "passed": true
+    }
+  },
+  "retained_cases": {
+    "forecast": 236,
+    "abstain": 119
+  },
+  "retained_source_series": 224,
+  "saved_output_scope": "Seed 101. Historical RTX PRO 6000 batches retained unchanged. Retrospective subset diagnostics only.",
+  "saved_output_counts": [
+    {
+      "arm": "bare",
+      "batch": 16,
+      "passed": 132,
+      "forecast_passed": 30,
+      "valid_abstentions": 102
+    },
+    {
+      "arm": "bare",
+      "batch": 64,
+      "passed": 143,
+      "forecast_passed": 41,
+      "valid_abstentions": 102
+    },
+    {
+      "arm": "trained",
+      "batch": 32,
+      "passed": 248,
+      "forecast_passed": 129,
+      "valid_abstentions": 119
+    }
+  ]
+}

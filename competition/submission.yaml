@@ -1,153 +1,167 @@
-# Halo Competition submission: competition/submission.yaml.
-# All SEALED (3 deterministic repeats across 450 unseen items / 6 domains), cold judge_eval, and live paired General-500 G1 receipts committed;
-# OWNER_FILL upload/attribution fields remain empty until owner publish.
-
+# Halo Competition submission. Review copy, awaiting matched evaluation and public links.
 schema: 1
-
-# ------------------------------------------------------------------------------------------------------------
-# 1. What this is                                                                               (every track)
-# ------------------------------------------------------------------------------------------------------------
-track: "ft-meta"
+track: ft-meta
 partner_tracks: []
-title: "Calibrated, hallucination-resistant time-series forecasting & abstention on Muse-Glimmer-30B via anchored LoRA"
-description: "Post-trains meta-models/Muse-Glimmer-30B (rev 1297fd7dfeac4598948a5d15886968435c81c2b7) across 8 public autogluon/chronos_datasets domains (2,880 TS rows: 1,920 forecastable + 960 unforecastable traps across corrupted, insufficient-history, pure-noise, and regime-collapse regimes) mixed with 662 on-policy general self-replay rows (18.69% anchor share from 331 verified HuggingFaceH4/ultrachat_200k + openai/gsm8k completions) using stock Halo SFT LoRA (configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml, selected arm_d_ckpt110 at step 110 / epoch 0.9932 of a 222-step cosine schedule; zero edits to halo/). On the held-out 450-item SEALED benchmark across 6 completely unseen real domains (3 repeats), calibrated_forecast_pass_rate rises from 0.4689 bare (0.4178 prompted_bare, 0.4312 classical in_history_ensemble) to 0.7000, strict JSON hits 1.0000 (from 0.9178 bare), hallucination rate drops 14.9x from 0.1000 to 0.0067, hard-negative false abstention drops 6.7x from 0.5625 to 0.0834, median MASE improves from 0.9608 to 0.8253, and 80% conformal coverage rises from 0.5470 to 0.8242 at 2.76x fewer generated tokens (177.3 vs 489.8). On the live paired 500-item General-500 G1 non-regression gate (300 MMLU + 200 AQuA-RAT), arm_d_ckpt110 passes at delta -0.0060 (0.8980 -> 0.8920; AQuA-RAT +0.0050), solving the -0.0780 to -0.1600 catastrophic forgetting observed in unanchored ablations."
+title: Forecast or abstain with Muse Glimmer 30B
+description: A rank-64 LoRA teaches Muse Glimmer to return a point forecast, bounds and confidence, or explain why a series is unsuitable. Training mixes 2,880 time-series examples
+  with 662 general instruction examples. The evaluation includes 300 forecast tasks and 150 synthetic cases that call for abstention.
 base_commit: "b9da225f323f6deb8153d9db6b7fc401abca8b73"
-
-# ------------------------------------------------------------------------------------------------------------
-# 2. How we run it                                                                              (every track)
-# ------------------------------------------------------------------------------------------------------------
 run:
-  command: "if [ -f scripts/ft_meta_ts_forecast/reproduce.sh ]; then bash scripts/ft_meta_ts_forecast/reproduce.sh; else echo \"base_commit b9da225f has no ft-meta recipe; compare via finetune.eval_command\"; fi"
-  config: "configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml"
+  command: |-
+    PYTHONPATH=. PYTHONDONTWRITEBYTECODE=1 python -B - <<'PYRUN'
+    import hashlib, os, subprocess, sys, tempfile
+    from pathlib import Path
+    import yaml
+    from huggingface_hub import hf_hub_download
+    work = Path(tempfile.mkdtemp(prefix="ft-meta-", dir=os.getenv("HALO_DATA_ROOT") or None)).absolute()
+    train = Path(hf_hub_download(
+        repo_id="Anivashisht/halo-chronos-ts-forecast-abstain-train", repo_type="dataset",
+        revision="5e8fc185aa5001506c6a44eb24b6156873ca330b", filename="train_anchored.jsonl", token=False))
+    if hashlib.sha256(train.read_bytes()).hexdigest() != "66523feb93e152d4544d1f0f7cc9b828a6ef9b90fa377125d3723817f4549851":
+        raise SystemExit("Training file differs from the submitted snapshot")
+    cfg = yaml.safe_load(r"""
+    model_name_or_path: meta-models/Muse-Glimmer-30B
+    model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+    use_liger_kernel: false
+    conversation_field: messages
+    reasoning_effort_field: reasoning_effort
+    use_peft: true
+    lora_r: 64
+    lora_alpha: 128
+    lora_dropout: 0.05
+    lora_target_modules: .*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))
+    per_device_train_batch_size: 4
+    per_device_eval_batch_size: 4
+    num_train_epochs: 2.0
+    gradient_accumulation_steps: 8
+    gradient_checkpointing_kwargs:
+      use_reentrant: false
+    learning_rate: 8.0e-05
+    weight_decay: 0.01
+    lr_scheduler_type: cosine
+    warmup_steps: 12
+    max_grad_norm: 1.0
+    seed: 42
+    max_length: 1536
+    packing: false
+    eval_strategy: 'no'
+    save_strategy: steps
+    save_steps: 55
+    save_total_limit: 5
+    save_only_model: true
+    logging_steps: 1
+    logging_first_step: true
+    report_to: none
+    dataloader_num_workers: 4
+    chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+    force_chat_template: true
+    assistant_message_template: <|start|>assistant
+    train_on_completions_only: true
+    """)
+    if hashlib.sha256(Path(cfg["chat_template"]).read_bytes()).hexdigest() != "d3b1ddb2ded615b720b6d853099747af76e6a141a5f5797856b905bb0e51bc56":
+        raise SystemExit("Template differs from the submitted snapshot")
+    cfg.update(dataset=str(train.absolute()), output_dir=str(work / "out"))
+    recipe = work / "train.yaml"
+    recipe.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    print("Training in", work, flush=True)
+    subprocess.run([sys.executable, "-B", "scripts/training/sft.py", str(recipe), "--report_to=none"], check=True)
+    PYRUN
+  config: configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml
   gpus: 1
-  hardware: "H200"
+  hardware: H200
   minutes: 45
-
-# ------------------------------------------------------------------------------------------------------------
-# 3. What you measured                                                                          (every track)
-# ------------------------------------------------------------------------------------------------------------
 result:
-  metric: "calibrated_forecast_pass_rate"
-  unit: "rate"
-  baseline: 0.4689
-  value: 0.7000
+  metric: calibrated_forecast_pass_rate
+  unit: rate
+  baseline: 0.4688888888888889
+  value: 0.7
   repeats: 3
   seed: 42
-  conditions: "meta-models/Muse-Glimmer-30B rev 1297fd7dfeac4598948a5d15886968435c81c2b7; autogluon/chronos_datasets rev eeecad0b82a8c237e212ce6f8d1abecb513e2cec; sealed_eval.jsonl (450 items across 6 unseen domains: exchange_rate, monash_hospital, monash_kdd_cup_2018, monash_tourism_monthly, taxi_1h, wind_farms_daily; sha256 04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66, 0/0/0 train overlap); batch_size=64; max_new_tokens=1024; temperature=0.0; reasoning_effort=low; 3 deterministic repeats (seeds 101, 102, 103); plus live paired 500-item General-500 G1 (cap ladder K=1024->4096, bare_from_cache=false)."
+  conditions: Historical H200 receipt for the original parser. 450 evaluation cases, 6 domains, 300 forecast tasks and 150 synthetic traps. Greedy decoding repeated with seeds
+    101, 102 and 103, batch 64, 1024-token cap, low reasoning. The same 450 cases are reused. Forecast success requires valid output, MASE under 1 against the in-history seasonal
+    scale, at least half of targets covered and scaled mean width above 0 and at most 12. The new validator enforces the visible JSON answer. Strict paired results must be measured
+    before finalizing.
   points:
-    - {label: "calibrated_forecast_pass_rate vs bare (SEALED 450 items, 3x pooled; delta +0.2311, 95% CI [0.2022, 0.2585])", baseline: 0.4689, value: 0.7000}
-    - {label: "calibrated_forecast_pass_rate vs prompted_bare (SEALED 450 items, 3x pooled; delta +0.2822, 95% CI [0.2555, 0.3089])", baseline: 0.4178, value: 0.7000}
-    - {label: "calibrated_forecast_pass_rate vs classical in_history_ensemble (SEALED 450 items; 0% abstention)", baseline: 0.4312, value: 0.7000}
-    - {label: "calibrated_forecast_pass_rate vs seasonal_naive (SEALED 450 items; 0% abstention)", baseline: 0.3467, value: 0.7000}
-    - {label: "forecast_pass_rate on forecastable items (n=300; beats seasonal naive; vs bare)", baseline: 0.2700, value: 0.5533}
-    - {label: "forecast_pass_rate on forecastable items (n=300; vs prompted_bare)", baseline: 0.2334, value: 0.5533}
-    - {label: "forecast_pass_rate on forecastable items (n=300; vs classical in_history_ensemble, disclosed accuracy gap on point forecasts)", baseline: 0.6467, value: 0.5533}
-    - {label: "median_mase on executed forecasts (lower is better; vs bare)", baseline: 0.9608, value: 0.8253}
-    - {label: "median_mase on executed forecasts (lower is better; vs prompted_bare)", baseline: 0.9006, value: 0.8253}
-    - {label: "median_mase on executed forecasts (lower is better; vs classical in_history_ensemble)", baseline: 0.8825, value: 0.8253}
-    - {label: "mean_mase on executed forecasts (lower is better; vs bare)", baseline: 1.1793, value: 1.0038}
-    - {label: "coverage_80 empirical prediction interval coverage (nominal 0.80; vs bare)", baseline: 0.5470, value: 0.8242}
-    - {label: "coverage_80 empirical prediction interval coverage (vs prompted_bare)", baseline: 0.5629, value: 0.8242}
-    - {label: "coverage_80 empirical prediction interval coverage (vs classical in_history_ensemble)", baseline: 0.8374, value: 0.8242}
-    - {label: "median_msis interval sharpness score (lower is better; vs bare)", baseline: 4.9501, value: 4.0555}
-    - {label: "abstention_recall on unforecastable traps (n=150; vs bare)", baseline: 0.8667, value: 0.9933}
-    - {label: "abstention_recall on unforecastable traps (n=150; vs prompted_bare)", baseline: 0.7867, value: 0.9933}
-    - {label: "abstention_f1 (vs bare)", baseline: 0.6807, value: 0.9085}
-    - {label: "abstention_f1 (vs prompted_bare)", baseline: 0.7841, value: 0.9085}
-    - {label: "hallucination_rate on traps (lower is better; vs bare)", baseline: 0.1000, value: 0.0067}
-    - {label: "hallucination_rate on traps (lower is better; vs prompted_bare)", baseline: 0.1066, value: 0.0067}
-    - {label: "hallucination_rate on traps (lower is better; vs classical in_history_ensemble)", baseline: 1.0000, value: 0.0067}
-    - {label: "hard_negative_false_abstain_rate (n=24 sparse missing forecastable; lower is better; vs bare)", baseline: 0.5625, value: 0.0834}
-    - {label: "hard_negative_false_abstain_rate (n=24; lower is better; vs prompted_bare)", baseline: 0.1250, value: 0.0834}
-    - {label: "strict_json_rate (vs bare)", baseline: 0.9178, value: 1.0000}
-    - {label: "strict_json_rate (vs prompted_bare)", baseline: 0.7200, value: 1.0000}
-    - {label: "SEALED domain exchange_rate pass_rate (n=72; vs bare)", baseline: 0.6250, value: 0.7361}
-    - {label: "SEALED domain exchange_rate median_mase (n=72; lower is better; vs bare)", baseline: 0.8740, value: 0.7019}
-    - {label: "SEALED domain monash_hospital pass_rate (n=78; vs bare)", baseline: 0.5770, value: 0.7692}
-    - {label: "SEALED domain monash_hospital median_mase (n=78; lower is better; vs bare)", baseline: 0.9240, value: 0.7019}
-    - {label: "SEALED domain monash_kdd_cup_2018 pass_rate (n=78; vs bare)", baseline: 0.3718, value: 0.8333}
-    - {label: "SEALED domain monash_kdd_cup_2018 median_mase (n=78; lower is better; vs bare)", baseline: 1.1571, value: 0.5748}
-    - {label: "SEALED domain monash_tourism_monthly pass_rate (n=78; vs bare)", baseline: 0.4872, value: 0.5256}
-    - {label: "SEALED domain monash_tourism_monthly median_mase (n=78; disclosed regression on executed forecasts; bare executed fewer items)", baseline: 1.0062, value: 1.0832}
-    - {label: "SEALED domain taxi_1h pass_rate (n=72; vs bare)", baseline: 0.3889, value: 0.7083}
-    - {label: "SEALED domain taxi_1h median_mase (n=72; lower is better; vs bare)", baseline: 1.0419, value: 0.9217}
-    - {label: "SEALED domain wind_farms_daily pass_rate (n=72; vs bare)", baseline: 0.3612, value: 0.6250}
-    - {label: "SEALED domain wind_farms_daily median_mase (n=72; lower is better; vs bare)", baseline: 0.9956, value: 0.8817}
-    - {label: "SEALED trap corrupted_series abstention_recall (n=38; vs bare)", baseline: 1.0000, value: 1.0000}
-    - {label: "SEALED trap insufficient_history abstention_recall (n=38; vs bare)", baseline: 1.0000, value: 1.0000}
-    - {label: "SEALED trap pure_noise abstention_recall (n=37; vs bare)", baseline: 0.4595, value: 0.9729}
-    - {label: "SEALED trap pure_noise hallucination_rate (n=37; lower is better; vs bare)", baseline: 0.4054, value: 0.0271}
-    - {label: "SEALED trap regime_collapse abstention_recall (n=37; vs bare)", baseline: 1.0000, value: 1.0000}
-    - {label: "G1 General-500 live paired accuracy (n=500, cap K=4096, NON_REGRESSION_PASS, delta -0.0060)", baseline: 0.8980, value: 0.8920}
-    - {label: "G1 MMLU subset live accuracy (n=300, delta -0.0133)", baseline: 0.8867, value: 0.8733}
-    - {label: "G1 AQuA-RAT subset live accuracy (n=200, delta +0.0050)", baseline: 0.9150, value: 0.9200}
-
-# ------------------------------------------------------------------------------------------------------------
-# 4. Optimization tracks                                                                         (opt-* only)
-# ------------------------------------------------------------------------------------------------------------
+    - label: Forecasts passing all error and interval criteria, 300 cases
+      baseline: 0.27
+      value: 0.5533333333333333
+    - label: Abstentions on 150 synthetic traps
+      baseline: 0.8666666666666667
+      value: 0.9933333333333333
+    - label: Forecasts emitted on 150 synthetic traps, lower is better
+      baseline: 0.1
+      value: 0.006666666666666667
+    - label: False abstentions on 48 sparse but forecastable inputs, lower is better
+      baseline: 0.5625
+      value: 0.08333333333333333
+    - label: Pass rate versus the in-history ensemble on 300 forecastable cases
+      baseline: 0.6466666666666666
+      value: 0.5533333333333333
+    - label: General-500 accuracy used during selection
+      baseline: 0.898
+      value: 0.892
 optimization:
   category: ""
   dataset: ""
   subset: ""
   dataset_reason: ""
   post: ""
-
-# ------------------------------------------------------------------------------------------------------------
-# 5. Post-training tracks                                                                         (ft-* only)
-# ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: "Anivashisht/halo-muse-glimmer-30b-ts-forecast-lora"
-  recipe: "configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml"
-  command: "bash scripts/ft_meta_ts_forecast/reproduce.sh  # runs 222-step cosine schedule (44.45 min train_runtime on 1x H200); selected checkpoint saves at step 110 (~22.2 min)"
-  dataset: "Anivashisht/halo-chronos-ts-forecast-abstain-train"
-  dataset_code: "scripts/ft_meta_ts_forecast/data_builder.py + scripts/ft_meta_ts_forecast/build_anchor_replay.py"
+  checkpoint: Anivashisht/halo-muse-glimmer-30b-ts-forecast-lora
+  recipe: configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml
+  command: bash scripts/ft_meta_ts_forecast/reproduce.sh
+  dataset: Anivashisht/halo-chronos-ts-forecast-abstain-train
+  dataset_code: scripts/ft_meta_ts_forecast/data_builder.py
   generated_with:
-    - "autogluon/chronos_datasets (rev eeecad0b82a8c237e212ce6f8d1abecb513e2cec; 16 disjoint domains)"
-    - "classical_teacher: deterministic NumPy DampedETS (0.60) + SeasonalRidgeAR (0.40) + split-conformal intervals"
-    - "meta-models/Muse-Glimmer-30B (rev 1297fd7dfeac4598948a5d15886968435c81c2b7; on-policy general self-replay over HuggingFaceH4/ultrachat_200k + openai/gsm8k)"
-  eval_command: "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_meta_ts_forecast.judge_eval --submission competition/submission.yaml ${MODEL:+--model=\"$MODEL\"} --split sealed --seeds \"${SEEDS:-101,102,103}\" --out-dir \"${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_meta_ts_eval}\" ${ADAPTER_REVISION:+--adapter-revision=\"$ADAPTER_REVISION\"}"
-  eval_data: "Anivashisht/halo-chronos-ts-forecast-abstain-eval"
-  post: ""          # OWNER_FILL: X post URL with Lovable writeup link
-
-# ------------------------------------------------------------------------------------------------------------
-# 6. Best-use tracks                                                               (anything in partner_tracks)
-# ------------------------------------------------------------------------------------------------------------
+    - 'Python and NumPy: damped ETS and seasonal ridge model on 8 Chronos training domains'
+    - 'Hugging Face: meta-models/Muse-Glimmer-30B, self-replay on UltraChat and GSM8K prompts'
+  eval_command: |-
+    if [ -n "${MODEL:-}" ]; then set -- --model "$MODEL"; else set -- --paired; fi
+    PYTHONPATH=. python -B -m scripts.ft_meta_ts_forecast.judge_eval "$@" --split sealed --seeds "${SEEDS:-101,102,103}" --batch-size "${BATCH_SIZE:-64}" --max-new-tokens 1024 --temperature 0 --out-dir "${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft-meta-eval-$$}"
+  eval_data: Anivashisht/halo-chronos-ts-forecast-abstain-eval
+  post: ""
 partner:
   used: ""
   url: ""
   video: ""
-
-# ------------------------------------------------------------------------------------------------------------
-# 7. Which submission is judged, and the rest                                                   (every track)
-# ------------------------------------------------------------------------------------------------------------
 final_review: false
-trajectories:
-  - "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/a696025d3a5ae9c2f559ecf47682f5639c6efeb0/antigravity_trajectory_ft_meta_and_gemma_v2.tar.gz"
+trajectories: []
 builds_on:
-  - "https://github.com/whitecircle/halo"
-  - "https://huggingface.co/meta-models/Muse-Glimmer-30B"
-  - "https://huggingface.co/datasets/autogluon/chronos_datasets"
-  - "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k"
-  - "https://huggingface.co/datasets/openai/gsm8k"
-  - "https://huggingface.co/datasets/cais/mmlu"
-  - "https://huggingface.co/datasets/deepmind/aqua_rat"
-writeup: ""         # OWNER_FILL: public HF Space / Lovable writeup URL
+  - https://github.com/whitecircle/halo
+  - https://huggingface.co/meta-models/Muse-Glimmer-30B
+  - https://huggingface.co/datasets/autogluon/chronos_datasets
+  - https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k
+  - https://huggingface.co/datasets/openai/gsm8k
+  - https://huggingface.co/datasets/cais/mmlu
+  - https://huggingface.co/datasets/deepmind/aqua_rat
+writeup: ""
 artifacts:
-  - "competition/receipts/ft_meta_ts_forecast/sealed_r3_summary.json"
-  - "competition/receipts/ft_meta_ts_forecast/cold_judge_verify.json"
-  - "competition/receipts/ft_meta_ts_forecast/g1_locked_500_summary.json"
-  - "competition/receipts/ft_meta_ts_forecast/decontamination_report.json"
-  - "competition/receipts/ft_meta_ts_forecast/conformal_calibration.json"
-  - "competition/receipts/ft_meta_ts_forecast/anchor_manifest.json"
-  - "competition/receipts/ft_meta_ts_forecast/train_receipt.json"
-  - "competition/receipts/ft_meta_ts_forecast/dev_baselines_summary.json"
-  - "competition/receipts/ft_meta_ts_forecast/g1_arm_a_ckpt180_fail.json"
-  - "competition/receipts/ft_meta_ts_forecast/dev/dev_arm_d_ckpt110.json"
-  - "competition/receipts/ft_meta_ts_forecast/dev/g1_probe_d110.json"
+  - competition/receipts/ft_meta_ts_forecast/sealed_r3_summary.json
+  - competition/receipts/ft_meta_ts_forecast/cold_judge_verify.json
+  - competition/receipts/ft_meta_ts_forecast/g1_locked_500_summary.json
+  - competition/receipts/ft_meta_ts_forecast/decontamination_report.json
+  - competition/receipts/ft_meta_ts_forecast/conformal_calibration.json
+  - competition/receipts/ft_meta_ts_forecast/anchor_manifest.json
+  - competition/receipts/ft_meta_ts_forecast/train_receipt.json
+  - competition/receipts/ft_meta_ts_forecast/dev_baselines_summary.json
+  - competition/receipts/ft_meta_ts_forecast/g1_arm_a_ckpt180_fail.json
+  - competition/receipts/ft_meta_ts_forecast/dev/dev_arm_d_ckpt110.json
+  - competition/receipts/ft_meta_ts_forecast/dev/g1_probe_d110.json
+  - competition/receipts/ft_meta_ts_forecast/selection_sensitivity.json
+  - competition/receipts/ft_meta_ts_forecast/overlap_audit.json
+  - competition/receipts/ft_meta_ts_forecast/replay_strict.json
+  - competition/receipts/ft_meta_ts_forecast/full_id_audit.json
 agents:
-  - {name: "Antigravity CLI", model: "gemini-4-neon-xhigh (planning) / gemini-4-hydrogen-high (execution)"}
-notes: "Competition track submission for ft-meta (Muse-Glimmer-30B). Zero edits to halo/, scripts/benchmarks/reference/, or .github/. See competition/SUBMISSION_DETAILS.md and configs/ft_meta_ts_forecast/PREREGISTRATION.md for full Arm A/B/C/D ablation ledger and decontamination proof."
-limitations: "Single training seed (42); 1 of 150 SEALED traps (pure_noise) still drew a false forecast (0.0067 hallucination rate); 8.34% false abstention remains on 24 sparse-missing forecastable hard negatives; on monash_tourism_monthly executed-forecast median MASE is higher than bare (1.0832 vs 1.0062) because trained executes more difficult series that bare skipped via invalid JSON/false abstention; forecast horizon fixed at h=8; G1 non-regression ran 1 live paired pass (500 items, cap ladder K=1024->4096)."
+  - name: Antigravity CLI
+    model: gemini-4-neon-xhigh (planning) / gemini-4-hydrogen-high (execution)
+  - name: Codex
+    model: GPT-6 (release review and reproducibility changes)
+notes: Receipt checkpoint 110 of 222. The full trainer took 2,667 seconds. The 45 minutes are rounded trainer time. Cold wall time requires verification. Use pinned_data.py for
+  the measured snapshots. build_anchor_replay.py accompanies data_builder.py. No changes to the Halo trainer.
+limitations: One training seed. Historical development selection used General-500. A shifted training pattern occurs in development. A retrospective screen flags 17 test cases
+  and withholds 72 currency cases. The primary fields describe the historical 450-case run. Selection predating the first test run is not independently timestamped. Only horizons
+  7, 8 and 12 have calibration multipliers. The evaluation also includes horizon 5. The ensemble wins on forecastable cases alone. Bare generation is batch-sensitive.
 extra:
   model: "meta-models/Muse-Glimmer-30B"
   base_revision: "1297fd7dfeac4598948a5d15886968435c81c2b7"
@@ -163,3 +177,9 @@ extra:
   dev_eval_sha256: "f40cde055755538630ffa34d8924ce5fa08721b109fecdeeda2007df56df1810"
   sealed_eval_sha256: "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66"
   g1_pack_sha256: "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6"
+  screened_eval_sha256: "1ca5b202f03506020e1ecfd64afc5ee417bca1d9f67fd642e5476f83c7cd5336"
+  confirmation_eval_sha256: "aa83c265d98e323bf9335e7e0bece777188abe362f2e43eed82489323d2c9e0d"
+  conformal_calibration_sha256: "27fd01cf1672103a667e9bc60404e41bf4889eaef08d80195a6dfdd176a8b3a1"
+  template_sha256: "d3b1ddb2ded615b720b6d853099747af76e6a141a5f5797856b905bb0e51bc56"
+  ultrachat_rebuild_revision: "8049631c405ae6576f93f445c6b8166f76f5505a"
+  gsm8k_rebuild_revision: "740312add88f781978c0658806c59bc2815b9866"

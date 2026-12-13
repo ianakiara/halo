@@ -1,0 +1,370 @@
+{
+  "audit_mode": "historic_audit",
+  "read_only_bytes_verified_unchanged": true,
+  "wall_seconds": 4.31,
+  "frozen_files_sha256": {
+    "train_to_self.jsonl": "4e9b5912f55e6ac84fd65fd2d9144208346cb38161af1d1412952a19b040e13b",
+    "dev_eval.jsonl": "f40cde055755538630ffa34d8924ce5fa08721b109fecdeeda2007df56df1810",
+    "sealed_eval.jsonl": "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66",
+    "anchor_replay.jsonl": "4f094caabe63aa58a4ff54cb22cc63b37596909be775091de3cd340ffc0ce60e",
+    "train_anchored.jsonl": "66523feb93e152d4544d1f0f7cc9b828a6ef9b90fa377125d3723817f4549851",
+    "general_regression_500.jsonl": "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6"
+  },
+  "time_series_splits": {
+    "mode": "historic_audit",
+    "train_count": 2880,
+    "train_domains": [
+      "ercot",
+      "m4_hourly",
+      "m4_weekly",
+      "monash_covid_deaths",
+      "monash_fred_md",
+      "monash_m3_monthly",
+      "monash_pedestrian_counts",
+      "nn5",
+      "trap_collapse",
+      "trap_corrupted",
+      "trap_insufficient",
+      "trap_noise"
+    ],
+    "pearson_threshold": 0.99,
+    "min_overlap": 12,
+    "min_exact_subseq": 8,
+    "splits": {
+      "dev": {
+        "count": 240,
+        "domains": [
+          "monash_electricity_weekly",
+          "monash_m1_monthly"
+        ],
+        "domain_overlap": [],
+        "series_id_overlap_count": 0,
+        "exact_sequence_overlap": 0,
+        "max_pearson_vs_train": 0.973844,
+        "shape_leak_count": 0,
+        "shape_leaks_sample": [],
+        "cross_domain_canonical_leak_count": 0,
+        "cross_domain_canonical_leaks_sample": [],
+        "cross_domain_canonical_finding_count": 0,
+        "cross_domain_canonical_findings_sample": [],
+        "synthetic_trap_id_finding_count": 0,
+        "shifted_window_max_pearson": 1.0,
+        "shifted_window_leak_count": 1,
+        "shifted_window_leaks_sample": [
+          {
+            "domain": "monash_m1_monthly",
+            "train_domain": "monash_m3_monthly",
+            "kind": "shifted_pearson",
+            "shift": 3,
+            "overlap": 45,
+            "overlap_ratio": 0.9375,
+            "pearson": 1.0,
+            "nontrivial_dynamics": true
+          }
+        ],
+        "unequal_length_max_pearson": 0.994406,
+        "unequal_length_leak_count": 0,
+        "unequal_length_leaks_sample": [],
+        "shape_window_finding_count": 3,
+        "shape_window_findings_sample": [
+          {
+            "domain": "monash_m1_monthly",
+            "train_domain": "monash_fred_md",
+            "kind": "shifted_pearson",
+            "shift": 29,
+            "overlap": 19,
+            "overlap_ratio": 0.3958,
+            "pearson": 0.994053,
+            "nontrivial_dynamics": false,
+            "finding_kind": "low_entropy_or_linear_shape_finding"
+          },
+          {
+            "domain": "monash_m1_monthly",
+            "train_domain": "monash_covid_deaths",
+            "kind": "unequal_length_pearson",
+            "shift": -36,
+            "overlap": 12,
+            "overlap_ratio": 0.25,
+            "pearson": 0.991553,
+            "nontrivial_dynamics": true,
+            "finding_kind": "short_overlap_shape_finding"
+          },
+          {
+            "domain": "monash_m1_monthly",
+            "train_domain": "monash_covid_deaths",
+            "kind": "unequal_length_pearson",
+            "shift": 38,
+            "overlap": 18,
+            "overlap_ratio": 0.375,
+            "pearson": 0.994406,
+            "nontrivial_dynamics": false,
+            "finding_kind": "low_entropy_or_linear_shape_finding"
+          }
+        ],
+        "trap_leak_count": 0,
+        "trap_leaks_sample": [],
+        "trap_finding_count": 20,
+        "trap_findings_sample": [
+          {
+            "domain": "monash_m1_monthly",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.996756
+          },
+          {
+            "domain": "monash_electricity_weekly",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.999027
+          },
+          {
+            "domain": "monash_m1_monthly",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.992659
+          },
+          {
+            "domain": "monash_m1_monthly",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.998743
+          },
+          {
+            "domain": "monash_m1_monthly",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.996061
+          }
+        ],
+        "contamination_flags": [
+          "shifted_window_leak"
+        ],
+        "finding_flags": [
+          "short_overlap_shape_finding",
+          "low_entropy_or_linear_shape_finding",
+          "trap_terminal_spike_artifact"
+        ],
+        "contamination_detected": true,
+        "findings_detected": true,
+        "passed": false
+      },
+      "sealed": {
+        "count": 450,
+        "domains": [
+          "exchange_rate",
+          "monash_hospital",
+          "monash_kdd_cup_2018",
+          "monash_tourism_monthly",
+          "taxi_1h",
+          "wind_farms_daily"
+        ],
+        "domain_overlap": [],
+        "series_id_overlap_count": 0,
+        "exact_sequence_overlap": 0,
+        "max_pearson_vs_train": 0.908135,
+        "shape_leak_count": 0,
+        "shape_leaks_sample": [],
+        "cross_domain_canonical_leak_count": 0,
+        "cross_domain_canonical_leaks_sample": [],
+        "cross_domain_canonical_finding_count": 0,
+        "cross_domain_canonical_findings_sample": [],
+        "synthetic_trap_id_finding_count": 0,
+        "shifted_window_max_pearson": 0.988456,
+        "shifted_window_leak_count": 0,
+        "shifted_window_leaks_sample": [],
+        "unequal_length_max_pearson": 1.0,
+        "unequal_length_leak_count": 0,
+        "unequal_length_leaks_sample": [],
+        "shape_window_finding_count": 8,
+        "shape_window_findings_sample": [
+          {
+            "domain": "monash_kdd_cup_2018",
+            "train_domain": "monash_covid_deaths",
+            "kind": "unequal_length_pearson",
+            "shift": 42,
+            "overlap": 14,
+            "overlap_ratio": 0.25,
+            "pearson": 0.996425,
+            "nontrivial_dynamics": true,
+            "finding_kind": "short_overlap_shape_finding"
+          },
+          {
+            "domain": "exchange_rate",
+            "train_domain": "monash_covid_deaths",
+            "kind": "unequal_length_pearson",
+            "shift": -37,
+            "overlap": 13,
+            "overlap_ratio": 0.26,
+            "pearson": 1.0,
+            "nontrivial_dynamics": false,
+            "finding_kind": "low_entropy_or_linear_shape_finding"
+          },
+          {
+            "domain": "wind_farms_daily",
+            "train_domain": "m4_weekly",
+            "kind": "unequal_length_pearson",
+            "shift": 36,
+            "overlap": 12,
+            "overlap_ratio": 0.25,
+            "pearson": 0.992208,
+            "nontrivial_dynamics": false,
+            "finding_kind": "low_entropy_or_linear_shape_finding"
+          },
+          {
+            "domain": "exchange_rate",
+            "train_domain": "m4_hourly",
+            "kind": "unequal_length_pearson",
+            "shift": -37,
+            "overlap": 13,
+            "overlap_ratio": 0.26,
+            "pearson": 0.990287,
+            "nontrivial_dynamics": true,
+            "finding_kind": "short_overlap_shape_finding"
+          },
+          {
+            "domain": "wind_farms_daily",
+            "train_domain": "trap_corrupted",
+            "kind": "unequal_length_pearson",
+            "shift": -42,
+            "overlap": 14,
+            "overlap_ratio": 0.25,
+            "pearson": 0.994903,
+            "nontrivial_dynamics": false,
+            "finding_kind": "low_entropy_or_linear_shape_finding"
+          }
+        ],
+        "trap_leak_count": 0,
+        "trap_leaks_sample": [],
+        "trap_finding_count": 31,
+        "trap_findings_sample": [
+          {
+            "domain": "monash_hospital",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.99893
+          },
+          {
+            "domain": "monash_kdd_cup_2018",
+            "trap_type": "regime_collapse",
+            "train_domain": "monash_fred_md",
+            "kind": "trap_short_or_low_entropy_finding",
+            "shift": 36,
+            "overlap": 12,
+            "overlap_ratio": 0.25,
+            "pearson": 0.992026,
+            "nontrivial_dynamics": true
+          },
+          {
+            "domain": "monash_kdd_cup_2018",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.997064
+          },
+          {
+            "domain": "wind_farms_daily",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.995345
+          },
+          {
+            "domain": "wind_farms_daily",
+            "trap_type": "regime_collapse",
+            "kind": "trap_terminal_spike_artifact",
+            "raw_pearson": 0.991229
+          }
+        ],
+        "contamination_flags": [],
+        "finding_flags": [
+          "short_overlap_shape_finding",
+          "low_entropy_or_linear_shape_finding",
+          "trap_terminal_spike_artifact",
+          "trap_short_or_low_entropy_finding"
+        ],
+        "contamination_detected": false,
+        "findings_detected": true,
+        "passed": true
+      }
+    },
+    "contamination_detected": true,
+    "findings_detected": true,
+    "passed": false,
+    "train_raw_rows": 2880,
+    "train_non_ts_rows_skipped": 0,
+    "train_series_id_present_count": 0,
+    "audited_files_sha256": {
+      "train": "4e9b5912f55e6ac84fd65fd2d9144208346cb38161af1d1412952a19b040e13b",
+      "dev": "f40cde055755538630ffa34d8924ce5fa08721b109fecdeeda2007df56df1810",
+      "sealed": "04b95cc6a179312d40c00ceb88f53cbbd81cc1cb06c9a8eb1930ee7025568b66"
+    }
+  },
+  "anchor_replay_vs_g1": {
+    "mode": "historic_audit",
+    "g1_count": 500,
+    "anchor_rows_audited": 331,
+    "anchor_unique_stems": 331,
+    "non_anchor_rows_skipped": 0,
+    "thresholds": {
+      "shingle_n": 4,
+      "near_dup_contamination_jaccard": 0.7,
+      "near_dup_contamination_containment": 0.85,
+      "near_dup_finding_jaccard": 0.45
+    },
+    "exact_raw_prompt_matches": 0,
+    "normalized_stem_matches": 0,
+    "near_duplicate_contamination_count": 0,
+    "near_duplicate_finding_count": 0,
+    "number_masked_template_finding_count": 0,
+    "contamination_count": 0,
+    "finding_count": 0,
+    "clean_count": 331,
+    "max_jaccard_vs_g1": 0.0789,
+    "max_containment_vs_g1": 0.6,
+    "matched_benchmarks": {},
+    "contamination_flags": [],
+    "finding_flags": [],
+    "contamination_detected": false,
+    "findings_detected": false,
+    "contamination_sample": [],
+    "findings_sample": [],
+    "passed": true,
+    "audited_files_sha256": {
+      "anchor": "4f094caabe63aa58a4ff54cb22cc63b37596909be775091de3cd340ffc0ce60e",
+      "g1_pack": "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6"
+    }
+  },
+  "train_anchored_vs_g1": {
+    "mode": "historic_audit",
+    "g1_count": 500,
+    "anchor_rows_audited": 662,
+    "anchor_unique_stems": 331,
+    "non_anchor_rows_skipped": 2880,
+    "thresholds": {
+      "shingle_n": 4,
+      "near_dup_contamination_jaccard": 0.7,
+      "near_dup_contamination_containment": 0.85,
+      "near_dup_finding_jaccard": 0.45
+    },
+    "exact_raw_prompt_matches": 0,
+    "normalized_stem_matches": 0,
+    "near_duplicate_contamination_count": 0,
+    "near_duplicate_finding_count": 0,
+    "number_masked_template_finding_count": 0,
+    "contamination_count": 0,
+    "finding_count": 0,
+    "clean_count": 662,
+    "max_jaccard_vs_g1": 0.0789,
+    "max_containment_vs_g1": 0.6,
+    "matched_benchmarks": {},
+    "contamination_flags": [],
+    "finding_flags": [],
+    "contamination_detected": false,
+    "findings_detected": false,
+    "contamination_sample": [],
+    "findings_sample": [],
+    "passed": true,
+    "audited_files_sha256": {
+      "anchor": "66523feb93e152d4544d1f0f7cc9b828a6ef9b90fa377125d3723817f4549851",
+      "g1_pack": "33fbbd655c6566a672537a535e2b30a9439f861002557df6b0d8b5cc3e143aa6"
+    }
+  }
+}

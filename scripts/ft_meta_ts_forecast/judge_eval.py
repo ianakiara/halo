@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import importlib
 import json
 import logging
@@ -15,7 +14,6 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from scripts.ft_meta_ts_forecast.data_builder import build_datasets
 from scripts.ft_meta_ts_forecast.eval_general_500 import (
     DEFAULT_TASKS_PATH as DEFAULT_G1_TASKS,
 )
@@ -28,6 +26,7 @@ from scripts.ft_meta_ts_forecast.eval_ts_forecast import (
     parse_seeds,
     run_evaluation,
 )
+from scripts.ft_meta_ts_forecast.pinned_data import load_manifest, resolve, verify
 
 logger = logging.getLogger(__name__)
 
@@ -46,20 +45,10 @@ def _default_judge_out_dir() -> Path:
     return base / f"ft_meta_judge_eval_{os.getpid()}"
 
 
-def _sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def _hub_call(
     call: Callable[..., str],
     model: str,
     revision: str | None,
-    *,
-    probe: bool = False,
     **kwargs: Any,
 ) -> str:
     httpx = importlib.import_module("httpx")
@@ -76,8 +65,6 @@ def _hub_call(
     except hf_errors.RevisionNotFoundError as exc:
         raise ModelResolveError(f"{model} has no revision {revision}") from exc
     except hf_errors.RemoteEntryNotFoundError:
-        if probe:
-            raise
         raise ModelResolveError(f"{model}: required file is missing on the Hub") from None
     except hf_errors.HfHubHTTPError as exc:
         status = getattr(getattr(exc, "response", None), "status_code", "?")
@@ -92,55 +79,40 @@ def resolve_model(model: str, adapter_revision: str | None = None) -> tuple[str 
     if path.is_dir():
         if (path / "adapter_config.json").is_file():
             return str(path.resolve()), "trained"
+        raise ModelResolveError("Local model path must be a PEFT adapter directory")
+    if model in KNOWN_BASE_MODELS or model == "base":
         return None, "bare"
-    if model in KNOWN_BASE_MODELS:
-        return None, "bare"
-    if adapter_revision is not None and not COMMIT_SHA.fullmatch(adapter_revision):
+    if not adapter_revision or not COMMIT_SHA.fullmatch(adapter_revision):
         raise ModelResolveError(f"--adapter-revision must be a full 40-char commit sha, not {adapter_revision!r}")
 
     hf_hub = importlib.import_module("huggingface_hub")
-    hf_errors = importlib.import_module("huggingface_hub.errors")
-    try:
-        _hub_call(hf_hub.hf_hub_download, model, adapter_revision, probe=True, filename="adapter_config.json")
-    except hf_errors.EntryNotFoundError as exc:
-        if adapter_revision is not None:
-            raise ModelResolveError(f"{model} at {adapter_revision} has no adapter_config.json") from exc
-        return None, "bare"
-    if adapter_revision is None:
-        raise ModelResolveError(f"{model} is a Hub adapter: pass --adapter-revision with a 40-char commit sha")
-    snap = _hub_call(hf_hub.snapshot_download, model, adapter_revision)
+    _hub_call(hf_hub.hf_hub_download, model, adapter_revision, filename="adapter_config.json")
+    snap = _hub_call(
+        hf_hub.snapshot_download,
+        model,
+        adapter_revision,
+        allow_patterns=["adapter_config.json", "adapter_model.safetensors", "adapter_model.bin"],
+    )
     return snap, "trained"
 
 
-def load_submission_pins(submission: Path) -> dict[str, Any]:
-    """Read checkpoint, adapter revision, and digest pins from ``competition/submission.yaml``."""
-    if not submission.is_file():
-        return {"checkpoint": "", "extra": {}}
-    yaml = importlib.import_module("yaml")
-    data = yaml.safe_load(submission.read_text(encoding="utf-8")) or {}
-    finetune = data.get("finetune") or {}
-    extra = data.get("extra") or {}
-    return {
-        "checkpoint": str(finetune.get("checkpoint") or ""),
-        "extra": {k: str(v) for k, v in extra.items()},
-    }
-
-
-def _verify_pins_if_applicable(adapter_path: str, pins: dict[str, Any]) -> None:
+def _verify_adapter(adapter_path: str, pins: dict[str, Any]) -> None:
     extra = pins.get("extra") or {}
     fp = adapter_fingerprint(Path(adapter_path))
     for key in ("adapter_config_sha256", "adapter_weights_sha256", "checkpoint_fingerprint_sha256"):
         expected = extra.get(key, "")
-        if expected and fp.get(key) != expected:
+        if not expected or fp.get(key) != expected:
             raise ModelResolveError(f"Adapter {key} mismatch: expected {expected}, got {fp.get(key)}")
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="One-command competition evaluator for ft-meta.")
     parser.add_argument("--submission", type=Path, default=DEFAULT_SUBMISSION)
-    parser.add_argument("--model", type=str, default=None)
+    parser.add_argument("--model", help="base for the base alone, otherwise a local adapter or pinned Hub ID")
+    parser.add_argument("--paired", action="store_true", help="Score base and adapter on identical batches")
+    parser.add_argument("--check-inputs", action="store_true", help="Check the requested inputs without inference")
     parser.add_argument("--adapter-revision", type=str, default=None)
-    parser.add_argument("--split", choices=("dev", "sealed"), default="sealed")
+    parser.add_argument("--split", choices=("dev", "sealed", "confirmation", "screened"), default="sealed")
     parser.add_argument("--seeds", type=str, default="101,102,103")
     parser.add_argument("--data-dir", type=Path, default=None)
     parser.add_argument("--out-dir", type=Path, default=_default_judge_out_dir())
@@ -148,7 +120,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--base-revision", type=str, default=DEFAULT_BASE_REVISION)
     parser.add_argument("--chat-template", type=Path, default=DEFAULT_CHAT_TEMPLATE)
     parser.add_argument("--reasoning-effort", type=str, default="low")
-    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--max-new-tokens", type=int, default=1024)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--attn-implementation", type=str, default="auto")
@@ -162,49 +134,86 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args(argv)
-    pins = load_submission_pins(args.submission)
+    pins = load_manifest(args.submission)
+    extra = pins["extra"]
+    if (args.base_model, args.base_revision) != (extra["model"], extra["base_revision"]):
+        raise ModelResolveError("Base model or revision mismatch")
+    if args.batch_size < 1 or (args.limit is not None and args.limit < 1):
+        raise ValueError("Batch size and limit must be positive")
+    if args.limit and args.paired:
+        raise ValueError("A paired report requires the entire split")
+    seeds = parse_seeds(args.seeds)
+    if args.split == "screened":
+        if not args.paired or args.data_dir is None:
+            raise ValueError("Screened evaluation needs --paired and the screened --data-dir")
+        eval_file = verify(args.data_dir / "sealed_eval.jsonl", extra["screened_eval_sha256"])
+    elif args.split == "confirmation":
+        if args.data_dir is None:
+            raise ValueError("Supply the confirmation bundle via --data-dir")
+        if (
+            not args.paired
+            or args.model
+            or args.include_prompted_baseline
+            or args.run_g1
+            or seeds != [101]
+            or args.reasoning_effort != "low"
+            or args.batch_size != 32
+            or args.max_new_tokens != 1024
+            or args.temperature != 0
+            or args.attn_implementation != "auto"
+        ):
+            raise ValueError(
+                "Confirmation needs the original paired adapter, --seeds 101 --batch-size 32 and default decoding"
+            )
+        eval_file = verify(args.data_dir / "confirmation_eval.jsonl", extra["confirmation_eval_sha256"])
+    else:
+        eval_file = resolve(pins, f"{args.split}_eval.jsonl", args.data_dir)
+    cal_file = resolve(pins, "conformal_calibration.json", args.data_dir)
+    verify(args.chat_template, extra["template_sha256"])
+    if args.run_g1:
+        verify(args.g1_tasks, extra["g1_pack_sha256"])
 
-    model_arg = args.model or pins.get("checkpoint", "")
+    checkpoint = pins["finetune"]["checkpoint"]
+    model_arg = args.model or checkpoint
     if not model_arg:
-        raise SystemExit(f"Error: no --model provided and finetune.checkpoint in {args.submission} is empty.")
-    rev_arg = args.adapter_revision or (pins.get("extra", {}).get("adapter_revision") or None)
-
-    try:
-        adapter_path, arm = resolve_model(model_arg, rev_arg)
-    except ModelResolveError as exc:
-        raise SystemExit(f"Error resolving model: {exc}") from exc
-
-    if arm == "trained" and adapter_path is not None and not args.model:
-        _verify_pins_if_applicable(adapter_path, pins)
-
+        raise ModelResolveError("Missing checkpoint")
+    rev_arg = args.adapter_revision
+    if model_arg == checkpoint:
+        if rev_arg and rev_arg != extra["adapter_revision"]:
+            raise ModelResolveError("Submitted adapter revision mismatch")
+        rev_arg = extra["adapter_revision"]
+    adapter_path, arm = resolve_model(model_arg, rev_arg)
+    # A local retraining can produce different bytes. Never describe it as the submitted checkpoint.
+    submitted = model_arg == checkpoint
+    if submitted:
+        if not adapter_path:
+            raise ModelResolveError("Submitted checkpoint did not resolve to an adapter")
+        _verify_adapter(adapter_path, pins)
+    if arm == "bare" and (args.paired or args.run_g1):
+        raise ModelResolveError("A paired or G1 evaluation requires an adapter")
+    arms = ["bare", "trained"] if args.paired else [arm]
+    if args.include_prompted_baseline and "bare" in arms:
+        arms.insert(1, "prompted_bare")
+    if args.check_inputs:
+        print(
+            json.dumps(
+                {
+                    "checked": [eval_file.name, cal_file.name, args.chat_template.name],
+                    "arms": arms,
+                    "verified_submission_adapter": submitted,
+                    "inference": False,
+                }
+            )
+        )
+        return 0
     out_dir = args.out_dir.resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-
-    data_dir = args.data_dir.resolve() if args.data_dir else (out_dir / "data")
-    eval_file = data_dir / f"{args.split}_eval.jsonl"
-    cal_file = data_dir / "conformal_calibration.json"
-    if not (eval_file.is_file() and cal_file.is_file()):
-        build_datasets(data_dir, seed=42, quiet=True)
-
-    extra = pins.get("extra") or {}
-    if args.split == "sealed" and extra.get("sealed_eval_sha256"):
-        actual_sha = _sha256_file(eval_file)
-        if actual_sha != extra["sealed_eval_sha256"]:
-            raise SystemExit(
-                f"Error: sealed_eval.jsonl sha256 mismatch: expected {extra['sealed_eval_sha256']}, got {actual_sha}"
-            )
-
-    arms = [arm]
-    if arm == "bare" and args.include_prompted_baseline:
-        arms.append("prompted_bare")
-
-    seeds = parse_seeds(args.seeds)
     ts_summary = run_evaluation(
         eval_jsonl=eval_file,
         out_dir=out_dir / f"ts_{args.split}",
         arms=arms,
         seeds=seeds,
-        base_model=args.base_model if Path(model_arg).is_dir() or model_arg != args.base_model else model_arg,
+        base_model=args.base_model,
         base_revision=args.base_revision,
         adapter_path=adapter_path,
         template_path=args.chat_template,
@@ -234,7 +243,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     final_report = {
         "split": args.split,
         "model": model_arg,
-        "resolved_arm": arm,
+        "resolved_arm": "paired" if args.paired else arm,
+        "verified_submission_adapter": submitted,
+        "batch_size": args.batch_size,
+        "seeds": seeds,
+        "scoring": "strict_user_channel",
+        "calibration_sha256": extra["conformal_calibration_sha256"],
+        "eval_dataset_revision": extra[
+            "chronos_revision" if args.split in {"confirmation", "screened"} else "eval_dataset_revision"
+        ],
         "eval_jsonl_sha256": ts_summary["eval_jsonl_sha256"],
         "arms": {k: v["aggregate"] for k, v in ts_summary["arms"].items()},
         "g1_verdict": g1_summary["verdict"] if g1_summary else None,

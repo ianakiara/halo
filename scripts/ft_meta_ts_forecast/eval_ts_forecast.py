@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import importlib
 import importlib.metadata
@@ -11,11 +12,12 @@ import logging
 import os
 import platform
 import random
+import re
 import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +26,8 @@ import numpy as np
 from scripts.ft_meta_ts_forecast.classical_teacher import compute_in_sample_seasonal_mae
 from scripts.ft_meta_ts_forecast.data_builder import (
     CHRONOS_REVISION,
+    DOMAIN_SPECS,
+    SPLIT_QUOTAS,
     SYSTEM_PROMPT_BASE,
     SYSTEM_PROMPT_PROMPTED,
 )
@@ -43,6 +47,7 @@ DEFAULT_BASE_MODEL = "meta-models/Muse-Glimmer-30B"
 DEFAULT_BASE_REVISION = "1297fd7dfeac4598948a5d15886968435c81c2b7"
 DEFAULT_CHAT_TEMPLATE = Path("jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja")
 KNOWN_ARMS = ("bare", "prompted_bare", "trained")
+CI_METHOD = "paired cluster bootstrap over series_id; all seeds and items of one series resampled together"
 
 
 def default_eval_out_dir() -> Path:
@@ -198,6 +203,17 @@ def _set_global_seed(seed: int, torch_mod: Any) -> None:
         torch_mod.cuda.manual_seed_all(seed)
 
 
+def _adapter_context(model: Any, arm: str, adapter_loaded: bool) -> contextlib.AbstractContextManager[Any]:
+    """Disable a loaded adapter for a bare arm and restore it on exit."""
+    if adapter_loaded:
+        disable_adapter = getattr(model, "disable_adapter", None)
+        if not callable(disable_adapter):
+            raise RuntimeError("Loaded adapter requires a model with disable_adapter()")
+        if arm in ("bare", "prompted_bare"):
+            return disable_adapter()
+    return contextlib.nullcontext()
+
+
 def _generate_arm_pass(
     model: Any,
     tokenizer: Any,
@@ -205,6 +221,7 @@ def _generate_arm_pass(
     records: Sequence[dict[str, Any]],
     *,
     arm: str,
+    adapter_loaded: bool,
     seed: int,
     reasoning_effort: str,
     batch_size: int,
@@ -235,47 +252,39 @@ def _generate_arm_pass(
     self_token_counts: list[int] = []
     user_token_counts: list[int] = []
 
-    use_peft_toggle = hasattr(model, "disable_adapter") and arm in ("bare", "prompted_bare")
     do_sample = temperature > 0.0
 
     t0 = time.perf_counter()
-    with torch.inference_mode():
-        ctx_mgr = model.disable_adapter() if use_peft_toggle else None
-        if ctx_mgr is not None:
-            ctx_mgr.__enter__()
-        try:
-            for start in range(0, len(prompts), batch_size):
-                batch_prompts = prompts[start : start + batch_size]
-                enc = tokenizer(
-                    batch_prompts,
-                    return_tensors="pt",
-                    padding=True,
-                    add_special_tokens=False,
-                ).to(model.device)
-                prompt_width = enc["input_ids"].shape[1]
-                gen_kwargs: dict[str, Any] = {
-                    **enc,
-                    "max_new_tokens": max_new_tokens,
-                    "eos_token_id": stop_ids,
-                    "pad_token_id": tokenizer.pad_token_id,
-                    "use_cache": True,
-                    "do_sample": do_sample,
-                }
-                if do_sample:
-                    gen_kwargs["temperature"] = temperature
-                    gen_kwargs["top_p"] = top_p
-                out_ids = model.generate(**gen_kwargs)
-                for row_i in range(len(batch_prompts)):
-                    new_ids = out_ids[row_i, prompt_width:]
-                    # Trim trailing pad tokens
-                    non_pad = (new_ids != tokenizer.pad_token_id).nonzero(as_tuple=False)
-                    trimmed = new_ids[: int(non_pad[-1].item()) + 1] if len(non_pad) > 0 else new_ids[:0]
-                    gen_token_counts.append(int(trimmed.numel()))
-                    decoded = tokenizer.decode(trimmed, skip_special_tokens=False)
-                    raw_outputs.append(decoded)
-        finally:
-            if ctx_mgr is not None:
-                ctx_mgr.__exit__(None, None, None)
+    with torch.inference_mode(), _adapter_context(model, arm, adapter_loaded):
+        for start in range(0, len(prompts), batch_size):
+            batch_prompts = prompts[start : start + batch_size]
+            enc = tokenizer(
+                batch_prompts,
+                return_tensors="pt",
+                padding=True,
+                add_special_tokens=False,
+            ).to(model.device)
+            prompt_width = enc["input_ids"].shape[1]
+            gen_kwargs: dict[str, Any] = {
+                **enc,
+                "max_new_tokens": max_new_tokens,
+                "eos_token_id": stop_ids,
+                "pad_token_id": tokenizer.pad_token_id,
+                "use_cache": True,
+                "do_sample": do_sample,
+            }
+            if do_sample:
+                gen_kwargs["temperature"] = temperature
+                gen_kwargs["top_p"] = top_p
+            out_ids = model.generate(**gen_kwargs)
+            for row_i in range(len(batch_prompts)):
+                new_ids = out_ids[row_i, prompt_width:]
+                # Trim trailing pad tokens
+                non_pad = (new_ids != tokenizer.pad_token_id).nonzero(as_tuple=False)
+                trimmed = new_ids[: int(non_pad[-1].item()) + 1] if len(non_pad) > 0 else new_ids[:0]
+                gen_token_counts.append(int(trimmed.numel()))
+                decoded = tokenizer.decode(trimmed, skip_special_tokens=False)
+                raw_outputs.append(decoded)
 
     wall_s = time.perf_counter() - t0
     item_metrics: list[dict[str, Any]] = []
@@ -293,6 +302,7 @@ def _generate_arm_pass(
         pred_records.append(
             {
                 "id": rec["id"],
+                "series_id": rec.get("series_id"),
                 "domain": rec["domain"],
                 "gold_decision": rec["gold_decision"],
                 "trap_type": rec.get("trap_type", "none"),
@@ -300,6 +310,7 @@ def _generate_arm_pass(
                 "n_generated_tokens": n_tok,
                 "parsed": parsed,
                 "metrics": metrics,
+                "raw_text": raw_text,
                 "reasoning_text": reasoning_text,
                 "user_text": user_text,
             }
@@ -320,6 +331,7 @@ def _aggregate_arm_across_seeds(pass_summaries: Sequence[dict[str, Any]]) -> dic
         "schema_valid_rate",
         "forecast_pass_rate",
         "beats_seasonal_naive_rate",
+        "mase_below_1_rate",
         "median_mase",
         "mean_mase",
         "mean_smape",
@@ -330,7 +342,9 @@ def _aggregate_arm_across_seeds(pass_summaries: Sequence[dict[str, Any]]) -> dic
         "abstention_precision",
         "abstention_f1",
         "trap_reason_exact_rate",
+        "abstention_reason_accuracy",
         "hallucination_rate",
+        "trap_forecast_emission_rate",
         "hard_negative_false_abstain_rate",
         "mean_generated_tokens",
         "mean_to_self_tokens",
@@ -349,6 +363,83 @@ def _aggregate_arm_across_seeds(pass_summaries: Sequence[dict[str, Any]]) -> dic
     return agg
 
 
+def _group_source_series(records: list[dict[str, Any]]) -> None:
+    """Scope series names by domain and reconnect noise traps using the historical builder order."""
+    for row in records:
+        if row.get("series_id") is not None:
+            row["_source_series"] = (row["domain"], row["series_id"])
+    split = records[0].get("split") if records else None
+    if split not in {"dev", "sealed"} or not any(
+        str(r.get("series_id", "")).startswith("synthetic_noise_") for r in records
+    ):
+        return
+    by_id = {r["id"]: r for r in records}
+    parents = [
+        by_id[f"{split}__{spec.name}__{i:04d}"]
+        for spec in DOMAIN_SPECS
+        if spec.split == split
+        for i in range(SPLIT_QUOTAS[split]["per_domain"])
+    ]
+    for row in records:
+        if row["gold_decision"] != "abstain":
+            continue
+        i = int(row["id"].split("__")[-1])
+        parent = parents[(7 * i + (1 if split == "dev" else 3)) % len(parents)]
+        if parent["domain"] != row["domain"] or (
+            row["trap_type"] != "pure_noise" and row["series_id"] != parent["series_id"]
+        ):
+            raise ValueError("Historical trap parent mismatch")
+        row["_source_series"] = parent["_source_series"]
+
+
+def _load_eval_records(eval_jsonl: Path, limit: int | None = None) -> list[dict[str, Any]]:
+    records = [json.loads(line) for line in eval_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+    _group_source_series(records)
+    if limit is not None and limit > 0:
+        records = records[:limit]
+
+    for rec in records:
+        if rec.get("scale_s") is None:
+            rec["scale_s"] = compute_in_sample_seasonal_mae(
+                np.asarray([0.0 if v is None else float(v) for v in rec["input_series"]], dtype=np.float64),
+                int(rec["seasonality"]),
+            )
+    return records
+
+
+def _compare_arms(items_by_arm: Mapping[str, Sequence[dict[str, Any]]]) -> dict[str, Any]:
+    comparisons: dict[str, Any] = {}
+    if "trained" not in items_by_arm:
+        return comparisons
+
+    cand_items = items_by_arm["trained"]
+    cand_traps = [r for r in cand_items if r["gold_decision"] == "abstain"]
+    for ref_arm in ("bare", "prompted_bare"):
+        if ref_arm not in items_by_arm:
+            continue
+        ref_items = items_by_arm[ref_arm]
+        ref_traps = [r for r in ref_items if r["gold_decision"] == "abstain"]
+        comparisons[f"trained_vs_{ref_arm}"] = {
+            "calibrated_forecast_pass_rate": paired_bootstrap_delta(
+                ref_items, cand_items, "task_pass", cluster_key="series_id"
+            ),
+            "strict_json_rate": paired_bootstrap_delta(
+                ref_items, cand_items, "strict_json_ok", cluster_key="series_id"
+            ),
+            "median_mase": paired_bootstrap_delta(
+                ref_items, cand_items, "mase", agg="median", cluster_key="series_id"
+            ),
+            "beats_seasonal_naive": paired_bootstrap_delta(
+                ref_items, cand_items, "beats_seasonal_naive", cluster_key="series_id"
+            ),
+            "abstention_recall": paired_bootstrap_delta(ref_traps, cand_traps, "abstained", cluster_key="series_id"),
+            "hallucination_rate": paired_bootstrap_delta(
+                ref_traps, cand_traps, "hallucinated", cluster_key="series_id"
+            ),
+        }
+    return comparisons
+
+
 def run_evaluation(
     *,
     eval_jsonl: Path,
@@ -361,7 +452,7 @@ def run_evaluation(
     template_path: Path = DEFAULT_CHAT_TEMPLATE,
     conformal_cal_path: Path | None = None,
     reasoning_effort: str = "low",
-    batch_size: int = 16,
+    batch_size: int = 64,
     max_new_tokens: int = 1024,
     temperature: float = 0.0,
     top_p: float = 0.95,
@@ -370,24 +461,15 @@ def run_evaluation(
 ) -> dict[str, Any]:
     """Run requested arms and seeds and write receipts cleanly to out_dir."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    records = [json.loads(line) for line in eval_jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
-    if limit is not None and limit > 0:
-        records = records[:limit]
-
-    # Ensure scale_s is populated cleanly for standalone eval inputs
-    for rec in records:
-        if rec.get("scale_s") is None:
-            rec["scale_s"] = compute_in_sample_seasonal_mae(
-                np.asarray([0.0 if v is None else float(v) for v in rec["input_series"]], dtype=np.float64),
-                int(rec["seasonality"]),
-            )
+    records = _load_eval_records(eval_jsonl, limit)
 
     conformal_cal: dict[str, list[float]] = {}
     if conformal_cal_path is not None and conformal_cal_path.is_file():
         conformal_cal = json.loads(conformal_cal_path.read_text(encoding="utf-8"))
     classical = evaluate_classical_baselines(records, conformal_cal)
 
-    if "trained" in arms and not adapter_path:
+    adapter_loaded = bool(adapter_path)
+    if "trained" in arms and not adapter_loaded:
         raise ValueError("--adapter is required when evaluating the 'trained' arm")
 
     model, tokenizer, stop_ids = _load_model_and_tokenizer(
@@ -403,19 +485,19 @@ def run_evaluation(
         torch.cuda.reset_peak_memory_stats()
 
     results_by_arm: dict[str, Any] = {}
-    first_pass_items_by_arm: dict[str, list[dict[str, Any]]] = {}
     all_pass_items_by_arm: dict[str, list[dict[str, Any]]] = {}
 
     for arm in arms:
         pass_summaries: list[dict[str, Any]] = []
         arm_all_items: list[dict[str, Any]] = []
-        for pass_idx, seed in enumerate(seeds):
+        for seed in seeds:
             items, preds, summary = _generate_arm_pass(
                 model,
                 tokenizer,
                 stop_ids,
                 records,
                 arm=arm,
+                adapter_loaded=adapter_loaded,
                 seed=seed,
                 reasoning_effort=reasoning_effort,
                 batch_size=batch_size,
@@ -424,13 +506,12 @@ def run_evaluation(
                 top_p=top_p,
             )
             summary["seed"] = seed
+            summary["adapter_active"] = arm == "trained" and adapter_loaded
             pass_summaries.append(summary)
-            if pass_idx == 0:
-                first_pass_items_by_arm[arm] = items
-                (out_dir / f"predictions_{arm}_seed{seed}.jsonl").write_text(
-                    "\n".join(json.dumps(row) for row in preds) + "\n",
-                    encoding="utf-8",
-                )
+            (out_dir / f"predictions_{arm}_seed{seed}.jsonl").write_text(
+                "\n".join(json.dumps(row) for row in preds) + "\n",
+                encoding="utf-8",
+            )
             tagged = [{**it, "id": f"{it['id']}__seed{seed}"} for it in items]
             arm_all_items.extend(tagged)
             logger.info(
@@ -447,29 +528,6 @@ def run_evaluation(
     peak_vram_mib = (
         round(torch.cuda.max_memory_allocated() / (1024.0 * 1024.0), 1) if torch.cuda.is_available() else 0.0
     )
-
-    comparisons: dict[str, Any] = {}
-    if "trained" in results_by_arm:
-        for ref_arm in ("bare", "prompted_bare"):
-            if ref_arm not in results_by_arm:
-                continue
-            ref_items = all_pass_items_by_arm[ref_arm]
-            cand_items = all_pass_items_by_arm["trained"]
-            comparisons[f"trained_vs_{ref_arm}"] = {
-                "calibrated_forecast_pass_rate": paired_bootstrap_delta(ref_items, cand_items, "task_pass"),
-                "strict_json_rate": paired_bootstrap_delta(ref_items, cand_items, "strict_json_ok"),
-                "median_mase": paired_bootstrap_delta(ref_items, cand_items, "mase", agg="median"),
-                "abstention_recall": paired_bootstrap_delta(
-                    [r for r in ref_items if r["gold_decision"] == "abstain"],
-                    [r for r in cand_items if r["gold_decision"] == "abstain"],
-                    "abstained",
-                ),
-                "hallucination_rate": paired_bootstrap_delta(
-                    [r for r in ref_items if r["gold_decision"] == "abstain"],
-                    [r for r in cand_items if r["gold_decision"] == "abstain"],
-                    "hallucinated",
-                ),
-            }
 
     payload = {
         "eval_jsonl": str(eval_jsonl),
@@ -494,7 +552,8 @@ def run_evaluation(
         "env": collect_env_stamp(),
         "classical_baselines": classical,
         "arms": results_by_arm,
-        "comparisons": comparisons,
+        "ci_method": CI_METHOD,
+        "comparisons": _compare_arms(all_pass_items_by_arm),
     }
     if "bare" in results_by_arm and "trained" in results_by_arm:
         b_pass = results_by_arm["bare"]["aggregate"]["calibrated_forecast_pass_rate"]
@@ -510,10 +569,86 @@ def run_evaluation(
     return payload
 
 
+def rescore_predictions(eval_jsonl: Path, predictions: Mapping[str, Sequence[Path]]) -> dict[str, Any]:
+    """Rescore saved predictions against the eval records on CPU."""
+    records = _load_eval_records(eval_jsonl)
+    records_by_id = {rec["id"]: rec for rec in records}
+    if len(records_by_id) != len(records):
+        raise ValueError(f"{eval_jsonl}: duplicate id in eval records")
+
+    results_by_arm: dict[str, Any] = {}
+    items_by_arm: dict[str, list[dict[str, Any]]] = {}
+    legacy_fallback_rows: dict[str, int] = {}
+    for arm, paths in predictions.items():
+        pass_summaries: list[dict[str, Any]] = []
+        all_items: list[dict[str, Any]] = []
+        seen_seeds: set[int] = set()
+        for path in paths:
+            match = re.search(r"_seed(\d+)", path.name)
+            if match is None:
+                raise ValueError(f"{path}: expected _seed followed by digits in prediction filename")
+            seed = int(match.group(1))
+            if seed in seen_seeds:
+                raise ValueError(f"{path}: duplicate seed {seed} for arm {arm!r}")
+            seen_seeds.add(seed)
+
+            seen_ids: set[str] = set()
+            items: list[dict[str, Any]] = []
+            fallback_count = 0
+            with path.open(encoding="utf-8") as stream:
+                for line in stream:
+                    if not line.strip():
+                        continue
+                    row = json.loads(line)
+                    item_id = row.get("id")
+                    try:
+                        record = records_by_id[item_id]
+                    except (KeyError, TypeError) as exc:
+                        raise ValueError(f"{path}: unknown id {item_id!r}") from exc
+                    if item_id in seen_ids:
+                        raise ValueError(f"{path}: duplicate id {item_id!r}")
+                    seen_ids.add(item_id)
+
+                    if "raw_text" in row:
+                        _, user_text = extract_muse_glimmer_channels(row["raw_text"])
+                    else:
+                        user_text = row.get("user_text", "")
+                        reasoning_text = row.get("reasoning_text", "").strip()
+                        if reasoning_text and user_text.strip() == reasoning_text:
+                            user_text = ""
+                            fallback_count += 1
+                    parsed = parse_forecast_json(user_text, int(record["horizon"]))
+                    items.append(compute_item_metrics(record, parsed))
+
+            if len(seen_ids) != len(records_by_id):
+                missing_id = next(item_id for item_id in records_by_id if item_id not in seen_ids)
+                raise ValueError(f"{path}: missing eval ids including {missing_id!r}")
+            legacy_fallback_rows[str(path)] = fallback_count
+            pass_summaries.append({"seed": seed, **summarize_item_metrics(items)})
+            all_items.extend({**item, "id": f"{item['id']}__seed{seed}"} for item in items)
+
+        items_by_arm[arm] = all_items
+        results_by_arm[arm] = {
+            "aggregate": _aggregate_arm_across_seeds(pass_summaries),
+            "per_seed": pass_summaries,
+        }
+
+    return {
+        "eval_jsonl": str(eval_jsonl),
+        "eval_jsonl_sha256": _sha256_file(eval_jsonl),
+        "n_items": len(records),
+        "arms": results_by_arm,
+        "ci_method": CI_METHOD,
+        "comparisons": _compare_arms(items_by_arm),
+        "legacy_fallback_rows": legacy_fallback_rows,
+    }
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Evaluate Muse-Glimmer-30B on time-series forecasting & abstention.")
     parser.add_argument("--eval-jsonl", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, default=default_eval_out_dir())
+    parser.add_argument("--rescore", action="append", metavar="ARM=PATH", help="Rescore a prediction file on CPU")
     parser.add_argument("--arms", type=str, default="bare,prompted_bare")
     parser.add_argument("--seeds", type=str, default="101,102,103")
     parser.add_argument("--base-model", type=str, default=DEFAULT_BASE_MODEL)
@@ -522,7 +657,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--chat-template", type=Path, default=DEFAULT_CHAT_TEMPLATE)
     parser.add_argument("--conformal-cal", type=Path, default=None)
     parser.add_argument("--reasoning-effort", type=str, default="low")
-    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--max-new-tokens", type=int, default=1024)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--top-p", type=float, default=0.95)
@@ -534,6 +669,30 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args(argv)
+    if args.rescore:
+        predictions: dict[str, list[Path]] = {}
+        for value in args.rescore:
+            arm, sep, path = value.partition("=")
+            if not sep or arm not in KNOWN_ARMS or not path:
+                raise ValueError(f"Expected --rescore ARM=PATH with an arm in {KNOWN_ARMS}, got {value!r}")
+            predictions.setdefault(arm, []).append(Path(path))
+        summary = rescore_predictions(args.eval_jsonl, predictions)
+        args.out_dir.mkdir(parents=True, exist_ok=True)
+        (args.out_dir / "rescore_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+        compact = {
+            "eval_jsonl_sha256": summary["eval_jsonl_sha256"],
+            "n_items": summary["n_items"],
+            "arms": {
+                arm: {key: val for key, val in result["aggregate"].items() if not key.endswith("_per_seed")}
+                for arm, result in summary["arms"].items()
+            },
+            "ci_method": summary["ci_method"],
+            "comparisons": summary["comparisons"],
+            "legacy_fallback_rows": summary["legacy_fallback_rows"],
+        }
+        print(json.dumps(compact, separators=(",", ":")))
+        return 0
+
     arms = parse_arms(args.arms)
     seeds = parse_seeds(args.seeds)
     summary = run_evaluation(
@@ -559,6 +718,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "n_items": summary["n_items"],
         "peak_vram_mib": summary["peak_vram_mib"],
         "arms": {k: v["aggregate"] for k, v in summary["arms"].items()},
+        "ci_method": summary["ci_method"],
         "comparisons": summary["comparisons"],
     }
     print(json.dumps(compact, indent=2))

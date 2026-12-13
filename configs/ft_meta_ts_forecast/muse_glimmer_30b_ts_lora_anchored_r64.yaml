@@ -1,6 +1,6 @@
 # SFT — Anchored & Bounded LoRA (r=64, alpha=128, lr=8e-5) for Muse-Glimmer-30B time-series forecasting & abstention.
 # Derived cleanly from examples/sft/muse_glimmer/muse-glimmer-30b-ultrachat-lora.yaml with zero halo/ edits.
-# Includes ~18.7% on-policy general self-replay to eliminate G1 catastrophic forgetting.
+# Includes ~18.7% on-policy general self-replay to limit general-task regression.
 # Launch: TRAIN_VARIANT=anchored CONFIG=configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml bash scripts/ft_meta_ts_forecast/reproduce.sh
 
 # --- Model ---

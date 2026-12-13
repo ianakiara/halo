@@ -1,4 +1,4 @@
-"""Deterministic zero-leakage time-series benchmark builder on pinned autogluon/chronos_datasets."""
+"""Time-series benchmark builder with separate per-split random streams on pinned autogluon/chronos_datasets."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ SYSTEM_PROMPT_PROMPTED = (
 
 @dataclass(frozen=True)
 class DomainSpec:
-    """Dataset domain specification with fixed zero-leakage split role."""
+    """Dataset domain specification with assigned split role."""
 
     name: str
     split: str
@@ -93,7 +93,7 @@ DOMAIN_SPECS: tuple[DomainSpec, ...] = (
     # DEV (2 unseen domains for checkpoint selection ONLY)
     DomainSpec("monash_m1_monthly", "dev", "monthly", 12, 48, 8),
     DomainSpec("monash_electricity_weekly", "dev", "weekly", 4, 48, 8),
-    # SEALED (6 completely unseen domains, locked until post-freeze eval)
+    # Evaluation domains in the historical split
     DomainSpec("monash_tourism_monthly", "sealed", "monthly", 12, 48, 8),
     DomainSpec("monash_hospital", "sealed", "monthly", 12, 48, 8),
     DomainSpec("monash_kdd_cup_2018", "sealed", "hourly", 24, 72, 12),
@@ -151,7 +151,9 @@ def format_user_prompt(freq_label: str, seasonality: int, horizon: int, series: 
     )
 
 
-def _load_domain_series(spec: DomainSpec, cache_dir: Path | None = None) -> list[tuple[str, np.ndarray]]:
+def _load_domain_series(
+    spec: DomainSpec, cache_dir: Path | None = None, *, column: str = "target"
+) -> list[tuple[str, np.ndarray]]:
     dl_kwargs: dict[str, Any] = {
         "repo_id": CHRONOS_REPO_ID,
         "filename": f"{spec.name}/train-00000-of-00001.parquet",
@@ -162,9 +164,9 @@ def _load_domain_series(spec: DomainSpec, cache_dir: Path | None = None) -> list
     if cache_dir is not None:
         dl_kwargs["cache_dir"] = str(cache_dir)
     parquet_path = huggingface_hub.hf_hub_download(**dl_kwargs)
-    table = pq.read_table(parquet_path, columns=["id", "target"])
+    table = pq.read_table(parquet_path, columns=["id", column])
     ids = table["id"].to_pylist()
-    targets = table["target"].to_pylist()
+    targets = table[column].to_pylist()
     out: list[tuple[str, np.ndarray]] = []
     min_needed = spec.context_len + spec.horizon + 4
     for sid, raw_vals in zip(ids, targets, strict=True):
@@ -461,20 +463,82 @@ def _format_assistant_json(rec: dict[str, Any], conformal_cal: dict[int, list[fl
     return json.dumps(payload, separators=(",", ":")), conf
 
 
+def _screen_evaluation(
+    train: list[dict], eval_splits: dict[str, list[dict]], *, exclude_domains: set[str]
+) -> tuple[dict[str, list[dict]], dict]:
+    """Remove whole flagged parent series before any predictions. Keep the training examples unchanged."""
+    flagged: dict[str, set[str]] = {}
+    before = verify_split_decontamination(
+        train, eval_splits, raise_on_leak=False, include_item_ids=False, flagged=flagged
+    )
+    screened = {}
+    counts = {}
+    for split, rows in eval_splits.items():
+
+        def key(rec: dict) -> tuple[str, str]:
+            return rec["domain"], rec["series_id"]
+
+        removed = {key(r) for r in rows if r["id"] in flagged[split]}
+        remaining = [r for r in rows if key(r) not in removed and r["domain"] not in exclude_domains]
+        if not remaining or {r["gold_decision"] for r in rows} != {r["gold_decision"] for r in remaining}:
+            raise ValueError("Screening left an empty evaluation class")
+        screened[split] = remaining
+        counts[split] = {
+            "before": len(rows),
+            "flagged_records": len(flagged[split]),
+            "flagged_parent_series": len(removed),
+            "rows_in_flagged_groups": sum(key(r) in removed for r in rows),
+            "excluded_domain_rows": sum(r["domain"] in exclude_domains for r in rows),
+            "retained": len(remaining),
+        }
+    after = verify_split_decontamination(train, screened, include_item_ids=False)
+    return screened, {"before": before, "counts": counts, "after": after}
+
+
 def build_datasets(
     out_dir: Path,
     *,
     seed: int = DEFAULT_SEED,
     cache_dir: Path | None = None,
     quiet: bool = False,
+    historical_rng: bool = False,
+    train_only: bool = False,
+    screen_history: bool = False,
+    audit_confirmation: Path | None = None,
 ) -> dict[str, Any]:
-    """Build deterministic TRAIN, DEV, SEALED, conformal calibration, and audit manifest."""
+    """Build new data by default. Historical reconstruction uses the original shared RNG."""
+    if any(
+        (out_dir / f).exists()
+        for f in (
+            "dev_eval.jsonl",
+            "sealed_eval.jsonl",
+            "train_to_self.jsonl",
+            "train_anchored.jsonl",
+            "conformal_calibration.json",
+            "split_manifest.json",
+        )
+    ):
+        raise FileExistsError("Choose a new output directory to keep each split version separate")
+    if screen_history and not historical_rng:
+        raise ValueError("Screening historical windows needs --historical-rng")
+    if audit_confirmation and not historical_rng:
+        raise ValueError("Checking the historical inputs needs --historical-rng")
+    if historical_rng and train_only:
+        raise ValueError("Historical reconstruction needs all splits. Replay the pinned file for training.")
+    splits = ("train",) if train_only else ("train", "dev", "sealed")
+
     out_dir.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(seed)
+    shared = np.random.default_rng(seed)
+    rngs = {
+        split: shared if historical_rng else np.random.default_rng([seed, i + 1]) for i, split in enumerate(splits)
+    }
 
     fc_by_split: dict[str, list[dict[str, Any]]] = {"train": [], "dev": [], "sealed": []}
     train_vecs_by_len: dict[int, list[np.ndarray]] = {}
     for spec in DOMAIN_SPECS:
+        if spec.split not in splits:
+            continue
+        rng = rngs[spec.split]
         series_list = _load_domain_series(spec, cache_dir=cache_dir)
         quota = SPLIT_QUOTAS[spec.split]["per_domain"]
         excl = None
@@ -502,9 +566,15 @@ def build_datasets(
     conformal_cal = calibrate_conformal_multipliers(residuals_by_horizon, alpha=0.14)
 
     all_splits: dict[str, list[dict[str, Any]]] = {}
-    for split_name in ("train", "dev", "sealed"):
+    for split_name in splits:
+        rng = rngs[split_name]
         fc_list = fc_by_split[split_name]
         trap_list = _build_traps_for_split(split_name, fc_list, SPLIT_QUOTAS[split_name]["traps"], rng)
+        if split_name != "train" and (not historical_rng or screen_history):
+            for i, trap in enumerate(trap_list):
+                # A synthetic-noise series inherits scale and location from this source.
+                source = fc_list[(i * 7 + (1 if split_name == "dev" else 3)) % len(fc_list)]
+                trap["series_id"] = source["series_id"]
         combined = fc_list + trap_list
         perm = rng.permutation(len(combined))
         ordered = [combined[int(i)] for i in perm]
@@ -513,12 +583,35 @@ def build_datasets(
             rec["row_index"] = idx
         all_splits[split_name] = ordered
 
-    decontam_report = verify_split_decontamination(
-        all_splits["train"],
-        {"dev": all_splits["dev"], "sealed": all_splits["sealed"]},
-        pearson_threshold=0.99,
-        raise_on_leak=True,
-    )
+    screening = None
+    confirmation_audit = None
+    if audit_confirmation:
+        confirmation = [json.loads(line) for line in audit_confirmation.read_text().splitlines()]
+        confirmation_audit = verify_split_decontamination(
+            all_splits["train"],
+            {"confirmation": confirmation},
+            mode="historic_audit",
+            raise_on_leak=False,
+            include_item_ids=False,
+        )
+    if train_only:
+        decontam_report = {"checked_splits": []}
+    elif historical_rng and not screen_history:
+        decontam_report = verify_split_decontamination(
+            all_splits["train"],
+            {"dev": all_splits["dev"], "sealed": all_splits["sealed"]},
+            mode="historic_audit",
+            raise_on_leak=False,
+            include_item_ids=False,
+        )
+    else:
+        screened, screening = _screen_evaluation(
+            all_splits["train"],
+            {"dev": all_splits["dev"], "sealed": all_splits["sealed"]},
+            exclude_domains={"exchange_rate"},
+        )
+        all_splits.update(screened)
+        decontam_report = screening["after"]
 
     # Write SFT JSONLs (with reasoning channel and direct System-1 channel)
     train_to_self_path = out_dir / "train_to_self.jsonl"
@@ -551,9 +644,8 @@ def build_datasets(
             fh_self.write(json.dumps(row_self) + "\n")
             fh_dir.write(json.dumps(row_direct) + "\n")
 
-    dev_eval_path = out_dir / "dev_eval.jsonl"
-    sealed_eval_path = out_dir / "sealed_eval.jsonl"
-    for path, split_key in ((dev_eval_path, "dev"), (sealed_eval_path, "sealed")):
+    for split_key in splits[1:]:
+        path = out_dir / f"{split_key}_eval.jsonl"
         with path.open("w", encoding="utf-8") as fh:
             for rec in all_splits[split_key]:
                 eval_row = {
@@ -582,16 +674,18 @@ def build_datasets(
     files_sha256 = {
         "train_to_self.jsonl": _sha256_file(train_to_self_path),
         "train_direct.jsonl": _sha256_file(train_direct_path),
-        "dev_eval.jsonl": _sha256_file(dev_eval_path),
-        "sealed_eval.jsonl": _sha256_file(sealed_eval_path),
+        **{f"{k}_eval.jsonl": _sha256_file(out_dir / f"{k}_eval.jsonl") for k in splits[1:]},
         "conformal_calibration.json": _sha256_file(cal_path),
     }
     manifest = {
         "source_dataset": CHRONOS_REPO_ID,
         "source_revision": CHRONOS_REVISION,
         "seed": seed,
+        "rng_policy": "historical-shared" if historical_rng else "independent-per-split-v2",
         "counts": {k: len(v) for k, v in all_splits.items()},
         "decontamination": decontam_report,
+        "screening": screening,
+        "confirmation_audit": confirmation_audit,
         "conformal_multipliers": cal_payload,
         "files_sha256": files_sha256,
     }
@@ -600,18 +694,38 @@ def build_datasets(
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build zero-leakage ft-meta forecasting datasets.")
+    parser = argparse.ArgumentParser(description="Build ft-meta forecasting datasets for a new experiment.")
     parser.add_argument("--out-dir", type=Path, default=default_data_root())
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--cache-dir", type=Path, default=None)
     parser.add_argument("--quiet", action="store_true")
+    choice = parser.add_mutually_exclusive_group()
+    parser.add_argument(
+        "--screen-history",
+        action="store_true",
+        help="Derive screened evaluation sets with --historical-rng in a new directory",
+    )
+    parser.add_argument(
+        "--audit-confirmation", type=Path, help="Audit a fixed supplemental file against reconstructed training IDs"
+    )
+    choice.add_argument("--historical-rng", action="store_true", help="Recreate the original RNG schedule")
+    choice.add_argument("--train-only", action="store_true", help="Do not load development or evaluation domains")
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     args = parse_args(argv)
-    manifest = build_datasets(args.out_dir, seed=args.seed, cache_dir=args.cache_dir, quiet=args.quiet)
+    manifest = build_datasets(
+        args.out_dir,
+        seed=args.seed,
+        cache_dir=args.cache_dir,
+        quiet=args.quiet,
+        historical_rng=args.historical_rng,
+        screen_history=args.screen_history,
+        audit_confirmation=args.audit_confirmation,
+        train_only=args.train_only,
+    )
     print(json.dumps(manifest, indent=2))
     return 0
 

@@ -1,0 +1,206 @@
+{
+  "precision": "all time steps as little endian float32, missing positions preserved",
+  "m4_and_nn5": [
+    {
+      "source_file": "m4_hourly_dataset.zip",
+      "source_sha256": "18085bd3c34e41cdc07441aa61c5610dac9e916b9489a6a381f8e89fd01c8a66",
+      "chronos_parquet_sha256": "ecf702e63a3ebfd5b0866cec8c2448fcc9fc5a52584480885a5142d34061d36f",
+      "n_chronos": 414,
+      "n_source": 414,
+      "matching_full_series_as_float32": 414,
+      "matching_prefix": 414
+    },
+    {
+      "source_file": "m4_weekly_dataset.zip",
+      "source_sha256": "5144147e7e02830f6afb9543e798a06caa9e7dc10db00cc7502af23a51f45942",
+      "chronos_parquet_sha256": "2d4e7b9a0e920a932fc3e8da0a422058bfe6adcc8e9fedd28a343daf1a2f7b9e",
+      "n_chronos": 359,
+      "n_source": 359,
+      "matching_full_series_as_float32": 359,
+      "matching_prefix": 359
+    },
+    {
+      "source_file": "nn5_daily_dataset_with_missing_values.zip",
+      "source_sha256": "7022d158f6e49e323f3bd76f48fb18ba78b6d013972a97980af01c56f6f4c74b",
+      "chronos_parquet_sha256": "85051a7c1d000174e009fbb7ac9ecf076d375ae6ba598e2413f234091c763670",
+      "n_chronos": 111,
+      "n_source": 111,
+      "matching_full_series_as_float32": 111,
+      "matching_prefix": 111
+    },
+    {
+      "source_file": "nn5_daily_dataset_without_missing_values.zip",
+      "source_sha256": "14d504384a97f7730a4b2595da9f35f77ee82b1974ffcf515eb17d607f7a07bb",
+      "chronos_parquet_sha256": "85051a7c1d000174e009fbb7ac9ecf076d375ae6ba598e2413f234091c763670",
+      "n_chronos": 111,
+      "n_source": 111,
+      "matching_full_series_as_float32": 0,
+      "matching_prefix": 0
+    }
+  ],
+  "ercot_parquet_sha256": "2484d08da8bac619546eca00ab86d987a559e02e413c33c512d3ca6552877a58",
+  "ercot": [
+    {
+      "year": 2021,
+      "url": "https://www.ercot.com/files/docs/2021/11/12/Native_Load_2021.zip",
+      "archive_sha256": "63d77e711fbcf838aff1666df475cd86a1fa939ad8aecd60a1bfe5039c4e5b91",
+      "chronos_rows": 5832,
+      "exact_two_decimal_matches": 5829,
+      "all_zones_matched_within_0_007_and_3_rows": 5831,
+      "finite": 5831
+    },
+    {
+      "year": 2020,
+      "url": "https://www.ercot.com/files/docs/2021/01/12/Native_Load_2020.zip",
+      "archive_sha256": "a02195b9a8b79540d78362039cca30c95922e485828908dcd25c50c2dae4489a",
+      "chronos_rows": 8784,
+      "exact_two_decimal_matches": 8779,
+      "all_zones_matched_within_0_007_and_3_rows": 8783,
+      "finite": 8783
+    },
+    {
+      "year": 2019,
+      "url": "https://www.ercot.com/files/docs/2020/01/09/Native_Load_2019.zip",
+      "archive_sha256": "f99a5a9ed299523c23935487761f5e446ec4dddf0be0e1da931487be09681654",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8757,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2018,
+      "url": "https://www.ercot.com/files/docs/2019/01/07/native_load_2018.zip",
+      "archive_sha256": "c57da4b5927a920eb8e160cf8927ec0e8f6a11f5e02962f4c9850787f13e2474",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8755,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2017,
+      "url": "https://www.ercot.com/files/docs/2018/01/09/native_load_2017.zip",
+      "archive_sha256": "6daf8e47e8145a1bce2ad41aecbfcadf59b2d0441f51e1b23c252e19d1e7bd28",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8755,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2016,
+      "url": "https://www.ercot.com/files/docs/2017/01/10/native_Load_2016.zip",
+      "archive_sha256": "419bfd7ddb8a496273febab70e8958c0e6c51fbd638cc300e109d4e9c470d5e3",
+      "chronos_rows": 8784,
+      "exact_two_decimal_matches": 8773,
+      "all_zones_matched_within_0_007_and_3_rows": 8783,
+      "finite": 8783
+    },
+    {
+      "year": 2015,
+      "url": "https://www.ercot.com/files/docs/2016/01/07/native_load_2015.xls",
+      "archive_sha256": "d1ceb649236e02bc7ca08a3934c1a5f39bfc1df9c007e4d5288038e753d4dcc3",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8753,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2014,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2014_ercot_hourly_load_data.xls",
+      "archive_sha256": "e695f6e739c4dd83e48cb61941d4818ee6b0d90ff9183c8c152ba27a688fd94f",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8754,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2013,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2013_ercot_hourly_load_data.xls",
+      "archive_sha256": "d160bb43ae815a040198d172bdaa65aae155eb426d20565aed7f822a9c32ed20",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8753,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2012,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2012_ercot_hourly_load_data.xls",
+      "archive_sha256": "4fa9078ed7427345eba5e505ae7fd1c2977c15726a4feb58204f035b00af7793",
+      "chronos_rows": 8784,
+      "exact_two_decimal_matches": 8771,
+      "all_zones_matched_within_0_007_and_3_rows": 8783,
+      "finite": 8783
+    },
+    {
+      "year": 2011,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2011_ercot_hourly_load_data.xls",
+      "archive_sha256": "ee695df2ef4cd3dc4204e183413a96287ff4d6b8dbb167be110c51ae7d761d8d",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8752,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2010,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2010_ercot_hourly_load_data.xls",
+      "archive_sha256": "b7f4cacc203ac1e8416a06c0f6ad47a584412c2d4d4ff3b52462147393ccde81",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8756,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2009,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2009_ercot_hourly_load_data.xls",
+      "archive_sha256": "2680fbf227bedc1adf9ee3501d1d1d2415a596d9d6e3fd78c87458244a443ad1",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8754,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2008,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2008_ercot_hourly_load_data.xls",
+      "archive_sha256": "ed0269f32cec9e32e48a104c5d0840b75e250696b9bd3f938b2c35e48bb7fb79",
+      "chronos_rows": 8784,
+      "exact_two_decimal_matches": 8776,
+      "all_zones_matched_within_0_007_and_3_rows": 8783,
+      "finite": 8783
+    },
+    {
+      "year": 2007,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2007_ercot_hourly_load_data.xls",
+      "archive_sha256": "56b5697005446df62334dea97aef3753ab2f7019ad1f4cd21bbcce87fd0e2fc9",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8752,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2006,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2006_ercot_hourly_load_data.xls",
+      "archive_sha256": "f8ce4d21738105ee930e0fe8dc51b0d4d28b8e9fb839bc2a9127f08e064a3fee",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8752,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2005,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2005_ercot_hourly_load_data.xls",
+      "archive_sha256": "82bd7d426592de3386e0bba7cc8383dd63c9dce0893b253577d3c6a65427898c",
+      "chronos_rows": 8760,
+      "exact_two_decimal_matches": 8756,
+      "all_zones_matched_within_0_007_and_3_rows": 8759,
+      "finite": 8759
+    },
+    {
+      "year": 2004,
+      "url": "https://www.ercot.com/files/docs/2015/10/22/2004_ercot_hourly_load_data.xls",
+      "archive_sha256": "aa3f4f0bb0255452a2dd8aa2af0e1925160054674a590e502b1f4b706c97b2ce",
+      "chronos_rows": 8784,
+      "exact_two_decimal_matches": 8777,
+      "all_zones_matched_within_0_007_and_3_rows": 8783,
+      "finite": 8783
+    }
+  ]
+}

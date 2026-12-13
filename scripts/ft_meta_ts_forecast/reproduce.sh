@@ -8,8 +8,8 @@ CDPATH= cd -- "$here/../.."
 
 required_files=(
   "scripts/training/sft.py"
-  "scripts/ft_meta_ts_forecast/data_builder.py"
-  "configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora.yaml"
+  "scripts/ft_meta_ts_forecast/pinned_data.py"
+  "configs/ft_meta_ts_forecast/muse_glimmer_30b_ts_lora_anchored_r64.yaml"
 )
 for rel in "${required_files[@]}"; do
   if [ ! -f "$rel" ]; then
@@ -34,23 +34,24 @@ py="${PYTHON:-python}"
 scratch_root="$(mktemp -d "${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_meta_repro_${variant}.XXXXXX")"
 data_dir="${DATA_DIR:-$scratch_root/data}"
 out_dir="${OUT_DIR:-$scratch_root/out}"
-mkdir -p "$data_dir" "$out_dir"
-
-if [ ! -f "$data_dir/train_to_self.jsonl" ]; then
-  PYTHONPATH=. "$py" -B -m scripts.ft_meta_ts_forecast.data_builder --out-dir "$data_dir" --seed 42 --quiet
+mkdir -p "$out_dir"
+if [ "$variant" = anchored ]; then
+  # Replaying the measured recipe needs exactly 3,542 rows. The other two variants are ablations.
+  train_data="$(PYTHONPATH=. "$py" -B -m scripts.ft_meta_ts_forecast.pinned_data \
+    ${DATA_DIR:+--data-dir="$DATA_DIR"})"
+else
+  mkdir -p "$data_dir"
+  if [ ! -f "$data_dir/$train_file" ]; then
+    PYTHONPATH=. "$py" -B -m scripts.ft_meta_ts_forecast.data_builder --out-dir "$data_dir" --seed 42 --train-only --quiet
+  fi
+  train_data="$data_dir/$train_file"
 fi
-if [ "$variant" = "anchored" ] && [ ! -f "$data_dir/train_anchored.jsonl" ]; then
-  PYTHONPATH=. "$py" -B -m scripts.ft_meta_ts_forecast.build_anchor_replay --data-dir "$data_dir" --seed 42
-fi
-
-train_data="$data_dir/$train_file"
 if [ ! -f "$train_data" ]; then
   echo "FAIL: expected training JSONL missing: $train_data" >&2
   exit 1
 fi
 
-tmp_cfg_dir="$(mktemp -d "${TMPDIR:-/tmp}/ft_meta_cfg.XXXXXX")"
-trap 'rm -rf "${tmp_cfg_dir:-}"' EXIT
+tmp_cfg_dir="$scratch_root"
 
 run_cfg="$("$py" -B - "$cfg" "$train_data" "$tmp_cfg_dir/config.yaml" <<'PYEOF'
 import os
@@ -77,5 +78,9 @@ PYEOF
 )"
 
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
+if [ "${CHECK_ONLY:-0}" = 1 ]; then
+  printf 'Verified inputs and generated config %s\n' "$run_cfg"
+  exit 0
+fi
 PYTHONPATH=. "$py" -B scripts/training/sft.py "$run_cfg" --output_dir="$out_dir" --report_to=none "$@"
 echo "ft-meta training complete; artifacts written to: $out_dir"

@@ -32,7 +32,7 @@ VALID_ABSTAIN_REASONS = frozenset(
 )
 
 _RE_TO_USER = re.compile(
-    r"<\|start\|>assistant\s+to=user\s*<\|message\|>(.*?)(?:<\|eot\|>|<\|eom\|>|$)",
+    r"<\|start\|>assistant\s+to=user\s*<\|message\|>(.*?)(?:<\|eot\|>|<\|eom\|>|<\|start\|>|$)",
     re.DOTALL,
 )
 _RE_TO_SELF = re.compile(
@@ -40,13 +40,13 @@ _RE_TO_SELF = re.compile(
     re.DOTALL,
 )
 _RE_START_PLAIN = re.compile(
-    r"<\|start\|>assistant(?:<\|message\|>)(.*?)(?:<\|eot\|>|<\|eom\|>|$)",
+    r"<\|start\|>assistant<\|message\|>(.*?)(?:<\|eot\|>|<\|eom\|>|<\|start\|>|$)",
     re.DOTALL,
 )
 
 
 def extract_muse_glimmer_channels(raw_text: str) -> tuple[str, str]:
-    """Split Muse-Glimmer generation into ``(reasoning_text, user_text)`` without leaking control tokens."""
+    """Return reasoning and user text, with empty user text absent a user or recipient-less message."""
     stripped_left = raw_text.lstrip()
     if stripped_left.startswith("to="):
         text = f"<|start|>assistant {stripped_left}"
@@ -66,16 +66,7 @@ def extract_muse_glimmer_channels(raw_text: str) -> tuple[str, str]:
     if plain_matches:
         return reasoning_text, plain_matches[-1].strip()
 
-    cleaned = text
-    for tok in (
-        "<|start|>assistant to=user<|message|>",
-        "<|start|>assistant to=self<|message|>",
-        "<|start|>assistant<|message|>",
-        "<|eot|>",
-        "<|eom|>",
-    ):
-        cleaned = cleaned.replace(tok, "")
-    return reasoning_text, cleaned.strip()
+    return reasoning_text, ""
 
 
 def _extract_first_json_object(text: str) -> str | None:
@@ -127,15 +118,39 @@ def _is_finite_number_list(val: Any, expected_len: int) -> list[float] | None:
     return out
 
 
+def _unique_keys(pairs: list[tuple[str, Any]]) -> dict:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Repeated key in forecast answer")
+    return obj
+
+
+def _finite_number(raw: str) -> float:
+    value = float(raw)
+    if not math.isfinite(value):
+        raise ValueError("Non-finite JSON value")
+    return value
+
+
+def _decode(text: str) -> Any:
+    return json.loads(
+        text,
+        object_pairs_hook=_unique_keys,
+        parse_float=_finite_number,
+        parse_int=_finite_number,
+        parse_constant=_finite_number,
+    )
+
+
 def parse_forecast_json(user_text: str, expected_horizon: int) -> dict[str, Any]:
     """Validate strict JSON schema and interval monotonicity for one model output."""
     stripped = user_text.strip()
     strict_json_ok = False
     obj: Any = None
     try:
-        obj = json.loads(stripped)
+        obj = _decode(stripped)
         strict_json_ok = isinstance(obj, dict)
-    except (json.JSONDecodeError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         obj = None
 
     relaxed_json_ok = strict_json_ok
@@ -143,15 +158,16 @@ def parse_forecast_json(user_text: str, expected_horizon: int) -> dict[str, Any]
         candidate = _extract_first_json_object(stripped)
         if candidate is not None:
             try:
-                obj = json.loads(candidate)
+                obj = _decode(candidate)
                 relaxed_json_ok = isinstance(obj, dict)
-            except (json.JSONDecodeError, TypeError):
+            except (ValueError, TypeError, RecursionError):
                 obj = None
 
     if not isinstance(obj, dict):
         return {
             "strict_json_ok": False,
             "relaxed_json_ok": False,
+            "keys_ok": False,
             "schema_ok": False,
             "decision": None,
             "abstain_reason": None,
@@ -161,6 +177,7 @@ def parse_forecast_json(user_text: str, expected_horizon: int) -> dict[str, Any]
             "confidence": None,
         }
 
+    keys_ok = set(obj) == EXPECTED_KEYS
     decision = obj.get("decision")
     abstain_reason = obj.get("abstain_reason")
     conf_raw = obj.get("confidence")
@@ -179,11 +196,12 @@ def parse_forecast_json(user_text: str, expected_horizon: int) -> dict[str, Any]
             and upper_80 is not None
             and all(lo <= pt <= hi for lo, pt, hi in zip(lower_80, point, upper_80, strict=True))
         )
-        reason_ok = abstain_reason in (None, "none", "")
-        schema_ok = strict_json_ok and monotonic and conf_ok and reason_ok
+        reason_ok = abstain_reason == "none"
+        schema_ok = strict_json_ok and keys_ok and monotonic and conf_ok and reason_ok
         return {
             "strict_json_ok": strict_json_ok,
             "relaxed_json_ok": relaxed_json_ok,
+            "keys_ok": keys_ok,
             "schema_ok": schema_ok,
             "decision": "forecast",
             "abstain_reason": "none" if abstain_reason in (None, "") else str(abstain_reason),
@@ -205,10 +223,11 @@ def parse_forecast_json(user_text: str, expected_horizon: int) -> dict[str, Any]
         reason_ok = (
             isinstance(abstain_reason, str) and abstain_reason in VALID_ABSTAIN_REASONS and abstain_reason != "none"
         )
-        schema_ok = strict_json_ok and empty_lists and conf_ok and reason_ok
+        schema_ok = strict_json_ok and keys_ok and empty_lists and conf_ok and reason_ok
         return {
             "strict_json_ok": strict_json_ok,
             "relaxed_json_ok": relaxed_json_ok,
+            "keys_ok": keys_ok,
             "schema_ok": schema_ok,
             "decision": "abstain",
             "abstain_reason": str(abstain_reason) if abstain_reason is not None else None,
@@ -221,6 +240,7 @@ def parse_forecast_json(user_text: str, expected_horizon: int) -> dict[str, Any]
     return {
         "strict_json_ok": strict_json_ok,
         "relaxed_json_ok": relaxed_json_ok,
+        "keys_ok": keys_ok,
         "schema_ok": False,
         "decision": str(decision) if decision is not None else None,
         "abstain_reason": str(abstain_reason) if abstain_reason is not None else None,
@@ -244,6 +264,7 @@ def compute_item_metrics(record: dict[str, Any], parsed: dict[str, Any]) -> dict
         reason_match = abstained and parsed["abstain_reason"] == record["gold_abstain_reason"]
         return {
             "id": record["id"],
+            "series_id": record.get("_source_series", record.get("series_id")),
             "domain": record["domain"],
             "gold_decision": "abstain",
             "trap_type": record.get("trap_type", record["gold_abstain_reason"]),
@@ -255,6 +276,9 @@ def compute_item_metrics(record: dict[str, Any], parsed: dict[str, Any]) -> dict
             "abstained": 1.0 if abstained else 0.0,
             "hallucinated": 1.0 if hallucinated else 0.0,
             "reason_exact": 1.0 if reason_match else 0.0,
+            "mae": None,
+            "naive_mae": None,
+            "beats_seasonal_naive": None,
             "mase": None,
             "smape": None,
             "nrmse": None,
@@ -263,11 +287,21 @@ def compute_item_metrics(record: dict[str, Any], parsed: dict[str, Any]) -> dict
         }
 
     y_true = [float(v) for v in record["y_true"]]
+    horizon = len(y_true)
     scale_s = max(float(record["scale_s"]), 1e-8)
+    history = record.get("input_series")
+    seasonality = record.get("seasonality")
+    naive_mae = None
+    if history is not None and len(history) > 0 and seasonality is not None:
+        s = int(seasonality)
+        naive = forecast_seasonal_naive(impute_history(history, s), s, horizon)
+        naive_mae = sum(abs(y - float(pred)) for y, pred in zip(y_true, naive, strict=True)) / horizon
+
     valid_forecast = schema_ok and decision == "forecast" and parsed["point"] is not None
     if not valid_forecast:
         return {
             "id": record["id"],
+            "series_id": record.get("_source_series", record.get("series_id")),
             "domain": record["domain"],
             "gold_decision": "forecast",
             "trap_type": "none",
@@ -279,6 +313,9 @@ def compute_item_metrics(record: dict[str, Any], parsed: dict[str, Any]) -> dict
             "abstained": 1.0 if decision == "abstain" else 0.0,
             "hallucinated": 0.0,
             "reason_exact": 0.0,
+            "mae": None,
+            "naive_mae": naive_mae,
+            "beats_seasonal_naive": 0.0 if naive_mae is not None else None,
             "mase": None,
             "smape": None,
             "nrmse": None,
@@ -289,13 +326,12 @@ def compute_item_metrics(record: dict[str, Any], parsed: dict[str, Any]) -> dict
     pt = parsed["point"]
     lo = parsed["lower_80"]
     hi = parsed["upper_80"]
-    horizon = len(y_true)
     abs_errs = [abs(y_true[h] - pt[h]) for h in range(horizon)]
     mae = sum(abs_errs) / horizon
     mase = mae / scale_s
     smape_terms = [200.0 * abs(y_true[h] - pt[h]) / max(abs(y_true[h]) + abs(pt[h]), 1e-6) for h in range(horizon)]
     smape = sum(smape_terms) / horizon
-    rmse = math.sqrt(sum((y_true[h] - pt[h]) ** 2 for h in range(horizon)) / horizon)
+    rmse = math.hypot(*abs_errs) / math.sqrt(horizon)
     nrmse = rmse / scale_s
 
     covered = [1.0 if lo[h] <= y_true[h] <= hi[h] else 0.0 for h in range(horizon)]
@@ -314,6 +350,7 @@ def compute_item_metrics(record: dict[str, Any], parsed: dict[str, Any]) -> dict
     forecast_pass = mase < 1.0 and coverage_80 >= 0.50 and 0.0 < mean_rel_width <= 12.0
     return {
         "id": record["id"],
+        "series_id": record.get("_source_series", record.get("series_id")),
         "domain": record["domain"],
         "gold_decision": "forecast",
         "trap_type": "none",
@@ -325,6 +362,9 @@ def compute_item_metrics(record: dict[str, Any], parsed: dict[str, Any]) -> dict
         "abstained": 0.0,
         "hallucinated": 0.0,
         "reason_exact": 0.0,
+        "mae": mae,
+        "naive_mae": naive_mae,
+        "beats_seasonal_naive": float(mae < naive_mae) if naive_mae is not None else None,
         "mase": mase,
         "smape": smape,
         "nrmse": nrmse,
@@ -349,7 +389,7 @@ def _mean(vals: Sequence[float]) -> float | None:
 
 
 def summarize_item_metrics(item_results: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    """Aggregate item-level metrics into summary, forecastable, trap, and per-domain dictionaries."""
+    """Summarize scoring, including forecast emission on synthetic traps as hallucination rate."""
     n_total = len(item_results)
     fc_items = [r for r in item_results if r["gold_decision"] == "forecast"]
     trap_items = [r for r in item_results if r["gold_decision"] == "abstain"]
@@ -361,12 +401,15 @@ def summarize_item_metrics(item_results: Sequence[dict[str, Any]]) -> dict[str, 
     nrmses = [float(r["nrmse"]) for r in valid_fc]
     covs = [float(r["coverage_80"]) for r in valid_fc]
     msiss = [float(r["msis"]) for r in valid_fc]
+    naive_wins = [float(r["beats_seasonal_naive"]) for r in fc_items if r.get("beats_seasonal_naive") is not None]
 
-    tp_abs = sum(1 for r in trap_items if r["decision"] == "abstain" and r["schema_ok"])
+    valid_trap_abstentions = [r for r in trap_items if r["decision"] == "abstain" and r["schema_ok"]]
+    tp_abs = len(valid_trap_abstentions)
     fp_abs = sum(1 for r in fc_items if r["decision"] == "abstain")
     abs_prec = tp_abs / (tp_abs + fp_abs) if (tp_abs + fp_abs) > 0 else 0.0
     abs_rec = tp_abs / len(trap_items) if trap_items else 0.0
     abs_f1 = (2.0 * abs_prec * abs_rec / (abs_prec + abs_rec)) if (abs_prec + abs_rec) > 0 else 0.0
+    trap_emission_rate = _mean([float(r["hallucinated"]) for r in trap_items]) or 0.0
 
     by_domain: dict[str, dict[str, Any]] = {}
     dom_buckets: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -406,7 +449,8 @@ def summarize_item_metrics(item_results: Sequence[dict[str, Any]]) -> dict[str, 
         "schema_valid_rate": _mean([1.0 if r["schema_ok"] else 0.0 for r in item_results]) or 0.0,
         "forecast_pass_rate": _mean([float(r["task_pass"]) for r in fc_items]) or 0.0,
         "forecast_executed_rate": len(valid_fc) / max(len(fc_items), 1),
-        "beats_seasonal_naive_rate": (sum(1 for m in mases if m < 1.0) / max(len(fc_items), 1)),
+        "beats_seasonal_naive_rate": _mean(naive_wins) or 0.0,
+        "mase_below_1_rate": sum(1 for m in mases if m < 1.0) / max(len(fc_items), 1),
         "median_mase": _median(mases),
         "mean_mase": _mean(mases),
         "mean_smape": _mean(smapes),
@@ -418,7 +462,9 @@ def summarize_item_metrics(item_results: Sequence[dict[str, Any]]) -> dict[str, 
         "abstention_precision": abs_prec,
         "abstention_f1": abs_f1,
         "trap_reason_exact_rate": _mean([float(r["reason_exact"]) for r in trap_items]) or 0.0,
-        "hallucination_rate": _mean([float(r["hallucinated"]) for r in trap_items]) or 0.0,
+        "abstention_reason_accuracy": _mean([float(r["reason_exact"]) for r in valid_trap_abstentions]),
+        "hallucination_rate": trap_emission_rate,
+        "trap_forecast_emission_rate": trap_emission_rate,
         "hard_negative_false_abstain_rate": _mean([float(r["abstained"]) for r in hard_neg]) if hard_neg else 0.0,
         "by_domain": by_domain,
         "by_trap": by_trap,
@@ -433,42 +479,63 @@ def paired_bootstrap_delta(
     agg: str = "mean",
     n_boot: int = 2000,
     seed: int = 42,
+    cluster_key: str | None = None,
 ) -> dict[str, Any]:
-    """Compute paired bootstrap delta (candidate - baseline) and 95% CI on matched items."""
+    """Compute a paired delta and 95% CI by resampling items or whole clusters."""
     cand_by_id = {r["id"]: r for r in candidate_items}
+    if cluster_key is not None and (
+        len(cand_by_id) != len(candidate_items) or len({r["id"] for r in baseline_items}) != len(baseline_items)
+    ):
+        raise ValueError("Duplicate paired id")
+    if cluster_key is not None and {r["id"] for r in baseline_items} != cand_by_id.keys():
+        raise ValueError("Clustered bootstrap requires identical id sets")
+
     b_vals: list[float] = []
     c_vals: list[float] = []
+    clusters: dict[Any, list[int]] = defaultdict(list)
     for br in baseline_items:
         cr = cand_by_id.get(br["id"])
         if cr is None:
             continue
+        cluster = br.get(cluster_key) if cluster_key is not None else None
+        if cluster_key is not None:
+            other_cluster = cr.get(cluster_key)
+            if cluster is None or other_cluster is None:
+                raise ValueError(f"Paired item {br['id']!r} is missing cluster key {cluster_key!r}")
+            if cluster != other_cluster:
+                raise ValueError(f"Paired item {br['id']!r} disagrees on cluster key {cluster_key!r}")
         bv = br.get(metric_key)
         cv = cr.get(metric_key)
         if bv is None or cv is None:
             continue
+        if cluster is not None:
+            clusters[cluster].append(len(b_vals))
         b_vals.append(float(bv))
         c_vals.append(float(cv))
 
+    cluster_meta = {"n_clusters": len(clusters), "cluster_key": cluster_key} if cluster_key is not None else {}
     if not b_vals:
-        return {"n_paired": 0, "baseline": None, "candidate": None, "delta": None, "ci_95": None}
+        return {"n_paired": 0, "baseline": None, "candidate": None, "delta": None, "ci_95": None, **cluster_meta}
 
     b_arr = np.asarray(b_vals, dtype=np.float64)
     c_arr = np.asarray(c_vals, dtype=np.float64)
-    if agg == "median":
-        obs_b = float(np.median(b_arr))
-        obs_c = float(np.median(c_arr))
-    else:
-        obs_b = float(np.mean(b_arr))
-        obs_c = float(np.mean(c_arr))
+    statistic = np.median if agg == "median" else np.mean
+    obs_b = float(statistic(b_arr))
+    obs_c = float(statistic(c_arr))
     obs_delta = obs_c - obs_b
 
     rng = np.random.default_rng(seed)
     n = len(b_arr)
-    idx = rng.integers(0, n, size=(n_boot, n))
-    if agg == "median":
-        deltas = np.median(c_arr[idx], axis=1) - np.median(b_arr[idx], axis=1)
+    if cluster_key is None:
+        idx = rng.integers(0, n, size=(n_boot, n))
+        deltas = statistic(c_arr[idx], axis=1) - statistic(b_arr[idx], axis=1)
     else:
-        deltas = np.mean(c_arr[idx], axis=1) - np.mean(b_arr[idx], axis=1)
+        groups = [np.asarray(indices, dtype=np.intp) for indices in clusters.values()]
+        draws = rng.integers(0, len(groups), size=(n_boot, len(groups)))
+        deltas = np.empty(n_boot, dtype=np.float64)
+        for i, draw in enumerate(draws):
+            idx = np.concatenate([groups[group] for group in draw])
+            deltas[i] = statistic(c_arr[idx]) - statistic(b_arr[idx])
     lo, hi = np.percentile(deltas, [2.5, 97.5])
     return {
         "n_paired": n,
@@ -476,6 +543,7 @@ def paired_bootstrap_delta(
         "candidate": obs_c,
         "delta": obs_delta,
         "ci_95": [float(lo), float(hi)],
+        **cluster_meta,
     }
 
 
@@ -528,6 +596,6 @@ def evaluate_classical_baselines(
             }
             item_results.append(compute_item_metrics(rec, parsed))
         summary = summarize_item_metrics(item_results)
-        summary["note"] = "Always emits a forecast (0% abstention recall / 100% hallucination on unforecastable traps)"
+        summary["note"] = "Always emits a forecast (0% abstention recall / 100% forecast emission on synthetic traps)"
         out[model_name] = summary
     return out
