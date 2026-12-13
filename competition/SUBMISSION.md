@@ -4,8 +4,9 @@
 
 - Track: `ft-inkling`
 - Model: `thinkingmachines/Inkling-2-Mini` (rev `fcd43a4241eb71e9f56f5f4d4bb125438cc613d9`)
-- Best-use tracks: none
+- Best-use tracks: `lovable`
 - Team lead: @ianakiara
+- Contributors: @ianakiara, @anispiderman
 - Branch of the public fork that holds the final code: `ft/inkling-sys1` (from `whitecircle/halo` base `db5cca3f2f529557a50dc9c76d116469dfbbdb32`, zero edits to `halo/`)
 
 ## What changed and why
@@ -45,6 +46,12 @@ Evaluation (`finetune.eval_command`; omit `MODEL` and add `--run-g1` to evaluate
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judge_eval --submission competition/submission.yaml ${MODEL:+--model="$MODEL"} --seeds "${SEEDS:-101,102,103}" --json-case-seeds "${JSON_SEEDS:-101}" --out-dir "${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft_inkling_sys1_eval}" ${ADAPTER_REVISION:+--adapter-revision="$ADAPTER_REVISION"}
 ```
 
+The `K=4096` and `K=8192` G1 retries and the receipt merge are scripted in `scripts/ft_inkling_sys1/eval_general_regression_inkling.py` (`--extract-capped BARE TRAINED --tasks … --out-tasks …` for the capped union, a rerun with `--max-new-tokens 4096` or `8192`, then `--splice-cap-ladder BASE CAP --tasks … --out-receipt …` and `--compare BARE TRAINED`); the branch records no exact command lines for these runs.
+
+`extra.checkpoint_fingerprint_sha256` is `c814c765569ad8bcce1c5f158cde267badfbd73132eab92f16dace9c88a9dd09`, the evaluator's own fingerprint of the published adapter folder (6 fingerprinted files), and replaces `530f3b20cdb9ca844365b676ace5e4ebb3556e5348587950907b6675b48bdfef`, which covered the pod's checkpoint-70 directory with its trainer files, while the adapter config and weights SHA-256 pins are unchanged and equal the measured adapter and the evaluator loads the tokenizer from the pinned base model, not the adapter folder (`scripts/ft_inkling_sys1/eval_typed_decisions_inkling.py:814`).
+
+Judges score the published adapter by running `finetune.eval_command` with `MODEL` unset: it scores the base model and the published checkpoint `finetune.checkpoint` (`Anivashisht/ft-inkling-sys1`) at `extra.adapter_revision`, and it requires all three digest pins in `extra` (adapter config, adapter weights, checkpoint fingerprint), so it rejects other adapter directories and Hub IDs.
+
 ## What it builds on
 
 - `https://github.com/whitecircle/halo` (`db5cca3f2f529557a50dc9c76d116469dfbbdb32`)
@@ -59,6 +66,13 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -B -m scripts.ft_inkling_sys1.judg
 - `repeats: 3` on held-out `test` (`0` pass-to-pass variance; greedy seed `101` on `json_case`, metadata-only `--seeds 101,102,103` on `logprob`); `G1` ran 1 pass per cap step.
 - `json_case` ECE regressed vs `prompted_bare` (`0.0635` to `0.1090`), though `json_case` Brier/KL/accuracy and `logprob` ECE improved over both baselines.
 - LOWO OOD evaluation was not run (not a SHIP condition per `PREREGISTRATION.md`).
+- When `finetune.eval_command` scores the Hub adapter, `judge_eval.py` resolves it to a local snapshot and then passes `--adapter-revision` only for a non-directory model (`scripts/ft_inkling_sys1/judge_eval.py:306-307`), so the trained receipt records `adapter_revision: null`; the adapter commit is `extra.adapter_revision`.
+- `judge_eval --run-g1` runs only the `K=1024` G1 read (`--g1-max-new-tokens` default, `judge_eval.py:420`), which fails the `1%` cap guard; the `K=4096` and `K=8192` ladder steps above use `splice_cap_ladder_receipt` (`eval_general_regression_inkling.py:902`) and are not run by `--run-g1`.
+
+## Platforms used
+
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment
 
