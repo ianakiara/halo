@@ -1,0 +1,8 @@
+utc_start=2026-12-13T20:15:40Z
+Linux <host> 6.8.0-149-generic #149-Ubuntu SMP PREEMPT_DYNAMIC Fri Oct 23 13:21:10 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+cgroup_cpu_max=2720000 100000
+taskset_0_15=16
+head_commit=24b269df24d73d87a04b99f4783caa1634b68d44
+base_commit=db5cca3f2f529557a50dc9c76d116469dfbbdb32
+2026-12-13T20:22:46Z

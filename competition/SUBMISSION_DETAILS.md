@@ -108,7 +108,18 @@ warn-once fallback logging.
 
 ## Result
 
-End-to-end and incremental lock comparisons were measured with `scripts/benchmarks/reference/compare.py` on a Colab
+Official result, re-timed on 2026-12-13 on this branch's head `24b269df24d73d87a04b99f4783caa1634b68d44` against stock base
+`db5cca3f2f529557a50dc9c76d116469dfbbdb32` with `compare.py`: one discarded warm-up and 10 interleaved cold launches
+per side on 16 pinned CPUs 0-15 of an x86_64 host (AMD EPYC 9555, 2 sockets x 64 cores x 2 threads = 256 CPUs, CPUs 0-15 on NUMA node 0;
+`Linux 6.8.0`, `gcc 13.3.0`, the same Python and package versions as below). Kit clock
+`5181.1 -> 223463.9 rows/s` = **`43.1307x (+4213.07%)`**, noise `+/-1.89%`, `1` of `1` points outside noise, all
+four kit checks passed on every repeat; median launch to exit `28 s` -> `9.15 s`. Receipts: `result.json`,
+`receipts/epyc9555_report.txt`, `receipts/epyc9555_host_info.txt`, `receipts/epyc9555_lscpu_full.txt`,
+`receipts/epyc9555_venv_identity.txt`, logs `logs/epyc9555_vs_db5cca3f/`. It supersedes the first stock-base
+measurement on Colab (the first two bullets below; receipt now `receipts/superseded_colab_result.json`, logs
+`logs/vs_db5cca3f/`). The other comparisons below remain Colab measurements, not mixed with this host's numbers.
+
+Stock-base and incremental lock comparisons were measured with `scripts/benchmarks/reference/compare.py` on a Colab
 x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), runtime
 `33d4e98388da` (the host name in `receipts/host_info.txt`; CPU model, core and SMT layout and kernel in
 `receipts/lscpu_full.txt`). Each run used cold launches, one discarded warm-up, and 10 interleaved repeats per side.
@@ -121,23 +132,24 @@ page-status declines, idle-fork Rayon env preservation and child single-thread c
 best-effort restore and `BaseException` cleanup, lowercase mutable module state names, plus unit tests), giving final
 trees `halo/` `fca8e3a3d1acae8aba885e690c586542bf262f66`, `native_bpe` `7ecd5293a5856aa54053939ac5d17dd23c26a11c`,
 `native_bpe/csrc` `f579cfb86832198c3675fe24c964a6acc3764ae6` (the same git tree as measured, so byte-identical C
-sources), and `tests/` `54a71f5100f94c339319a5652ec01d5b56f32cb6`. Prose rounds against the entry (this branch's rates
+sources), and `tests/` `05fd43386d555bf07511ae30115452cd4d4d29da`. Prose rounds against the entry (this branch's rates
 and ratios down, the base's rates up, noise margins up, the base's launch seconds down and this branch's up); the
 structured `result:` YAML block in `competition/submission.yaml` is the print of
 `scripts/benchmarks/reference/compare.py report` (`judging.build_result_block`) plus the template's `seed: null` line
 (`README.md:181`), and raw medians live verbatim in the committed receipt JSONs:
 
-- End-to-end vs stock base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` on Colab x86_64 host (AMD EPYC 7B13, 12
+- Superseded first measurement (see above): kit clock (the whole bake; imports and config parse run before it) vs stock base `db5cca3f2f529557a50dc9c76d116469dfbbdb32` on Colab x86_64 host (AMD EPYC 7B13, 12
   guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) (runtime `33d4e98388da`):
   `2937.3 -> 130467.6 rows/s` = **`44.4176x (+4341.76%)`**, noise `+/-5.60%`, `1` of `1` points outside noise.
-- Median launch-to-exit wall time vs `db5cca3f` on Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2
+- Superseded: median launch-to-exit wall time vs `db5cca3f` on Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2
   threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) (runtime `33d4e98388da`): base `42.95 s` -> measured head
-  `9.6 s`.
+  `9.6 s` (4.47x).
 - Kit checks passed: `inputs ok` and `batch_digests ok` over the 10 repeats per side, `cold_launches ok` (the head's
   warm-up against its measured median, `judging.py:304`) and `whole_launch ok` (median launch saving,
   `judging.py:435`), `0/10` native-engine load/shard-path fallbacks logged (per-row Rust fallback remains available
   for unsupported rows).
-- Kit receipt: `results/nemotron-3.5-lightning-data-processing-cpu16/result.json`.
+- Kit receipts: `results/nemotron-3.5-lightning-data-processing-cpu16/result.json` (the official run above) and
+  `results/nemotron-3.5-lightning-data-processing-cpu16/receipts/superseded_colab_result.json` (the superseded Colab run).
 - Same-runtime whole-commit comparison against parent lock `ca883d8e3be7360711eaec4daad42c4e2001dc1f` on Colab x86_64
   host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) (runtime
   `33d4e98388da`): a paired 10-repeat A/B comparing `native_bpe` tree `e905e09aedf6ef1ebb840f2286bbc8a1b88f04c7`
@@ -150,7 +162,7 @@ structured `result:` YAML block in `competition/submission.yaml` is the print of
   (rounded down), within the ±7.57% noise, `10/10` `batch_digests ok`.
 - Environment and hardware: Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned
   vCPUs 0-15, 4 SMT pairs), `Linux 6.6.159+`, `gcc 13.3.0`, `Python 3.12.3`, `datasets 5.0.1`, `tokenizers 0.23.1`,
-  `transformers 5.24.1`, `pyarrow 24.0.0` (`result.json` `versions`; kernel in `receipts/lscpu_full.txt`, compiler in
+  `transformers 5.24.1`, `pyarrow 24.0.0` (`receipts/superseded_colab_result.json` `versions`; kernel in `receipts/lscpu_full.txt`, compiler in
   `receipts/host_info.txt`), CPU-only, scratch and output under `/tmp` (`logs/vs_db5cca3f/compare.log`). Each
   comparison was paired within runtime `33d4e98388da` without mixing numbers across hosts.
 - This branch's `halo/` tree (checkout `b07d1d3dd4afd27b4a5b7d481d6a07c813b2164a`,
@@ -160,9 +172,10 @@ structured `result:` YAML block in `competition/submission.yaml` is the print of
 ## Limits
 
 - CPU text data processing only (`data-processing` category).
-- Measured on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15,
-  4 SMT pairs) with local temporary disk scratch/output; other core counts, unpinned runs, and network filesystems
-  were not benchmarked on this receipt.
+- The official result was measured on an x86_64 host (AMD EPYC 9555, 16 pinned CPUs 0-15 on NUMA node 0), the other
+  comparisons on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15,
+  4 SMT pairs), both with local temporary disk scratch/output; other core counts, unpinned runs, and network filesystems
+  were not benchmarked on these receipts.
 - The C99 path needs a host C compiler (`$CC`, else `gcc` or `clang`; `native_bpe/engine.py:163-173`) for per-launch
   temporary compilation. Without one, a run that passes the fast-path gate logs a warning, encodes in process with the
   Hugging Face `tokenizers` Rust library and, when packing is on, packs with TRL's packer, as described above.

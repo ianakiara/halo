@@ -1,38 +1,38 @@
 schema: 1
 track: "opt-nemotron"
-partner_tracks: []
-title: "Nemotron text preparation on 16 CPUs cuts median job time from 42.95 to 9.60 seconds"
-description: "Halo’s fast_text_prep.py uses parallel C99 workers to tokenize local Parquet text and pack Arrow batches in one process. On the pinned FineWeb-Edu sample, preparation throughput rose from 2,937.3 to 130,467.6 rows per second (44.4176×). Including startup and shutdown, the whole job ran 4.47× faster. The reference checks passed on every measured run."
+partner_tracks: ["lovable"]
+title: "Nemotron text preparation on 16 CPUs cuts median launch-to-exit time from 28.00 to 9.15 seconds (43.1307x rows/s in the kit clock)"
+description: "Halo’s fast_text_prep.py uses parallel C99 workers to tokenize local Parquet text and pack Arrow batches in one process. On the pinned FineWeb-Edu sample, measured on this branch’s head 24b269df, throughput in the kit clock (the whole bake; imports and config parse run before it) rose from 5,181.1 to 223,463.9 rows per second (43.1307×). From process launch to exit, the whole job ran 3.06× faster. The reference checks passed on every measured run."
 base_commit: "db5cca3f2f529557a50dc9c76d116469dfbbdb32"
 run:
   command: python scripts/benchmarks/reference/compare.py measure nemotron-3.5-lightning-data-processing-cpu16
   config: scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml
   gpus: 1
-  hardware: ""
+  hardware: "16 CPUs (AMD EPYC 9555)"
   minutes: 2
 result:
   metric: rows per second over the whole pinned text sample, on 16 pinned CPUs
   unit: rows/s
   seed: null
   repeats: 10
-  baseline: 2937.3
-  value: 130467.6
+  baseline: 5181.1
+  value: 223464.0
   conditions: 'reference row nemotron-3.5-lightning-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only,
     16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 10 interleaved
-    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 44.4176 (+4341.76%): the geometric mean of the speedups
+    repeats per side, base db5cca3f2f529557a50dc9c76d116469dfbbdb32, gain 43.1308 (+4213.08%): the geometric mean of the speedups
     of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every
     repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the
-    head''s warm-up launch: whole sample 43.0/9.6, 9.6. Seconds the head''s median saves in the clock and from launch to exit:
-    whole sample 33.3/33.4. The head''s warm-up launch in the clock over its measured median: whole sample 1.07. CPU seconds
-    in the clock per pinned CPU and second, the median base/head: whole sample 0.75/0.60 by process tree, -/- by cgroup.'
+    head''s warm-up launch: whole sample 28.0/9.1, 9.1. Seconds the head''s median saves in the clock and from launch to exit:
+    whole sample 18.9/18.9. The head''s warm-up launch in the clock over its measured median: whole sample 1.00. CPU seconds
+    in the clock per pinned CPU and second, the median base/head: whole sample 0.71/0.59 by process tree, -/- by cgroup.'
   points:
   - label: whole sample
-    baseline: 2937.3
-    value: 130467.6
+    baseline: 5181.1
+    value: 223464.0
 optimization:
   category: data-processing
   dataset: HuggingFaceFW/fineweb-edu
-  subset: sample-10BT, revision 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9, as the reference row pins it
+  subset: "sample-10BT"
   dataset_reason: ''
   post: ''
 finetune:
@@ -46,15 +46,20 @@ finetune:
   eval_data: ''
   post: ''
 partner:
-  used: ''
-  url: ''
-  video: ''
+  used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
+  url: ""
+  video: ""
 final_review: false
-trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/opt-nemotron.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/opt-nemotron.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
-writeup: "https://huggingface.co/spaces/ianakiaradavid/opt-nemotron-cpu16"
+- https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu/blob/87f09149ef4734204d70ed1d046ddc9ca3f2b8f9/sample/10BT/000_00000.parquet
+- https://www.unicode.org/Public/16.0.0/ucd/
+- https://pypi.org/project/trl/1.14.2/
+- https://pypi.org/project/tokenizers/0.23.1/
+- https://pypi.org/project/pyarrow/24.0.0/
+writeup: "https://huggingface.co/spaces/Anivashisht/opt-nemotron-cpu16"
 artifacts:
 - results/nemotron-3.5-lightning-data-processing-cpu16/result.json
 - results/nemotron-3.5-lightning-data-processing-cpu16/ab_vs_lock_33d4e983.json
@@ -66,6 +71,12 @@ artifacts:
 - results/nemotron-3.5-lightning-data-processing-cpu16/receipts/host_info.txt
 - results/nemotron-3.5-lightning-data-processing-cpu16/receipts/lscpu_full.txt
 - results/nemotron-3.5-lightning-data-processing-cpu16/receipts/source_trees.json
+- results/nemotron-3.5-lightning-data-processing-cpu16/receipts/superseded_colab_result.json
+- results/nemotron-3.5-lightning-data-processing-cpu16/receipts/epyc9555_report.txt
+- results/nemotron-3.5-lightning-data-processing-cpu16/receipts/epyc9555_host_info.txt
+- results/nemotron-3.5-lightning-data-processing-cpu16/receipts/epyc9555_lscpu_full.txt
+- results/nemotron-3.5-lightning-data-processing-cpu16/receipts/epyc9555_venv_identity.txt
+- results/nemotron-3.5-lightning-data-processing-cpu16/receipts/epyc9555_SHA256SUMS
 - results/nemotron-3.5-lightning-data-processing-cpu16/logs/
 agents:
 - name: Claude Code
@@ -78,8 +89,9 @@ agents:
   model: "Hydrogen 4"
 - name: Antigravity
   model: "Gemini"
-notes: "We measured 10 interleaved launches per version after one warm-up each on 16 pinned AMD EPYC 7B13 vCPUs. The median job saved 33.35 seconds. The full benchmark compares 4e06b6ec with db5cca3f. After the Python changes, a three-repeat comparison with the measured version returned 0.9889×, within the noise margin. See competition/SUBMISSION_DETAILS.md for the source trees, hardware, run logs and rounding conventions."
-limitations: CPU text data processing only; measured on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs) with local temporary disk scratch/output. Requires a host C99 compiler for per-launch compilation into a temporary directory.
+notes: "We measured 10 interleaved launches per version after one warm-up each on 16 pinned CPUs (0-15) of an AMD EPYC 9555 host. The median job saved 18.85 seconds. The benchmark compares this branch’s head 24b269df with db5cca3f (results/nemotron-3.5-lightning-data-processing-cpu16/result.json). It supersedes the first run on Colab (AMD EPYC 7B13), which measured commit 4e06b6ec at 44.4176× and is kept at results/nemotron-3.5-lightning-data-processing-cpu16/receipts/superseded_colab_result.json; on that host a three-repeat comparison of the final Python changes with 4e06b6ec returned 0.9889×, within the noise margin. See competition/SUBMISSION_DETAILS.md for the source trees, hardware, run logs and rounding conventions."
+limitations: CPU text data processing only; result measured on an x86_64 host (AMD EPYC 9555, 16 pinned CPUs 0-15 on NUMA node 0) and the other comparisons on a Colab x86_64 host (AMD EPYC 7B13, 12 guest-visible cores x 2 threads = 24 vCPUs, 16 pinned vCPUs 0-15, 4 SMT pairs), both with local temporary disk scratch/output. Requires a host C99 compiler for per-launch compilation into a temporary directory.
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
   reference_row: "nemotron-3.5-lightning-data-processing-cpu16"
+  dataset_revision: "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9"
