@@ -50,11 +50,11 @@ partner:
   url: ''
   video: ''
 final_review: false
-trajectories: []
+trajectories: ["https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/opt-mistral.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/ianakiaradavid/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/mistralai/Mistral-Small-4-119B-2603
-writeup: ''
+writeup: "https://huggingface.co/spaces/ianakiaradavid/opt-mistral-cpu16"
 artifacts:
 - results/mistral-small-4-data-processing-cpu16/result.json
 - results/mistral-small-4-data-processing-cpu16/ab_vs_lock_33d4e983.json

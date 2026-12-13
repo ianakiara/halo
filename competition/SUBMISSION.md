@@ -7,7 +7,7 @@
 - Category (optimization tracks): `data-processing`
 - Reference row (optimization tracks): `mistral-small-4-data-processing-cpu16`
 - Best-use tracks: none (no partner API used; `partner_tracks: []`)
-- Team lead: <!-- @github-handle -->
+- Team lead: @ianakiara
 - Branch of the public fork that holds the final code: `submit/opt-mistral`
 - Shared-code disclosure: the engine code on this branch (its `halo/` git tree,
   `results/mistral-small-4-data-processing-cpu16/receipts/source_trees.json`) is identical to `submit/opt-nemotron`,
@@ -93,4 +93,4 @@ python scripts/benchmarks/reference/compare.py run mistral-small-4-data-processi
 
 ## Acknowledgment
 
-Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+Rules read and accepted by: @ianakiara, 2026-12-12; @anispiderman, 2026-12-12
