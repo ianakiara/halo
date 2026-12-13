@@ -1,4 +1,4 @@
-#include "hbpe_common.h"
+#include "hbpe_internal.h"
 
 void hbpe_free(void *ptr) {
     free(ptr);
@@ -542,4 +542,57 @@ void hbpe_free_stitch_result(hbpe_stitch_result_t *res, int free_data_buffers) {
         free(res->flat_offsets32);
     }
     free(res);
+}
+
+int hbpe_encode_added_split_row(
+    const hbpe_tokenizer_t *tok,
+    hbpe_worker_scratch_t *sc,
+    const uint8_t *s,
+    size_t len,
+    int is_utf8,
+    int64_t cap,
+    int32_t eos_id,
+    int32_t bfd_truncate,
+    id_vec_t *out,
+    size_t *out_start,
+    size_t *out_count
+) {
+    if (!sc->slots && !hbpe_scratch_ensure_cache(sc, (uint8_t)(tok->ignore_merges && tok->has_direct_vocab))) return 0;
+    size_t start = out->len;
+    size_t pos = 0;
+    size_t seg_start = 0;
+    while (pos < len) {
+        if (cap >= 0 && (int64_t)(out->len - start) >= cap) break;
+        uint8_t b = s[pos];
+        if ((tok->fast_flag[b] & HBPE_FF_ADDED) && pos + 1 < len) {
+            uint16_t pair = (uint16_t)(((uint16_t)b << 8) | s[pos + 1]);
+            if ((tok->pair_bloom[pair >> 6] >> (pair & 63U)) & 1ULL) {
+                size_t mlen = 0;
+                int32_t mid = -1;
+                uint8_t mflags = 0;
+                if (hbpe_match_added_token_best(tok, s, len, pos, &mlen, &mid, &mflags) == 1) {
+                    if (pos > seg_start) {
+                        int ok = is_utf8
+                            ? hbpe_encode_utf8_segment(tok, sc, s + seg_start, pos - seg_start, cap, start, out)
+                            : hbpe_encode_ascii_segment(tok, sc, s + seg_start, pos - seg_start, cap, start, out);
+                        if (!ok) return 0;
+                        if (cap >= 0 && (int64_t)(out->len - start) >= cap) break;
+                    }
+                    if (!hbpe_id_vec_reserve(out, 1)) return 0;
+                    out->buf[out->len++] = mid;
+                    pos += mlen;
+                    seg_start = pos;
+                    continue;
+                }
+            }
+        }
+        pos++;
+    }
+    if (seg_start < len && (cap < 0 || (int64_t)(out->len - start) < cap)) {
+        int ok = is_utf8
+            ? hbpe_encode_utf8_segment(tok, sc, s + seg_start, len - seg_start, cap, start, out)
+            : hbpe_encode_ascii_segment(tok, sc, s + seg_start, len - seg_start, cap, start, out);
+        if (!ok) return 0;
+    }
+    return hbpe_finish_row_tokens(cap, eos_id, bfd_truncate, out, start, out_start, out_count);
 }

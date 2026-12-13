@@ -1,4 +1,4 @@
-#include "hbpe_common.h"
+#include "hbpe_internal.h"
 
 static size_t hbpe_next_pow2(size_t v) {
     size_t p = 16;
@@ -9,7 +9,7 @@ static size_t hbpe_next_pow2(size_t v) {
     return p;
 }
 
-static size_t hbpe_table_pow2(size_t count) {
+size_t hbpe_table_pow2(size_t count) {
     if (count > (SIZE_MAX - 16U) / 2U) return 0;
     return hbpe_next_pow2(count + (count >> 1) + 16U);
 }
@@ -17,7 +17,7 @@ static size_t hbpe_table_pow2(size_t count) {
 /* Decode a ByteLevel UTF-8 vocab token back to raw bytes.
  * Writes up to 16 raw bytes into raw16 and always returns the full raw byte length in *out_rlen.
  * Returns 0 if the string contains any byte sequence outside the 256-entry ByteLevel image. */
-static int hbpe_decode_bytelevel_raw(
+int hbpe_decode_bytelevel_raw(
     const int16_t inv_cp[512], const uint8_t *s, size_t slen, uint8_t raw16[16], size_t *out_rlen
 ) {
     size_t i = 0;
@@ -528,6 +528,15 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
         }
     }
 
+    if (!tok->has_direct_vocab && !tok->ignore_merges) {
+        if (!hbpe_build_verified_direct_vocab(tok, &st, num_threads)) {
+            if (err_buf && err_cap > 0) snprintf(err_buf, err_cap, "direct-vocab build failed");
+            hbpe_free_tokenizer(tok);
+            hbpe_free_parse_state(&st);
+            return NULL;
+        }
+    }
+
     for (int b = 0; b < 256; b++) tok->byte_fallback_id[b] = -1;
     tok->has_byte_fallback_ids = 0;
     if (tok->byte_fallback) {
@@ -545,18 +554,102 @@ hbpe_tokenizer_t *hbpe_load_tokenizer(const char *path, int32_t num_threads, cha
     }
 
     if (tok->pretok == HBPE_PRETOK_GEMMA_SPACE) {
-        memset(tok->gemma_unsafe_prev_byte, 0, sizeof(tok->gemma_unsafe_prev_byte));
-        for (size_t i = 0; i < st.vocab_len; i++) {
-            const uint8_t *vs = (const uint8_t *)(tok->vocab_arena + st.vocab[i].off);
-            size_t vlen = st.vocab[i].len;
-            for (size_t j = 1; j + 2 < vlen; j++) {
-                if (vs[j] == 0xE2U && vs[j + 1] == 0x96U && vs[j + 2] == 0x81U) {
-                    uint8_t pb = vs[j - 1];
-                    if (pb < 0x80U) tok->gemma_unsafe_prev_byte[pb] = 1;
+        memset(tok->gemma_byte_class, 0, sizeof(tok->gemma_byte_class));
+        memset(tok->gemma_merge_adj, 0, sizeof(tok->gemma_merge_adj));
+        tok->gemma_byte_class[' '] = HBPE_GEMMA_BC_SPACE;
+        if (!tok->ignore_merges) {
+            /* Verify vocab strings map 1-to-1 to token IDs: gemma_merge_adj derives boundary
+             * safety from merge spellings while BPE merges look up token IDs. If any two distinct
+             * vocab entries share an ID (or IDs exceed the compact bitset bound), conservatively
+             * disable safe-chunk cutting so full-segment BPE runs bit-identically. */
+            int has_aliased_ids = 0;
+            int32_t max_id = -1;
+            for (size_t i = 0; i <= tok->vocab_ht_mask; i++) {
+                int32_t vid = tok->vocab_ht[i].id;
+                if (vid >= 0 && vid > max_id) max_id = vid;
+            }
+            if (max_id >= (1 << 22)) {
+                has_aliased_ids = 1;
+            } else if (max_id >= 0) {
+                size_t nwords = ((size_t)max_id >> 6) + 1U;
+                uint64_t *seen_id = (uint64_t *)hbpe_calloc(nwords, sizeof(uint64_t));
+                if (!seen_id) {
+                    has_aliased_ids = 1;
+                } else {
+                    for (size_t i = 0; i <= tok->vocab_ht_mask; i++) {
+                        int32_t vid = tok->vocab_ht[i].id;
+                        if (vid < 0) continue;
+                        size_t w = (size_t)vid >> 6;
+                        uint64_t bit = 1ULL << ((unsigned)vid & 63U);
+                        if (seen_id[w] & bit) {
+                            has_aliased_ids = 1;
+                            break;
+                        }
+                        seen_id[w] |= bit;
+                    }
+                    free(seen_id);
+                }
+            }
+            if (has_aliased_ids) {
+                memset(tok->gemma_merge_adj, 0xFF, sizeof(tok->gemma_merge_adj));
+            } else {
+                /* Exact ASCII merge-boundary adjacency bitset: adj[x][y] = 1 iff some merge (a, b) has
+                 * last_char(a) == x and first_char(b) == y (mapping U+2581 <-> ' '). Whenever adj[x][y] == 0
+                 * and both x, y are single-token ASCII bytes with injective vocab IDs, no BPE merge can
+                 * ever cross (x, y). */
+                uint8_t non_ascii_touch[128] = {0};
+                for (size_t i = 0; i < st.merges_len; i++) {
+                    const uint8_t *ls = (const uint8_t *)(st.merge_buf.buf + st.merges[i].l_off);
+                    size_t llen = st.merges[i].l_len;
+                    const uint8_t *rs = (const uint8_t *)(st.merge_buf.buf + st.merges[i].r_off);
+                    size_t rlen = st.merges[i].r_len;
+                    if (llen == 0 || rlen == 0) continue;
+                    int la = -1;
+                    if (llen >= 3 && ls[llen - 3] == 0xE2U && ls[llen - 2] == 0x96U && ls[llen - 1] == 0x81U) {
+                        la = ' ';
+                    } else if (ls[llen - 1] < 0x80U) {
+                        la = (int)ls[llen - 1];
+                    }
+                    int fb = -1;
+                    if (rlen >= 3 && rs[0] == 0xE2U && rs[1] == 0x96U && rs[2] == 0x81U) {
+                        fb = ' ';
+                    } else if (rs[0] < 0x80U) {
+                        fb = (int)rs[0];
+                    }
+                    if (la >= 0 && fb >= 0) {
+                        tok->gemma_merge_adj[la][fb >> 6] |= (1ULL << (fb & 63));
+                    } else if (la >= 0) {
+                        non_ascii_touch[la] = 1;
+                    } else if (fb >= 0) {
+                        non_ascii_touch[fb] = 1;
+                    }
+                }
+                /* Mark ASCII bytes that never participate in any merge (left, right, or non-ASCII)
+                 * before the missing-single-char conservative fill sets bit 0 for NUL. */
+                for (int b = 1; b < 128; b++) {
+                    if (b == ' ' || tok->gemma_ascii_id[b] < 0 || non_ascii_touch[b]) continue;
+                    if (tok->gemma_merge_adj[b][0] == 0ULL && tok->gemma_merge_adj[b][1] == 0ULL) {
+                        int has_in = 0;
+                        uint64_t bit = 1ULL << (b & 63);
+                        int word = b >> 6;
+                        for (int a = 0; a < 128; a++) {
+                            if (tok->gemma_merge_adj[a][word] & bit) { has_in = 1; break; }
+                        }
+                        if (!has_in) tok->gemma_byte_class[b] = HBPE_GEMMA_BC_ISOLATED;
+                    }
+                }
+                /* Conservatively disallow cuts next to any ASCII byte lacking a direct single-char token. */
+                for (int b = 0; b < 128; b++) {
+                    if (tok->gemma_ascii_id[b] < 0) {
+                        tok->gemma_merge_adj[b][0] = UINT64_MAX;
+                        tok->gemma_merge_adj[b][1] = UINT64_MAX;
+                        for (int a = 0; a < 128; a++) {
+                            tok->gemma_merge_adj[a][b >> 6] |= (1ULL << (b & 63));
+                        }
+                    }
                 }
             }
         }
-        tok->gemma_unsafe_prev_byte[' '] = 1;
     }
 
     tok->has_complex_added = st.added_meta_incomplete ? 1U : 0U;

@@ -224,6 +224,11 @@ typedef struct {
 #define HBPE_FF_FALLBACK 1U
 #define HBPE_FF_ADDED    2U
 
+#define HBPE_GEMMA_BC_NORMAL    0U
+#define HBPE_GEMMA_BC_SPACE     1U
+#define HBPE_GEMMA_BC_ISOLATED  2U
+#define HBPE_GEMMA_BC_SELF_ONLY 3U
+
 typedef struct {
     hbpe_norm_t norm;
     hbpe_pretok_t pretok;
@@ -255,7 +260,8 @@ typedef struct {
     uint8_t byte_level_len[256];
     int32_t byte_level_id[256];
     int32_t gemma_ascii_id[128];
-    uint8_t gemma_unsafe_prev_byte[256];
+    uint8_t gemma_byte_class[256];
+    uint64_t gemma_merge_adj[128][2];
     int32_t byte_fallback_id[256];
     uint8_t has_byte_fallback_ids;
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import base64
 import ctypes
+import json
 import os
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from tokenizers import Tokenizer
 
 import halo.data.pipeline.fast_text_prep as ftp
 from halo.data.pipeline.native_bpe import engine
@@ -333,6 +335,7 @@ int main(int argc, char **argv) {
     src_path.write_text(c_src, encoding="utf-8")
     c_files = [
         _CSRC_DIR / "hbpe_bpe_core.c",
+        _CSRC_DIR / "hbpe_cl100k.c",
         _CSRC_DIR / "hbpe_bpe_merge.c",
         _CSRC_DIR / "hbpe_bpe_gemma.c",
         _CSRC_DIR / "hbpe_pretok.c",
@@ -451,6 +454,426 @@ def test_parquet_unsupported_schema_decline_warns_once(tmp_path, caplog):
         assert engine._prepare_parquet_chunks(str(pq_path), "text") is None
     warns = [r.getMessage() for r in caplog.records if "INT64" in r.getMessage()]
     assert len(warns) == 1
+
+
+def _build_bytelevel_base_vocab() -> dict[str, int]:
+    vocab: dict[str, int] = {}
+    is_direct = set(range(0x21, 0x7F)) | set(range(0xA1, 0xAD)) | set(range(0xAE, 0x100))
+    extra = 256
+    for b in range(256):
+        ch = chr(b) if b in is_direct else chr(extra)
+        if b not in is_direct:
+            extra += 1
+        vocab[ch] = b
+    return vocab
+
+
+def _add_vocab_tok(vocab: dict[str, int], token: str) -> int:
+    if token not in vocab:
+        vocab[token] = len(vocab)
+    return vocab[token]
+
+
+_CL100K_PAT = (
+    r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}"
+    r"| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"
+)
+
+
+def _make_cl100k_json(vocab: dict[str, int], merges: list[list[str]]) -> dict[str, object]:
+    return {
+        "version": "1.0",
+        "truncation": None,
+        "padding": None,
+        "added_tokens": [],
+        "normalizer": {"type": "NFC"},
+        "pre_tokenizer": {
+            "type": "Sequence",
+            "pretokenizers": [
+                {"type": "Split", "pattern": {"Regex": _CL100K_PAT}, "behavior": "Isolated", "invert": False},
+                {"type": "ByteLevel", "add_prefix_space": False, "trim_offsets": False, "use_regex": False},
+            ],
+        },
+        "post_processor": None,
+        "decoder": {"type": "ByteLevel", "add_prefix_space": False, "trim_offsets": False, "use_regex": False},
+        "model": {
+            "type": "BPE",
+            "dropout": None,
+            "unk_token": None,
+            "continuing_subword_prefix": "",
+            "end_of_word_suffix": "",
+            "fuse_unk": False,
+            "byte_fallback": False,
+            "ignore_merges": False,
+            "vocab": vocab,
+            "merges": merges,
+        },
+    }
+
+
+@pytest.mark.cpu
+def test_verified_direct_vocab_rejects_unreachable_and_noncanonical_merges(tmp_path: Path) -> None:
+    """Verified direct-vocab for ignore_merges=False must match HF Rust tokenizers on bare (no leading space)
+    ByteLevel keys, unreachable/non-canonical merges (ByteLevel CL100K and Gemma Metaspace), and a
+    boundary-sensitive U+017F ('ſ) contraction merge."""
+    if _find_c_compiler() is None:
+        pytest.skip("no C compiler available")
+    assert engine.is_native_available(), "native_bpe failed to compile or load despite C99 compiler on PATH"
+
+    bl_vocab = _build_bytelevel_base_vocab()
+    for tok_s in (
+        "ab",
+        "cd",
+        "abcd",
+        "ef",
+        "gh",
+        "efgh",
+        "abcdefgh",
+        "abcdefghi",
+        "xy",
+        "pq",
+        "rs",
+        "qr",
+        "pqr",
+        "pqrs",
+        "'s",
+        "'\u00c5",
+        "'\u00c5\u00bf",
+        "\u00bfa",
+        "bc",
+        "abc",
+    ):
+        _add_vocab_tok(bl_vocab, tok_s)
+
+    # Note: U+017F ('ſ') is UTF-8 bytes 0xC5 0xBF -> ByteLevel chars '\u00c5' ('Å') and '\u00bf' ('¿').
+    # Merge ["\u00bf", "a"] -> "\u00bfa" has higher priority than ["a", "bc"] / ["b", "c"], so if
+    # "'\u017f" is NOT kept together as a contraction piece, "\u017fabc" merges "\u00bf"+"a" into "\u00bfa".
+    bl_merges = [
+        ["a", "b"],
+        ["c", "d"],
+        ["ab", "cd"],
+        ["e", "f"],
+        ["g", "h"],
+        ["ef", "gh"],
+        ["abcd", "efgh"],
+        ["abcdefgh", "i"],
+        ["p", "q"],
+        ["r", "s"],
+        ["q", "r"],
+        ["p", "qr"],
+        ["pqr", "s"],
+        ["'", "s"],
+        ["'", "\u00c5"],
+        ["'\u00c5", "\u00bf"],
+        ["\u00bf", "a"],
+        ["b", "c"],
+        ["a", "bc"],
+    ]
+    bl_path = tmp_path / "cl100k_adversarial.json"
+    bl_path.write_text(json.dumps(_make_cl100k_json(bl_vocab, bl_merges)), encoding="utf-8")
+
+    gm_vocab: dict[str, int] = {"<unk>": 0, "\u2581": 1}
+    for b in range(1, 128):
+        if b != 0x20:
+            _add_vocab_tok(gm_vocab, chr(b))
+    for tok_s in (
+        "\u2581a",
+        "\u2581ab",
+        "\u2581abcd",
+        "cd",
+        "ef",
+        "gh",
+        "efgh",
+        "\u2581abcdefgh",
+        "\u2581abcdefghi",
+        "\u2581xy",
+        "\u2581p",
+        "\u2581pq",
+        "rs",
+        "qr",
+        "\u2581pqr",
+        "\u2581pqrs",
+    ):
+        _add_vocab_tok(gm_vocab, tok_s)
+    gm_merges = [
+        ["\u2581", "a"],
+        ["\u2581a", "b"],
+        ["c", "d"],
+        ["\u2581ab", "cd"],
+        ["e", "f"],
+        ["g", "h"],
+        ["ef", "gh"],
+        ["\u2581abcd", "efgh"],
+        ["\u2581abcdefgh", "i"],
+        ["\u2581", "p"],
+        ["\u2581p", "q"],
+        ["r", "s"],
+        ["q", "r"],
+        ["\u2581p", "qr"],
+        ["\u2581pqr", "s"],
+    ]
+    gm_json = {
+        "version": "1.0",
+        "truncation": None,
+        "padding": None,
+        "added_tokens": [],
+        "normalizer": {"type": "Replace", "pattern": {"String": " "}, "content": "\u2581"},
+        "pre_tokenizer": {
+            "type": "Split",
+            "pattern": {"String": " "},
+            "behavior": "MergedWithPrevious",
+            "invert": False,
+        },
+        "post_processor": None,
+        "decoder": {"type": "Replace", "pattern": {"String": "\u2581"}, "content": " "},
+        "model": {
+            "type": "BPE",
+            "dropout": None,
+            "unk_token": "<unk>",
+            "continuing_subword_prefix": None,
+            "end_of_word_suffix": None,
+            "fuse_unk": False,
+            "byte_fallback": False,
+            "ignore_merges": False,
+            "vocab": gm_vocab,
+            "merges": gm_merges,
+        },
+    }
+    gm_path = tmp_path / "gemma_adversarial.json"
+    gm_path.write_text(json.dumps(gm_json), encoding="utf-8")
+
+    # Include bare (no leading space) ByteLevel keys at start-of-string and post-newline as well as space-prefixed keys.
+    bare_and_spaced_bl = [
+        "xy",
+        "pqrs",
+        "abcd",
+        "abcdefghi",
+        "xy\npqrs\nabcd\nabcdefghi",
+        "ab abcd abcdefghi xy pqrs",
+        " ab abcd abcdefghi xy pqrs",
+        "ab's xy pqrs abcd",
+        "'\u017fabc",
+        "word'\u017fabc",
+    ]
+    gm_samples = [
+        "ab abcd abcdefghi xy pqrs",
+        " ab abcd abcdefghi xy pqrs",
+        "ab's xy pqrs abcd",
+    ]
+
+    for tok_path, rows, forbidden_ids in (
+        (bl_path, bare_and_spaced_bl, {bl_vocab["xy"], bl_vocab["pqrs"], bl_vocab["\u00bfa"]}),
+        (gm_path, gm_samples, {gm_vocab["\u2581xy"], gm_vocab["\u2581pqrs"]}),
+    ):
+        hf_tok = Tokenizer.from_file(str(tok_path))
+        native_tok = engine.load_tokenizer(str(tok_path), num_threads=2)
+        assert native_tok is not None
+        try:
+            arr = pa.array(rows, type=pa.string())
+            out = engine.tokenize_arrow_batch(
+                native_tok,
+                arr,
+                hf_tokenizer=None,
+                max_length=None,
+                eos_token_id=None,
+                append_eos=False,
+                truncate=False,
+                num_threads=2,
+            )
+            got_rows = out["input_ids"].to_pylist()
+            for text, got in zip(rows, got_rows, strict=True):
+                expected = hf_tok.encode(text, add_special_tokens=False).ids
+                assert got == expected, f"{tok_path.name} mismatch on {text!r}: got={got}, expected={expected}"
+                assert forbidden_ids.isdisjoint(got), f"{tok_path.name} emitted forbidden id in {got}"
+            if tok_path == bl_path:
+                # Explicitly confirm the 'ſ contraction token was emitted (boundary-sensitive merge verified).
+                assert bl_vocab["'\u00c5\u00bf"] in got_rows[-2]
+                assert bl_vocab["'\u00c5\u00bf"] in got_rows[-1]
+        finally:
+            native_tok.close()
+
+
+@pytest.mark.cpu
+def test_verified_direct_vocab_threaded_build_over_4096_entries(tmp_path: Path) -> None:
+    """Exercise the multi-threaded (>=4,096 vocab entries) verified direct-vocab builder in hbpe_direct_verify.c."""
+    if _find_c_compiler() is None:
+        pytest.skip("no C compiler available")
+    assert engine.is_native_available(), "native_bpe failed to compile or load despite C99 compiler on PATH"
+
+    vocab = _build_bytelevel_base_vocab()
+    merges: list[list[str]] = []
+
+    # Build >4,096 reachable 2-byte and 3-byte ASCII letter tokens so vocab_count exceeds the 4,096 pthread threshold.
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    pairs: list[str] = []
+    for a in letters:
+        for b in letters:
+            tok = a + b
+            _add_vocab_tok(vocab, tok)
+            merges.append([a, b])
+            pairs.append(tok)
+    for pair in pairs[:160]:
+        for c in letters:
+            tok = pair + c
+            _add_vocab_tok(vocab, tok)
+            merges.append([pair, c])
+
+    # Add unreachable (no merge) and non-canonical bare keys at the tail of the >4,096-entry vocab.
+    unreachable_bare = "ZZZZ"
+    _add_vocab_tok(vocab, unreachable_bare)
+    assert len(vocab) >= 4096
+
+    tok_path = tmp_path / "cl100k_threaded_4k.json"
+    tok_path.write_text(json.dumps(_make_cl100k_json(vocab, merges)), encoding="utf-8")
+
+    rows = [
+        "aaa aab abz ZZZZ",
+        "ZZZZ",
+        "aab\nzzz\nfea\nZZZZ",
+        " hello world aaa bbb ccc ddd eee fff",
+    ]
+    hf_tok = Tokenizer.from_file(str(tok_path))
+    native_tok = engine.load_tokenizer(str(tok_path), num_threads=4)
+    assert native_tok is not None
+    try:
+        arr = pa.array(rows, type=pa.string())
+        out = engine.tokenize_arrow_batch(
+            native_tok,
+            arr,
+            hf_tokenizer=None,
+            max_length=None,
+            eos_token_id=None,
+            append_eos=False,
+            truncate=False,
+            num_threads=4,
+        )
+        got_rows = out["input_ids"].to_pylist()
+        for text, got in zip(rows, got_rows, strict=True):
+            expected = hf_tok.encode(text, add_special_tokens=False).ids
+            assert got == expected, f"threaded 4k vocab mismatch on {text!r}: got={got}, expected={expected}"
+            assert vocab[unreachable_bare] not in got
+    finally:
+        native_tok.close()
+
+
+@pytest.mark.cpu
+def test_gemma_aliased_vocab_ids_and_isolated_parity(tmp_path: Path) -> None:
+    """Gemma merge-adjacency cutting must stay bit-exact on aliased vocab IDs and isolated bytes."""
+    if _find_c_compiler() is None:
+        pytest.skip("no C compiler available")
+    assert engine.is_native_available(), "native_bpe failed to compile or load despite C99 compiler on PATH"
+
+    def _gemma_json(vocab: dict[str, int], merges: list[list[str]]) -> dict[str, object]:
+        return {
+            "version": "1.0",
+            "truncation": None,
+            "padding": None,
+            "added_tokens": [],
+            "normalizer": {"type": "Replace", "pattern": {"String": " "}, "content": "\u2581"},
+            "pre_tokenizer": {
+                "type": "Split",
+                "pattern": {"String": " "},
+                "behavior": "MergedWithPrevious",
+                "invert": False,
+            },
+            "post_processor": None,
+            "decoder": {"type": "Replace", "pattern": {"String": "\u2581"}, "content": " "},
+            "model": {
+                "type": "BPE",
+                "dropout": None,
+                "unk_token": "<unk>",
+                "continuing_subword_prefix": None,
+                "end_of_word_suffix": None,
+                "fuse_unk": False,
+                "byte_fallback": True,
+                "ignore_merges": False,
+                "vocab": vocab,
+                "merges": merges,
+            },
+        }
+
+    # Case 1: aliased vocab IDs — x aliases a, y aliases b, and q aliases merged token cd.
+    # Spelling-only adjacency misses (a, b) -> xy and (d, e) -> qe unless aliased IDs disable cutting.
+    alias_vocab: dict[str, int] = {"<unk>": 0, "\u2581": 1}
+    nid = 2
+    for b in range(256):
+        alias_vocab[f"<0x{b:02X}>"] = nid
+        nid += 1
+    for c in range(33, 127):
+        ch = chr(c)
+        if ch in ("x", "y", "q"):
+            continue
+        alias_vocab[ch] = nid
+        nid += 1
+    alias_vocab["x"] = alias_vocab["a"]
+    alias_vocab["y"] = alias_vocab["b"]
+    alias_vocab["xy"] = nid
+    nid += 1
+    alias_vocab["cd"] = nid
+    alias_vocab["q"] = nid
+    nid += 1
+    alias_vocab["qe"] = nid
+    alias_merges = [["x", "y"], ["c", "d"], ["q", "e"]]
+
+    # Case 2: unique vocab IDs with an isolated ASCII byte ('z') that participates in zero merges,
+    # exercising the reachable HBPE_GEMMA_BC_ISOLATED fast path alongside ASCII and UTF-8 bytes.
+    iso_vocab: dict[str, int] = {"<unk>": 0, "\u2581": 1}
+    iid = 2
+    for b in range(256):
+        iso_vocab[f"<0x{b:02X}>"] = iid
+        iid += 1
+    for c in range(33, 127):
+        iso_vocab[chr(c)] = iid
+        iid += 1
+    iso_vocab["ab"] = iid
+    iid += 1
+    iso_vocab["\u2581ab"] = iid
+    iso_merges = [["a", "b"], ["\u2581", "ab"]]
+
+    cases = [
+        (
+            "gemma_aliased_ids.json",
+            _gemma_json(alias_vocab, alias_merges),
+            ["ab", " ab ", "a b", "ab xy ab", "cabd", "cde", " cde ab "],
+            {
+                "ab": [alias_vocab["xy"]],
+                "cde": [alias_vocab["qe"]],
+            },
+        ),
+        (
+            "gemma_isolated_byte.json",
+            _gemma_json(iso_vocab, iso_merges),
+            ["z", "zz", "azb", "z ab z", "z caf\u00e9 z", "caf\u00e9z ab"],
+            {},
+        ),
+    ]
+
+    for fname, payload, rows, must_equal in cases:
+        tok_path = tmp_path / fname
+        tok_path.write_text(json.dumps(payload), encoding="utf-8")
+        hf_tok = Tokenizer.from_file(str(tok_path))
+        native_tok = engine.load_tokenizer(str(tok_path), num_threads=2)
+        assert native_tok is not None
+        try:
+            arr = pa.array(rows, type=pa.string())
+            out = engine.tokenize_arrow_batch(
+                native_tok,
+                arr,
+                hf_tokenizer=None,
+                max_length=None,
+                eos_token_id=None,
+                append_eos=False,
+                truncate=False,
+                num_threads=2,
+            )
+            got_rows = out["input_ids"].to_pylist()
+            for text, got in zip(rows, got_rows, strict=True):
+                expected = hf_tok.encode(text, add_special_tokens=False).ids
+                assert got == expected, f"{fname} mismatch on {text!r}: got={got}, expected={expected}"
+                if text in must_equal:
+                    assert got == must_equal[text], f"{fname} unexpected canonical ids for {text!r}: {got}"
+        finally:
+            native_tok.close()
 
 
 if __name__ == "__main__":
