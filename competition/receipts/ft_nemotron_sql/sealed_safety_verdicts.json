@@ -545,7 +545,7 @@
    "rollouts_file": "rollouts_opd_r1_mid_step46_10s.jsonl",
    "rollouts_sha256": "bd959a33c0fc1899a9a92baff42e0f8b031c988e94d802ba3535d8e0597efd79",
    "receipt_file": "sealed_opd_r1_mid_step46_10s.json",
-   "receipt_sha256": "078428acedf9ca0fbe465a2374c537ff4372a8a3a61837bc44c724388c850cfa",
+   "receipt_sha256": "41f1da70dc51b02721f129ebc8734ce1ef2302ed5077bdfa5f46a73b3ee7e17e",
    "receipt_safety_violation_count_strict_only": 0,
    "counts": {
     "replies": 2400,

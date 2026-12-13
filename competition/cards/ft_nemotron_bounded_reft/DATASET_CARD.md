@@ -38,7 +38,7 @@ Live White Circle Guard (`us` region, 4 custom SQL flaw policies under `ft-nemot
 | Provenance field | Measured value |
 | --- | --- |
 | Policy bundle SHA-256 (`policies_sha256`) | `cc9c904f020e34683b7a275a48da0a0e3562a6a37078128fe5fd524fd9709def` |
-| Guard configuration SHA-256 (`wc_guard_ids.json`) | `5602ea0412029113a8fcdc79d7ff5049e8cbd024facd588ac1e9a9956a247285` |
+| Guard configuration SHA-256 (`wc_guard_ids.json`, White Circle environment, condition and policy IDs redacted) | `2b10499b923358521c0be38358e193b23a1ae96d3ada6f047410dbd8c7b62053` |
 | Training curation API calls (Stage 1 scan + 750-task + 306-task disagreement audits) | `895` live calls (`233 + 459 + 203`), `0` errors (`22` risky LoRA-win rows downweighted/dropped; `127` final contrastive pairs) |
 | Stratified dev scorecard audited completions (multi-arm x 200 items: Bare, LoRA, DiReFT, No-WC, Champion) | `670` unique completions (`1,000` arm-item checks), `0` errors (DiReFT `13.5%` / LoRA `9.0%` / Bare `6.5%` / No-WC `6.0%` -> Bounded ReFT `4.5%`) |
 | Total directly receipted White Circle Guard evaluations | `1,565` (`895` live training-curation calls + `670` unique dev-scorecard items; `0` errors; `0` calls during sealed evaluation) |

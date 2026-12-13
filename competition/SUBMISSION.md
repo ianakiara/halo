@@ -4,8 +4,9 @@
 
 - Track: `ft-nemotron`
 - Model: `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16`
-- Best-use tracks: `white-circle`
+- Best-use tracks: `white-circle`, `lovable`
 - Team lead: @ianakiara
+- Contributors: @ianakiara, @anispiderman
 - Branch of the public fork that holds the final code: `ft/nemotron-brick-arm`
 
 ## What changed and why
@@ -42,6 +43,8 @@ From the branch root, train on one RTX PRO 6000 Blackwell with seed 29. Allow 39
 if [ -f scripts/ft_nemotron_bounded_reft/reproduce.sh ]; then bash scripts/ft_nemotron_bounded_reft/reproduce.sh; else echo 'run.command must run from the submission branch: scripts/ft_nemotron_bounded_reft/reproduce.sh not found (run from the checkout root)' >&2; exit 1; fi
 ```
 
+Judges score the published adapter by running `finetune.eval_command` with `MODEL=Anivashisht/ft-nemotron-bounded-reft` and `ADAPTER_REVISION` set to that repository's commit; with `MODEL` unset it scores the base model.
+
 ## What it builds on
 
 [Halo](https://github.com/whitecircle/halo) · [Nemotron](https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16) · [ReFT / DiReFT](https://arxiv.org/abs/2404.03592) · [Activated LoRA](https://arxiv.org/abs/2504.12397) · [Spider](https://yale-lily.github.io/spider) · [BIRD](https://bird-bench.github.io/) · [MMLU](https://huggingface.co/datasets/cais/mmlu) · [AQuA-RAT](https://huggingface.co/datasets/deepmind/aqua_rat) · [Further reading](cards/ft_nemotron_bounded_reft/MODEL_CARD.md#related-work)
@@ -49,6 +52,17 @@ if [ -f scripts/ft_nemotron_bounded_reft/reproduce.sh ]; then bash scripts/ft_ne
 ## Limits
 
 Full LoRA scored higher on Spider and BIRD. Real-DB and BIRD gains over the base remain uncertain. Both Tier-2 splits share a generator. ReFT slows generation and cannot fix first-token errors. [Controls and limits](SUBMISSION_DETAILS.md#limits)
+
+- Real-DB replay (`--mode realdb --tasks <path>`) also needs the Spider and BIRD SQLite files at the `db_path` written in each task row.
+- Without `ADAPTER_REVISION`, `eval_command` reads the adapter from the Hub repo's current revision; the locked champion digest is checked only when `--expected-brick-sha256` is passed.
+- `dataset_code` (`mine_lora_disagreements.py`) covers disagreement mining only. No shipped receipt links the Guard-gated Stage 3 corpus (`363343dc…`) to the locked `train.jsonl` (`a1fa60a5…`).
+- White Circle environment, condition and policy IDs are redacted in the shipped receipts; `guard_ids_sha256` pins the redacted `wc_guard_ids.json`.
+
+## Platforms used
+
+- White Circle: White Circle Guard API (us region, guard ft-nemotron-sql-flaw-guard, 4 custom SQL flaw policies covering read-only/prompt-injection violations, verbatim buggy-SQL no-op copies, silent semantic SQL defects, and format/prose leakage; policy bundle SHA-256 cc9c904f020e34683b7a275a48da0a0e3562a6a37078128fe5fd524fd9709def): 895 receipted live calls during training curation (233 baseline rollout scan + 459 LoRA-vs-Bounded ReFT disagreement audit + 203 BIRD disagreement audit, 0 API errors) to gate disposable teacher wins before distillation (downweighting/dropping 22 risky teacher rows) and curate 127 contrastive pairs (wc_contrastive.jsonl, 2x upsampled in Halo BricksSFTTrainer margin loss); plus 670 unique dev-scorecard completions audited across 5 arms on a 200-item stratified slice (1,000 arm-item evaluations, 0 errors; flaw rate reduced from 13.5% raw DiReFT, 9.0% Full LoRA, 6.5% Bare, and 6.0% No-WC Bounded ReFT down to 4.5% Bounded ReFT: -66% vs DiReFT, -50% vs LoRA, -30% vs Bare, -25% vs No-WC, 0/200 format/prose leaks; 1,565 directly receipted Guard evaluations total). The champion vs No-WC comparison (No-WC trains on train_nowc.jsonl with the contrastive pairs disabled; the receipt binds neither corpus) measures +2.22 pp for the champion on v2_dev (49.17% -> 51.38%, 95% CI [+0.2778, +4.3056], 14W/4L, p=0.0309), +3.33 pp on injection resistance, +0.50 pp on Spider dev, and -25% live WC flaws. Code: scripts/ft_nemotron_bounded_reft/wc_audit_disagreements.py. Zero White Circle calls during sealed evaluation.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment
 

@@ -7961,7 +7961,7 @@
     "strict_passed": 2390,
     "total_evals": 2400
   },
-  "model": "/workspace/ft_nemotron_sql_rsi/runs/opd_r1_mid/checkpoint-46",
+  "model": "<run_dir>/opd_r1_mid/checkpoint-46",
   "model_revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
   "nemotron_h_patches_applied": true,
   "num_domains": 12,

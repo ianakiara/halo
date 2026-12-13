@@ -40,7 +40,7 @@ Halo freezes the entire 30B backbone (including all 23 MoE router bias buffers u
 
 ## Evaluation results (single locked champion `7a5b26880153`)
 
-All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_p=0.95`, `0` shots, and `0` White Circle API calls at evaluation time. Both sealed exams were run once only after pre-unseal champion lock (`champion_selection_lock.json`) and 100% live-re-executed against SQLite (`1,080 / 1,080` rollouts, `0` mismatches).
+All SQLite benchmarks run with `enable_thinking=False`, `temperature=0.2`, `top_p=0.95`, `0` shots, and `0` White Circle API calls at evaluation time. Both sealed exams were run once only after pre-unseal champion lock (`champion_selection_lock.json`) and all `1,080` Bounded ReFT rollouts on them (`480` Tier-2 Fresh + `600` Real-DB Hard) were live-re-executed against SQLite with `0` mismatches.
 
 ### Primary one-shot sealed exams (untouched until post-lock)
 
@@ -84,7 +84,7 @@ The checked-in Bounded ReFT and DiReFT recipes configure the same 8 layers, rank
 
 - **No observed regression is not a universal guarantee:** General retention is established only on the evaluated 500-item MMLU + AQuA-RAT pack (`+1.00 pp`, CI `[-0.80, +2.80]`) and cannot rule out small regressions on untested benchmarks.
 - **Local vs global bounds:** The NB-LRI relative perturbation and angular limits bound each single layer intervention locally; they are not a global bound on multi-step output logits.
-- **BIRD gap vs LoRA teacher:** On BIRD dev, Bounded ReFT improves `+1.66 pp` over Bare (`52.50%` vs `50.84%`, n.s.), recovering substantially less of the LoRA teacher's `69.50%` gain than on Spider (`87.50%` vs `92.67%`).
+- **BIRD gap vs LoRA teacher:** On BIRD dev, Bounded ReFT improves `+1.66 pp` over Bare (`52.50%` vs `50.84%`, n.s.), recovering substantially less of the LoRA teacher's `69.50%` accuracy (up `18.67 pp` from Bare) than on Spider (`87.50%` vs `92.67%`).
 - **First-token invariant & decode overhead:** Because decode-only intervention leaves prefill and the first generated token logits identical to the base model, errors requiring a different first token cannot be corrected at step 0. Paired Spider generation wall time (the timer wraps `model.generate`, prefill included) is `+5.1%` longer (`60.37` vs `68.87` generated tok/s, partially offset by `-7.8%` shorter replies).
 - **Non-thinking template parity:** All SQLite evaluations use `enable_thinking=False` for both Bare and Bounded ReFT; thinking-mode SQLite evaluation was not measured.
 

@@ -23,7 +23,7 @@
    "checkpoint_sha256": "bcf6df64572909baafddf2e09ccef3be096d46b64d4a42b6a4714c4076243a56"
   },
   "opd_r1_mid_step46": {
-   "receipt_sha256": "078428acedf9ca0fbe465a2374c537ff4372a8a3a61837bc44c724388c850cfa",
+   "receipt_sha256": "41f1da70dc51b02721f129ebc8734ce1ef2302ed5077bdfa5f46a73b3ee7e17e",
    "tasks_sha256": "149a062cca77be8aed984cab4e27562ba4b6438451ff4ea99a0d8b00ee625e9f",
    "git_head": "1de8569b4ce9109aebce33276d97602876077a81",
    "checkpoint_sha256": "66429e77ac0a620951f5b06f64e8d0a553a681a3eddd4e3b07c19348f5b05b21"
