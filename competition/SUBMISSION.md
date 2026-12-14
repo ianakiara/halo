@@ -40,7 +40,7 @@ python -B public20/evaluate.py --online --model "$RUNS/public20/model/checkpoint
 
 Repeat scoring with seeds 29 and 43. See [the guide](../public20/CLI.md) and [results](../evidence/study.json).
 
-To score the published adapter with `finetune.eval_command`, set `MODEL=Anivashisht/ft-hf-classifier-studio-qwen3-0.6b` and `REVISION=1391d286432e634892fbe82b4c09207408ad7728` (`extra.public_model_revision`): the evaluator requires `--revision` for a Hub adapter.
+To score the published adapter with `finetune.eval_command`, set `MODEL=Anivashisht/ft-hf-classifier-studio-qwen3-0.6b` and `REVISION=5a8ab1e0a7b729e91572b5596003c3e70cbcca64` (`extra.public_model_revision`): the evaluator requires `--revision` for a Hub adapter.
 
 ## What it builds on
 
@@ -57,7 +57,7 @@ Development informed model selection. Most chats contained replies. The separate
 ## Platforms used
 
 - OpenRouter: OpenRouter supplied 11 draft/review calls and 7 fictional import calls for $0.001649226 total. The 20-example model uses public data only. See evidence/OPENROUTER.md.
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-hf/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/ft-hf.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-hf/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/c8ce711b232d7bb967175f45d4174169e83d6e5d/public/ft-hf.
 - Hugging Face: hosts this writeup (Space), the agent trajectories dataset, the adapter, the training data and the eval data.
 - RunPod: training and evaluation on NVIDIA RTX PRO 6000.
 - Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI).
