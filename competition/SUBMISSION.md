@@ -72,7 +72,9 @@ Judges score the published adapter by running `finetune.eval_command` with `MODE
 ## Platforms used
 
 - OpenRouter: Via OpenRouter, deepseek/deepseek-v4.1-flash-1017 and openai/gpt-6-luna judged the 1,236 retained pairs. Both had to agree. These same models generated 784 of the pairs. We reversed 145 HH-RLHF labels by model agreement.
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-gpt-oss/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/ft-gpt-oss.
+- Hugging Face: hosts this writeup (Space), the agent trajectories dataset, the adapter, the training data and the eval data.
+- RunPod: training and evaluation on NVIDIA RTX PRO 6000.
 - Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment
