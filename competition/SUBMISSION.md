@@ -107,7 +107,7 @@ python scripts/benchmarks/reference/compare.py run gpt-oss-20b-data-processing-c
 
 ## Platforms used
 
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/opt-gpt-oss/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/opt-gpt-oss.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/opt-gpt-oss/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/c8ce711b232d7bb967175f45d4174169e83d6e5d/public/opt-gpt-oss.
 - Hugging Face: hosts this writeup (Space) and the agent trajectories dataset.
 - RunPod: the timed runs, 16 pinned CPUs of an AMD EPYC 9555 host.
 - Google Colab: earlier runs and cross-checks on 16 vCPUs (AMD EPYC 7B13).
