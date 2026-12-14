@@ -17,7 +17,7 @@ Prepared for the **White Circle Halo Competition**, track `ft-meta`. [Source cre
 
 | Snapshot | Content |
 |---|---|
-| [Training](https://huggingface.co/datasets/Anivashisht/halo-chronos-ts-forecast-abstain-train/tree/5e8fc185aa5001506c6a44eb24b6156873ca330b) | `train_anchored.jsonl` has 1,920 forecasts, 960 synthetic abstentions and 662 replay rows. Each of 331 retained model completions appears twice. |
+| [Training](https://huggingface.co/datasets/Anivashisht/halo-chronos-ts-forecast-abstain-train/tree/34e26f9464562a73f116cc2981eca04a78cfb381) | `train_anchored.jsonl` has 1,920 forecasts, 960 synthetic abstentions and 662 replay rows. Each of 331 retained model completions appears twice. |
 | [Evaluation](https://huggingface.co/datasets/Anivashisht/halo-chronos-ts-forecast-abstain-eval) | `dev_eval.jsonl` has 240 development cases. The shared `sealed_eval.jsonl` has 250 forecastable cases and 128 synthetic abstention cases. |
 
 Historical training used eight domains, development two and evaluation six. Each forecasting prompt contains observations, frequency, seasonality and a horizon. Labels come from classical forecasts or a known transformation. General examples contain Muse responses to UltraChat and GSM8K prompts. They are model outputs. Neither generation nor filtering made them human judgments.

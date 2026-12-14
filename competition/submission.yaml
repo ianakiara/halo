@@ -1,4 +1,3 @@
-# Halo Competition submission. Review copy. Historical headline and separate matched replication. Awaiting release clearance.
 schema: 1
 track: ft-meta
 partner_tracks: ["lovable"]
@@ -16,7 +15,7 @@ run:
     work = Path(tempfile.mkdtemp(prefix="ft-meta-", dir=os.getenv("HALO_DATA_ROOT") or None)).absolute()
     train = Path(hf_hub_download(
         repo_id="Anivashisht/halo-chronos-ts-forecast-abstain-train", repo_type="dataset",
-        revision="5e8fc185aa5001506c6a44eb24b6156873ca330b", filename="train_anchored.jsonl", token=False))
+        revision="34e26f9464562a73f116cc2981eca04a78cfb381", filename="train_anchored.jsonl", token=False))
     if hashlib.sha256(train.read_bytes()).hexdigest() != "66523feb93e152d4544d1f0f7cc9b828a6ef9b90fa377125d3723817f4549851":
         raise SystemExit("Training file differs from the submitted snapshot")
     cfg = yaml.safe_load(r"""
@@ -119,13 +118,13 @@ finetune:
     if [ -n "${MODEL:-}" ]; then set -- --model "$MODEL"; else set -- --paired; fi
     PYTHONPATH=. python -B -m scripts.ft_meta_ts_forecast.judge_eval "$@" --split sealed --seeds "${SEEDS:-101,102,103}" --batch-size "${BATCH_SIZE:-64}" --max-new-tokens 1024 --temperature 0 --out-dir "${OUT_DIR:-${HALO_DATA_ROOT:-${TMPDIR:-/tmp}}/ft-meta-eval-$$}"
   eval_data: Anivashisht/halo-chronos-ts-forecast-abstain-eval
-  post: ""
+  post: "https://x.com/mannyparkerr/status/2132345070925860964"
 partner:
   used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
   url: "https://built-for-halo.lovable.app/ft-meta/index.html"
-  video: ""
-final_review: false
-trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/antigravity_trajectory_ft_meta_and_gemma_v2.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
+  video: "https://built-for-halo.lovable.app/__l5e/assets-v1/7cebb28b-4277-43dd-a90b-c1a2b4d07b23/ft-meta-media-the-next-note.mp4"
+final_review: true
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/03518115c99883bf54f6937fd11609d21f07c32f/antigravity_trajectory_ft_meta_and_gemma_v2.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/03518115c99883bf54f6937fd11609d21f07c32f/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/03518115c99883bf54f6937fd11609d21f07c32f/delta_dec12_13.tar.gz"]
 builds_on:
   - https://github.com/whitecircle/halo
   - https://huggingface.co/meta-models/Muse-Glimmer-30B
@@ -167,8 +166,8 @@ extra:
   base_revision: "1297fd7dfeac4598948a5d15886968435c81c2b7"
   chronos_revision: "eeecad0b82a8c237e212ce6f8d1abecb513e2cec"
   adapter_revision: "22c1fc78eb6a53a8cbea74d5079dc528e2b5327a"
-  train_dataset_revision: "5e8fc185aa5001506c6a44eb24b6156873ca330b"
-  eval_dataset_revision: "d7820612bf2bf66a0e8fffee4b50db0b80c061cb"
+  train_dataset_revision: "34e26f9464562a73f116cc2981eca04a78cfb381"
+  eval_dataset_revision: "b1e6cd27c1924d639396604dece8c1083b5c6a34"
   selected_step: "110"
   adapter_config_sha256: "79cfeefbe165ca7da46f727ead60487d99b756ee9048638567258d87771f2683"
   adapter_weights_sha256: "e1f1330e82d00e15f4954d9c2ed06e701782e981a9e32fbc765f325bda93e392"
