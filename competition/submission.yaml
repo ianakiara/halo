@@ -49,8 +49,8 @@ partner:
   used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
   url: "https://built-for-halo.lovable.app/opt-gemma/index.html"
   video: ""
-final_review: false
-trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/opt-gemma.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
+final_review: true
+trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/03518115c99883bf54f6937fd11609d21f07c32f/opt-gemma.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/03518115c99883bf54f6937fd11609d21f07c32f/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/03518115c99883bf54f6937fd11609d21f07c32f/delta_dec12_13.tar.gz"]
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/google/gemma-4-26B-A4B-it

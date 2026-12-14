@@ -79,7 +79,7 @@ python scripts/benchmarks/reference/compare.py run gemma4-26b-a4b-data-processin
 
 ## Platforms used
 
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/opt-gemma/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/opt-gemma.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/opt-gemma/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/c8ce711b232d7bb967175f45d4174169e83d6e5d/public/opt-gemma.
 - Hugging Face: hosts this writeup (Space) and the agent trajectories dataset.
 - RunPod: the timed runs (16 pinned CPUs, AMD EPYC 9555).
 - Google Colab: earlier checks (AMD EPYC 7B13).
