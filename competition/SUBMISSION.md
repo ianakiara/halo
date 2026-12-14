@@ -106,7 +106,9 @@ Licences and roles: `competition/DETAILS.md`.
 ## Platforms used
 
 - White Circle: White Circle Guard API (deployment halo-ft-mistral-tool-guard), called only while curating training data and never at eval: 640 calls on guardrail-task rollouts, 0 errors, 75 flagged (competition/receipts/ft_mistral_mopd/wc_smpo_dataset_receipt.json). The flags were one input when curating the 531 SMPO preference pairs for the unified_mopd_wc ablation: a rollout became a rejected example when the strict sandbox verifier failed it or the Guard flagged it (scripts/ft_mistral_mopd/build_mopd_datasets.py:181-194; configs/ft_mistral_mopd/PREREGISTRATION_AMENDMENT_2.md:26). The shipped adapter, unified_mopd_bal, does not use those pairs: both arms tied at 0.990 dev strict and unified_mopd_bal won on the full-500 general check (strict -1.8 pp vs -2.0 pp; competition/receipts/ft_mistral_mopd/selection_receipt_v2.json).
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-mistral/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/ft-mistral.
+- Hugging Face: hosts this writeup (Space), the agent trajectories dataset, the adapter, the training data and the eval data.
+- RunPod: training and evaluation on NVIDIA RTX PRO 6000.
 - Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment
