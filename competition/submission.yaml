@@ -47,7 +47,7 @@ finetune:
   post: ''
 partner:
   used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
-  url: ""
+  url: "https://built-for-halo.lovable.app/opt-nemotron/index.html"
   video: ""
 final_review: false
 trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/opt-nemotron.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
