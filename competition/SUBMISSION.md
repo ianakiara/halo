@@ -47,7 +47,10 @@ One training seed. The three greedy passes reused the same 450 cases. The wider 
 
 ## Platforms used
 
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-meta/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/ft-meta.
+- Hugging Face: hosts this writeup (Space), the agent trajectories dataset, the adapter, the training data and the eval data.
+- Brev: training and the sealed evaluation on one NVIDIA H200.
+- RunPod: the batch-32 run and replay on one NVIDIA RTX PRO 6000.
 - Coding agents: the code and writeup were developed with coding agents (OpenAI Codex CLI, Google Antigravity).
 
 ## Acknowledgment

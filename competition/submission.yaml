@@ -122,7 +122,7 @@ finetune:
   post: ""
 partner:
   used: "Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository."
-  url: ""
+  url: "https://built-for-halo.lovable.app/ft-meta/index.html"
   video: ""
 final_review: false
 trajectories: ["https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/antigravity_trajectory_ft_meta_and_gemma_v2.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/shared.tar.gz", "https://huggingface.co/datasets/Anivashisht/halo-competition-trajectories/resolve/main/delta_dec12_13.tar.gz"]
