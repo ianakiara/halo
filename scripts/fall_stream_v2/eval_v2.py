@@ -33,7 +33,7 @@ from scripts.fall_stream_v2 import build_upfall_dataset as bud  # noqa: E402
 DEFAULT_MODEL_ID = "google/gemma-4-E2B"
 DEFAULT_REVISION = "433813a669639fd7eaa83155828e9000ed357d53"
 EVAL_DATASET = "Anivashisht/halo-upfall-stream-v2-eval"
-EVAL_DATASET_REVISION = "0684b32b1299aa0aacedd4185c58174f96c78c6f"
+EVAL_DATASET_REVISION = "d1b63523e5c850815cabe85732f48cca76e566f3"
 ADAPTER_REPO = "Anivashisht/halo-gemma-4-e2b-upfall-v2-lora"
 ADAPTER_REVISION = "7673ab02339ad14691576649ce05daedca9b6dc4"
 DATA_MANIFEST = REPO_ROOT / "competition" / "receipts_v2" / "manifest.json"

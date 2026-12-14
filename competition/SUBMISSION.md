@@ -41,7 +41,7 @@ Run `bash scripts/fall_stream_v2/train_v2.sh` on the submission checkout to trai
 
 ```bash
 export EVAL_DATA=Anivashisht/halo-upfall-stream-v2-eval
-export EVAL_DATA_REVISION=0684b32b1299aa0aacedd4185c58174f96c78c6f
+export EVAL_DATA_REVISION=d1b63523e5c850815cabe85732f48cca76e566f3
 SPLIT=sealed SEED=42 ADAPTER='' bash scripts/fall_stream_v2/eval_v2.sh
 SPLIT=sealed SEED=42 ADAPTER=Anivashisht/halo-gemma-4-e2b-upfall-v2-lora \
   ADAPTER_REVISION=7673ab02339ad14691576649ce05daedca9b6dc4 bash scripts/fall_stream_v2/eval_v2.sh
@@ -64,7 +64,7 @@ For privacy, this branch's history was rewritten so that every author and commit
 
 ## Platforms used
 
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-gemma-v2/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/ft-gemma-v2.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-gemma-v2/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/c8ce711b232d7bb967175f45d4174169e83d6e5d/public/ft-gemma-v2.
 - Hugging Face: hosts this writeup (Space), the agent trajectories dataset, the adapter, the training data and the eval data.
 - Brev: training and evaluation on one NVIDIA H200.
 - Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).

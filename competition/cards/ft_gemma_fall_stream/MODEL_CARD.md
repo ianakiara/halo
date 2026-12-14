@@ -46,7 +46,7 @@ Camera 1 and Camera 2 views of the same trial are paired and dependent. The subj
 ```bash
 bash scripts/fall_stream_v2/train_v2.sh
 export EVAL_DATA=Anivashisht/halo-upfall-stream-v2-eval
-export EVAL_DATA_REVISION=0684b32b1299aa0aacedd4185c58174f96c78c6f
+export EVAL_DATA_REVISION=d1b63523e5c850815cabe85732f48cca76e566f3
 SPLIT=sealed SEED=42 ADAPTER='' bash scripts/fall_stream_v2/eval_v2.sh
 SPLIT=sealed SEED=42 ADAPTER=Anivashisht/halo-gemma-4-e2b-upfall-v2-lora \
   ADAPTER_REVISION=7673ab02339ad14691576649ce05daedca9b6dc4 bash scripts/fall_stream_v2/eval_v2.sh
