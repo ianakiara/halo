@@ -50,7 +50,7 @@ The `K=4096` and `K=8192` G1 retries and the receipt merge are scripted in `scri
 
 `extra.checkpoint_fingerprint_sha256` is `c814c765569ad8bcce1c5f158cde267badfbd73132eab92f16dace9c88a9dd09`, the evaluator's own fingerprint of the published adapter folder (6 fingerprinted files), and replaces `530f3b20cdb9ca844365b676ace5e4ebb3556e5348587950907b6675b48bdfef`, which covered the pod's checkpoint-70 directory with its trainer files, while the adapter config and weights SHA-256 pins are unchanged and equal the measured adapter and the evaluator loads the tokenizer from the pinned base model, not the adapter folder (`scripts/ft_inkling_sys1/eval_typed_decisions_inkling.py:814`).
 
-Judges score the published adapter by running `finetune.eval_command` with `MODEL` unset: it scores the base model and the published checkpoint `finetune.checkpoint` (`Anivashisht/ft-inkling-sys1`) at `extra.adapter_revision`, and it requires all three digest pins in `extra` (adapter config, adapter weights, checkpoint fingerprint), so it rejects other adapter directories and Hub IDs.
+Judges score the published adapter by running `finetune.eval_command` with `MODEL` unset: it scores the base model and the published checkpoint `finetune.checkpoint` (`Anivashisht/ft-inkling-sys1`) at `extra.adapter_revision` (`4e9db9dbc1508c8af6450f6b1a3da162c2d1e339`), and it requires all three digest pins in `extra` (adapter config, adapter weights, checkpoint fingerprint), so it rejects other adapter directories and Hub IDs.
 
 ## What it builds on
 
@@ -71,7 +71,7 @@ Judges score the published adapter by running `finetune.eval_command` with `MODE
 
 ## Platforms used
 
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-inkling/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/ft-inkling.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-inkling/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/c8ce711b232d7bb967175f45d4174169e83d6e5d/public/ft-inkling.
 - Hugging Face: hosts this writeup (Space), the agent trajectories dataset, the adapter, the training data and the eval data.
 - RunPod: training and evaluation on NVIDIA RTX PRO 6000.
 - Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
