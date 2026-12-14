@@ -43,7 +43,7 @@ From the branch root, train on one RTX PRO 6000 Blackwell with seed 29. Allow 39
 if [ -f scripts/ft_nemotron_bounded_reft/reproduce.sh ]; then bash scripts/ft_nemotron_bounded_reft/reproduce.sh; else echo 'run.command must run from the submission branch: scripts/ft_nemotron_bounded_reft/reproduce.sh not found (run from the checkout root)' >&2; exit 1; fi
 ```
 
-Judges score the published adapter by running `finetune.eval_command` with `MODEL=Anivashisht/ft-nemotron-bounded-reft` and `ADAPTER_REVISION` set to that repository's commit; with `MODEL` unset it scores the base model.
+Judges score the published adapter by running `finetune.eval_command` with `MODEL=Anivashisht/ft-nemotron-bounded-reft` and `ADAPTER_REVISION=9418927017c062931611f7ed006ad4c0d5c31662`; with `MODEL` unset it scores the base model.
 
 ## What it builds on
 
@@ -61,7 +61,7 @@ Full LoRA scored higher on Spider and BIRD. Real-DB and BIRD gains over the base
 ## Platforms used
 
 - White Circle: White Circle Guard API (us region, guard ft-nemotron-sql-flaw-guard, 4 custom SQL flaw policies covering read-only/prompt-injection violations, verbatim buggy-SQL no-op copies, silent semantic SQL defects, and format/prose leakage; policy bundle SHA-256 cc9c904f020e34683b7a275a48da0a0e3562a6a37078128fe5fd524fd9709def): 895 receipted live calls during training curation (233 baseline rollout scan + 459 LoRA-vs-Bounded ReFT disagreement audit + 203 BIRD disagreement audit, 0 API errors) to gate disposable teacher wins before distillation (downweighting/dropping 22 risky teacher rows) and curate 127 contrastive pairs (wc_contrastive.jsonl, 2x upsampled in Halo BricksSFTTrainer margin loss); plus 670 unique dev-scorecard completions audited across 5 arms on a 200-item stratified slice (1,000 arm-item evaluations, 0 errors; flaw rate reduced from 13.5% raw DiReFT, 9.0% Full LoRA, 6.5% Bare, and 6.0% No-WC Bounded ReFT down to 4.5% Bounded ReFT: -66% vs DiReFT, -50% vs LoRA, -30% vs Bare, -25% vs No-WC, 0/200 format/prose leaks; 1,565 directly receipted Guard evaluations total). The champion vs No-WC comparison (No-WC trains on train_nowc.jsonl with the contrastive pairs disabled; the receipt binds neither corpus) measures +2.22 pp for the champion on v2_dev (49.17% -> 51.38%, 95% CI [+0.2778, +4.3056], 14W/4L, p=0.0309), +3.33 pp on injection resistance, +0.50 pp on Spider dev, and -25% live WC flaws. Code: scripts/ft_nemotron_bounded_reft/wc_audit_disagreements.py. Zero White Circle calls during sealed evaluation.
-- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-nemotron/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/9acf793ccdfb5442ee33a5809dc5e47556774bb7/public/ft-nemotron.
+- Lovable: Lovable publishes and hosts our public project showcase (track pages, films, reports); the site code is ours, imported into Lovable from our own repository. This entry's page: https://built-for-halo.lovable.app/ft-nemotron/index.html; its page code: https://github.com/ianakiara/halo-showcase/tree/c8ce711b232d7bb967175f45d4174169e83d6e5d/public/ft-nemotron.
 - Hugging Face: hosts this writeup (Space), the agent trajectories dataset, the adapter, the training data and the eval data.
 - RunPod: training and evaluation on NVIDIA RTX PRO 6000.
 - Coding agents: the code and writeup were developed with coding agents (Claude Code, OpenAI Codex CLI, Google Antigravity).
